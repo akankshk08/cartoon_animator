@@ -206,12 +206,74 @@
    "title": "Appearance",
    "type": "object"
   },
+  "Art": {
+   "additionalProperties": false,
+   "description": "The user's own drawing, cut into layers, for 2D films.",
+   "properties": {
+    "parts": {
+     "default": [],
+     "items": {
+      "enum": [
+       "body",
+       "head",
+       "near_arm",
+       "near_forearm",
+       "far_arm",
+       "far_forearm",
+       "near_leg",
+       "near_shin",
+       "far_leg",
+       "far_shin",
+       "tail",
+       "eyes_open",
+       "eyes_closed",
+       "mouth_closed",
+       "mouth_small",
+       "mouth_open",
+       "mouth_round"
+      ],
+      "type": "string"
+     },
+     "title": "Parts",
+     "type": "array"
+    },
+    "version": {
+     "default": "",
+     "maxLength": 40,
+     "title": "Version",
+     "type": "string"
+    },
+    "faces": {
+     "default": "right",
+     "enum": [
+      "right",
+      "left"
+     ],
+     "title": "Faces",
+     "type": "string"
+    },
+    "licence": {
+     "default": "",
+     "maxLength": 200,
+     "title": "Licence",
+     "type": "string"
+    },
+    "author": {
+     "default": "",
+     "maxLength": 200,
+     "title": "Author",
+     "type": "string"
+    }
+   },
+   "title": "Art",
+   "type": "object"
+  },
   "Model": {
    "additionalProperties": false,
    "description": "A rigged or static model the user supplied. Licence and author are required before commercial export.",
    "properties": {
     "file": {
-     "maxLength": 200,
+     "pattern": "^model_[0-9a-f]{12}\\.(glb|fbx|blend)$",
      "title": "File",
      "type": "string"
     },
@@ -250,6 +312,13 @@
      "minimum": -360,
      "title": "Turn",
      "type": "number"
+    },
+    "facts": {
+     "additionalProperties": true,
+     "default": {},
+     "description": "what the inspection found: skeleton, faces, mouth",
+     "title": "Facts",
+     "type": "object"
     }
    },
    "required": [
@@ -536,6 +605,17 @@
    "anyOf": [
     {
      "$ref": "#/$defs/Model"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null
+  },
+  "art": {
+   "anyOf": [
+    {
+     "$ref": "#/$defs/Art"
     },
     {
      "type": "null"

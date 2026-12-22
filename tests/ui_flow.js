@@ -70,6 +70,22 @@ Bobo: Trees love kites!
   ok(await g.getByLabel('Skeleton').inputValue() === 'quadruped' && await g.getByLabel('Markings').first().inputValue() === 'stripes', 'a tiger gets four legs and stripes');
   await g.waitForTimeout(800); await snap('tiger');
 
+  await open('/characters');
+  await g.getByLabel('New character').fill('Dadu');
+  await g.getByLabel('What they are').fill('an old man');
+  await g.getByRole('button', { name: 'Design' }).click();
+  const [model] = await Promise.all([g.waitForEvent('filechooser'), g.getByRole('button', { name: 'Add 3D model' }).click()]);
+  await model.setFiles(`${__dirname}/assets/person.glb`);
+  await g.getByRole('button', { name: 'I have the rights' }).click();
+  await g.getByText('Skeleton with 19 bones.').waitFor({ timeout: 60000 });
+  await g.getByLabel('Who made it').fill('Me'); await g.getByLabel('Licence').fill('My own work');
+  await g.getByText('Bones', { exact: true }).click();
+  ok(await g.getByLabel('Left forearm').inputValue() === 'mixamorig:LeftForeArm', 'an uploaded skeleton is matched by itself');
+  await g.waitForTimeout(700);
+  await g.getByRole('button', { name: 'Try it in a real scene' }).click();
+  await g.getByAltText('Dadu in a test scene').waitFor({ timeout: 90000 });
+  ok(true, 'an uploaded model acts in a real scene'); await g.getByAltText('Dadu in a test scene').scrollIntoViewIfNeeded(); await snap('model');
+
   await open(film + '/scenes');
   await g.getByLabel('Weather').selectOption('clear');
   await g.getByLabel('Asha. Use the arrow keys to move.').focus();

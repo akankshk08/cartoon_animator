@@ -20,13 +20,21 @@ def film_report(p: Project, chars: dict[str, Character]) -> dict:
         c = chars.get(cid)
         if c and not c.rights_confirmed:
             blockers.append(f"{c.name}: confirm that you own this character design or may use it commercially")
+        own = c and (c.model if p.mode != "2d" else c.art)
+        if own and not (own.licence.strip() and own.author.strip()):
+            blockers.append(f"{c.name}: write down the author and the licence of the {'3D model' if p.mode != '2d' else 'layered artwork'} you added")
     if any(b.recording for b in lines) and not all(chars[b.character].rights_confirmed for b in lines if b.recording and b.character in chars):
         blockers.append("Uploaded voice recordings: confirm the rights on each speaking character")
     if any(not b.recording and b.character in chars and chars[b.character].voice.engine == "server" for b in lines):
         blockers.append("Voices from your own speech server: check the licence of that model, or use a built-in voice")
     return {"film": p.title, "mode": p.mode, "components": used, "blockers": blockers, "commercial_ready": not blockers,
-            "characters": [{"name": chars[c].name, "source": chars[c].source, "rights_confirmed": chars[c].rights_confirmed} for c in p.characters if c in chars],
+            "characters": [{"name": chars[c].name, "source": credit(chars[c], p.mode), "rights_confirmed": chars[c].rights_confirmed} for c in p.characters if c in chars],
             "audio": "Music, effects and ambience are synthesised by Animora Studio. No samples or third-party recordings are used."}
+
+
+def credit(c: Character, mode: str) -> str:
+    own = c.model if mode != "2d" else c.art
+    return f"{'3D model' if mode != '2d' else 'Artwork'} by {own.author or 'author not given'}, licence: {own.licence or 'not given'}" if own else c.source
 
 
 def attribution_text(r: dict) -> str:

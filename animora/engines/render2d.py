@@ -6,10 +6,10 @@ import numpy as np
 import skia
 from ..config import settings
 from ..schemas import Character, Scene
-from . import anime2d, backdrop2d as B
+from . import anime2d, backdrop2d as B, puppet2d
 from .camera import Camera, whole
 from .creature2d import draw_creature
-from .draw2d import Ink, col, draw_character, fill, ink, mix
+from .draw2d import Ink, col, draw_character, fill, ink, mix, rgb
 from .props2d import draw_prop
 from .sets import TIMES, pieces
 from .skeleton import J, Dims
@@ -162,7 +162,7 @@ def paint(scene: Scene, chars: dict[str, Character], bake, cam: Camera, i: int, 
         ap = chars[c].appearance
         k = .5 / math.tan(math.radians(cam.fov[ci]) / 2) / max(.3, float(cam.project(a.joints[i, [J["chest"]]], ci)[1][0])) * H
         anime2d.smear(cv, a, i, bake.fps, lambda v: pg.at(*v)[:2], (ik.c(ap.palette.fur), ik.c(ap.palette.cloth2 if ap.rig == "human" else ap.palette.fur)), k * Dims(chars[c]).H, H)
-        near_arm = (draw_character if ap.rig == "toon" else draw_creature)(cv, chars[c], a, j, cam, ci, ik, H, cam_yaw)
+        near_arm = puppet2d.draw_puppet(cv, chars[c], a, j, cam, ci, H, (rgb(ik.light), ik.tint)) if puppet2d.ready(chars[c]) else (draw_character if ap.rig == "toon" else draw_creature)(cv, chars[c], a, j, cam, ci, ik, H, cam_yaw)
         for pid, pr in bake.props.items():
             if pr["held"][i] == c:
                 draw_prop(cv, pg, scene, pid, pr, i, ik, H)

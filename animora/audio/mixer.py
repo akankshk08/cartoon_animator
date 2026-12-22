@@ -182,19 +182,27 @@ def mixdown(tr: Tracks, prof: dict, duck_db: float = 11.0, target: float = -16.0
     for d, k in ((.023, .5), (.041, .4), (.067, .3), (.101, .2)):
         s = int(d * SR)
         wet[s:] += (fx[:-s, ::-1] + voice[:-s, ::-1] * .35) * k
-    bed = tr.t["music"] * prof["music"] * g
-    x = voice * 1.25 + fx * .62 * (.6 + .4 * g) + wet * prof["reverb"] + tr.t["ambience"] * (.55 + .45 * g) + bed
+    bus = {"dialogue": voice * 1.25, "sfx": fx * .62 * (.6 + .4 * g) + wet * prof["reverb"], "ambience": tr.t["ambience"] * (.55 + .45 * g), "music": tr.t["music"] * prof["music"] * g}
+    x = sum(bus.values())
     L = loudness(x)
     for _ in range(3):                                         # limiting changes loudness a little, so converge
         y = dsp.limit(x * dsp.db(target - L), .84)
         L -= target - loudness(y)
+    tr.bus, tr.gain = bus, dsp.db(target - L)
     on = np.abs(voice).max(axis=1) > .02
     gap = 20 * np.log10(max(1e-6, dsp.rms((voice * 1.25)[on].ravel())) / max(1e-6, dsp.rms((x - voice * 1.25)[on].ravel()))) if on.any() else None
     return y, {"loudness_lufs": round(loudness(y), 2), "peak_dbfs": round(20 * np.log10(max(1e-9, np.abs(y).max())), 2), "voice_over_bed_db": round(float(gap), 1) if gap is not None else None}
 
 
+STEMS = ("dialogue", "sfx", "ambience", "music")
+
+
 def write_stems(tr: Tracks, out: Path) -> None:
+    """Four finished stems with the balance and ducking of the film: played together they are the mix before its final limiter. The raw tracks stay beside them."""
     out.mkdir(parents=True, exist_ok=True)
+    peak = max(1.0, *(float(np.abs(v).max()) * tr.gain for v in tr.bus.values()))       # one gain for all four keeps the balance
+    for k, v in tr.bus.items():
+        dsp.write(out / f"stem_{k}.wav", v * tr.gain / peak)
     for k, v in tr.t.items():
         dsp.write(out / f"{k}.wav", np.clip(v, -1, 1))
 

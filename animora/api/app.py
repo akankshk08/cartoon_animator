@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from .. import jobs, store
 from ..config import settings
-from . import errors, routes_characters, routes_projects, routes_series, routes_system
+from . import errors, routes_characters, routes_models, routes_projects, routes_series, routes_system
 from .security import Guard
 
 WEB = Path(__file__).resolve().parent.parent / "web"
@@ -38,7 +38,7 @@ def create(queue: bool = True) -> FastAPI:
             q.stop()
     app = FastAPI(title="Animora Studio", docs_url=None, redoc_url=None, openapi_url=None, lifespan=life)
     errors.install(app)
-    for x in (routes_projects, routes_characters, routes_series, routes_system):
+    for x in (routes_projects, routes_characters, routes_models, routes_series, routes_system):
         app.include_router(x.r)
     app.mount("/static", StaticFiles(directory=WEB), name="static")
 

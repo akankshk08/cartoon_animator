@@ -11,6 +11,7 @@ import bpy
 from animora.engines.actor3d import Actor3D
 from animora.engines.camera import Camera
 from animora.engines.creature3d import Creature3D
+from animora.engines.import3d import Imported3D
 from animora.engines.performance import Bake
 from animora.engines.prop3d import Prop3D
 from animora.engines.set3d import build_set
@@ -104,7 +105,8 @@ def main(path: str) -> None:
     bake = Bake.load(Path(job["bake"]))
     device = setup(job, scene)
     print(json.dumps({"device": device, "blender": bpy.app.version_string}), flush=True)
-    actors = {c: (Actor3D if chars[c].appearance.rig == "toon" else Creature3D)(chars[c], scene) for c in bake.actors}
+    own = job.get("models", {})
+    actors = {c: Imported3D(chars[c], scene, own[c]) if c in own else (Actor3D if chars[c].appearance.rig == "toon" else Creature3D)(chars[c], scene) for c in bake.actors}
     props = {p.id: Prop3D(p, scene) for p in data.props}
     cam_obj = camera_object(scene)
     stage = build_set(scene, data, job["mode"])

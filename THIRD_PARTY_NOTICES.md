@@ -39,6 +39,13 @@ Checked 2026-12-22. Checked against each project's own licence file on the date 
 - Role: library
 - Commercial use: yes
 
+## WORLD vocoder (pyworld-prebuilt)
+- Licence: MIT (pyworld), modified BSD (WORLD)
+- Source: https://github.com/tsukumijima/pyworld-prebuilt (0.3.6.post1)
+- Role: library
+- Commercial use: yes
+- Credit: WORLD (c) M. Morise; pyworld contributors
+
 ## Pillow
 - Licence: MIT-CMU
 - Source: https://github.com/python-pillow/Pillow (13.0.0)

@@ -67,6 +67,7 @@ def save(cid: Cid, c: Character):
         raise Bad("The character id does not match.")
     old = store.get_character(cid)
     c.references, c.locked = old.references, old.locked            # changed only by their own actions
+    c.model, c.art = old.model, old.art
     store.save_character(c)
     return c.model_dump()
 

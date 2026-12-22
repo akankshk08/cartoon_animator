@@ -6,7 +6,7 @@ from collections import defaultdict, deque
 from ..config import settings
 
 log = logging.getLogger("animora.http")
-JSON_LIMIT, UPLOAD_LIMIT = 1_500_000, 26_000_000
+JSON_LIMIT, UPLOAD_LIMIT, MODEL_LIMIT = 1_500_000, 26_000_000, 101_000_000
 HEADERS = {
     b"content-security-policy": b"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
     b"x-content-type-options": b"nosniff", b"x-frame-options": b"DENY", b"referrer-policy": b"no-referrer", b"cross-origin-resource-policy": b"same-origin", b"cross-origin-opener-policy": b"same-origin",
@@ -40,7 +40,7 @@ def hosts() -> set[str]:
 def bucket(path: str) -> str:
     if path.endswith(("/story/generate", "/story/translate", "/plan")):
         return "write_story"
-    return "heavy" if path.endswith(("/jobs", "/voice/preview", "/frames", "/story/import")) or "/references/" in path or "/recordings/" in path else "write"
+    return "heavy" if path.endswith(("/jobs", "/voice/preview", "/frames", "/story/import")) or "/references/" in path or "/recordings/" in path or path.endswith("/model") or "/try/" in path or "/layers/" in path else "write"
 
 
 class Guard:
@@ -93,7 +93,7 @@ class Guard:
         size = h.get("content-length")
         if method != "DELETE" and (size is None or not size.isdigit()):
             return 411, "The request has no size.", "LENGTH_REQUIRED"
-        limit = UPLOAD_LIMIT if h.get("content-type", "").startswith("multipart/form-data") else JSON_LIMIT
+        limit = (MODEL_LIMIT if path.endswith("/model") else UPLOAD_LIMIT) if h.get("content-type", "").startswith("multipart/form-data") else JSON_LIMIT
         if size and int(size) > limit:
             return 413, f"That is too large. The limit is {limit // 1_000_000} MB.", "TOO_LARGE"
         if not limiter.allow(bucket(path)):

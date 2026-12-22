@@ -143,7 +143,7 @@ def file(rid: Pid, name: str, download: bool = False):
 
 
 @r.get("/renders/{rid}/stems/{name}.wav")
-def stem(rid: Pid, name: Literal["dialogue", "vocal", "foley", "cartoon", "ambience", "music"]):
+def stem(rid: Pid, name: Literal["stem_dialogue", "stem_sfx", "stem_ambience", "stem_music", "dialogue", "vocal", "foley", "cartoon", "ambience", "music"]):
     return send(jobs.render_folder(rid) / "stems" / f"{name}.wav", "audio/wav", f"{name}.wav")
 
 

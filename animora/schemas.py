@@ -88,12 +88,22 @@ class MotionStyle(Strict):
 
 class Model(Strict):
     """A rigged or static model the user supplied. Licence and author are required before commercial export."""
-    file: str = Field(max_length=200)
+    file: str = Field(pattern=r"^model_[0-9a-f]{12}\.(glb|fbx|blend)$")
     licence: str = Field("", max_length=200)
     author: str = Field("", max_length=200)
     bones: dict[str, str] = Field({}, description="studio joint -> bone name in the file")
     scale: float = Field(1.0, gt=0, le=1000)
     turn: float = Field(0, ge=-360, le=360, description="degrees, when the model does not face forward")
+    facts: dict = Field({}, description="what the inspection found: skeleton, faces, mouth")
+
+
+class Art(Strict):
+    """The user's own drawing, cut into layers, for 2D films."""
+    parts: list[Literal["body", "head", "near_arm", "near_forearm", "far_arm", "far_forearm", "near_leg", "near_shin", "far_leg", "far_shin", "tail", "eyes_open", "eyes_closed", "mouth_closed", "mouth_small", "mouth_open", "mouth_round"]] = []
+    version: str = Field("", max_length=40)
+    faces: Literal["right", "left"] = "right"
+    licence: str = Field("", max_length=200)
+    author: str = Field("", max_length=200)
 
 
 class Character(Strict):
@@ -108,6 +118,7 @@ class Character(Strict):
     motion: MotionStyle = MotionStyle()
     references: list[str] = []
     model: Model | None = None
+    art: Art | None = None
     pronounce: dict[str, str] = Field({}, description="word -> how this character should say it")
     source: str = Field("original", max_length=200, description="who made this design; used by the licence report")
     rights_confirmed: bool = False

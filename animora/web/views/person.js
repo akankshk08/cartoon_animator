@@ -4,6 +4,7 @@ import { del, post, put, upload } from '../lib/api.js';
 import { ask, button, check, field, oops, pick, play, select, slider, text, toast } from '../lib/ui.js';
 
 import { DELIVERY, named } from '../lib/options.js';
+import { ownModel } from './own.js';
 
 const FEEL = ['neutral', 'happy', 'sad', 'angry', 'afraid', 'surprised', 'sarcastic', 'confused', 'excited', 'laughing'];
 const ACCENT = { a: 'American', b: 'British', h: 'Indian' };
@@ -37,6 +38,7 @@ export function voicePanel(c, voices, save, language = 'en') {
   const pickers = Object.keys(TEST).map((k) => select(`${LANGS[k]} voice`, voices.voices[k].map((x) => [x, voiceName(x)]), v.voices[k] ?? (v.voices.en?.[1] === 'm' ? 'kn_male' : 'kn_female'), (x) => { v.voices[k] = x; save(); }, { disabled: off }));
   const s = (name, key, range, show) => slider(name, v[key], range, (x) => { v[key] = x; save(); }, { show, disabled: off });
   const pct = (x) => `${Math.round(x * 100)}%`;
+  pickers.push(select('Voice source', [['kokoro', 'Built-in voices'], ['server', 'My own speech server']], v.engine === 'server' ? 'server' : 'kokoro', (x) => { v.engine = x; save(); }, { disabled: off }));
   return h('div.stack', {}, h('div.fields', {}, pickers), h('div.fields', {}, s('Pitch', 'pitch', [-8, 8, .1], (x) => `${x > 0 ? '+' : ''}${x}`), slider('Throat size', v.formant ?? v.pitch * .8, [-8, 8, .1], (x) => { v.formant = x; save(); }, { show: (x) => (x > .3 ? `smaller, +${x.toFixed(1)}` : x < -.3 ? `larger, ${x.toFixed(1)}` : 'as recorded'), disabled: off }), s('Speed', 'speed', [.6, 1.6, .02], pct), s('Energy', 'energy', [.4, 1.6, .05], pct), s('Expressiveness', 'expressiveness', [0, 2, .1], pct), s('Pause after a line', 'pause', [0, 1.5, .05], (x) => `${x} s`)),
     h('div.row', {}, h('div.grow', {}, field('Test line', line)), select('Feeling', FEEL.map((x) => [x, words(x)]), mood, (x) => { mood = x; }), select('Said', Object.entries(DELIVERY), how, (x) => { how = x; }), select('Language', Object.keys(TEST).filter((k) => voices.languages[k].ready).map((k) => [k, LANGS[k]]), lang, (x) => { lang = x; line.value = TEST[x]; })),
     h('div.row', {}, button('Play test line', async () => play(await post('/voice/preview', { character: c, text: line.value, emotion: mood, delivery: how, language: lang }, 'blob')), { cls: 'go' })),
@@ -85,6 +87,7 @@ export function designer(c, all, voices, o, { reload, gone }) {
     h('div.sheet.stack', {}, h('span.tag', { class: off ? 'ok' : 'warn' }, off ? 'Approved and locked' : 'Not approved yet'), h('p.soft', {}, off ? 'Every film uses exactly this design. Unlock it to make changes.' : 'Approve the design to keep it identical in every film and episode.'),
       button(off ? 'Unlock' : 'Approve and lock', async () => { if (off && !await ask(`Unlock ${c.name}?`, 'Films you render after a change will not match the earlier ones.', 'Unlock')) return; if (!off) await put(`/characters/${c.id}`, c); await post(`/characters/${c.id}/lock`, { locked: !off }); reload(); }, { cls: off ? '' : 'go' })),
     h('div.sheet.stack', {}, h('h3', {}, 'Reference pictures'), refs),
+    ownModel(c, { reload }),
     h('div.sheet.stack', {}, h('h3', {}, 'Rights'), text('Who made this design', c.source, (v) => { c.source = v; save(); }, { disabled: off }), check('I own this design or may use it commercially', c.rights_confirmed, (v) => { c.rights_confirmed = v; save(); }, { disabled: off })),
     !off && button('Delete character', async () => { if (await ask(`Delete ${c.name}?`, 'The character leaves the library.', 'Delete', true)) { await del(`/characters/${c.id}`); toast('Deleted.'); gone(); } }, { cls: 'quiet danger' })));
 }

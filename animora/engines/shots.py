@@ -30,7 +30,7 @@ class GpuTrouble(Exception):
 def shot_key(scene: Scene, chars: dict[str, Character], bake, cam: Camera, a: int, b: int, mode: str, size, opts: dict) -> str:
     h = hashlib.sha256()
     look = {"v": RENDER_VERSION, "mode": mode, "size": list(size), "fps": bake.fps, "opts": opts, "set": [scene.location, scene.time, scene.weather],
-            "props": [p.model_dump() for p in scene.props], "chars": {c: [ch.appearance.model_dump(), ch.motion.model_dump()] for c, ch in chars.items()}, "a": a, "n": b - a}
+            "props": [p.model_dump() for p in scene.props], "chars": {c: [ch.appearance.model_dump(), ch.motion.model_dump(), *([ch.model.model_dump(exclude={"licence", "author", "facts"})] if ch.model and mode != "2d" else []), *([ch.art.model_dump(exclude={"licence", "author"})] if ch.art and mode == "2d" else [])] for c, ch in chars.items()}, "a": a, "n": b - a}
     h.update(json.dumps(look, sort_keys=True).encode())
     for v in (cam.eye, cam.look, cam.fov, cam.focus):
         h.update(np.round(v, 5).tobytes())
@@ -76,6 +76,15 @@ def render_2d(items: list[dict], scene, chars, bake, size, work: Path, ctl) -> N
         stop.unlink(missing_ok=True)
 
 
+def models(chars: dict[str, Character]) -> dict[str, str]:
+    """Files of the characters that use the user's own 3D model."""
+    out = {c.id: settings.data / "characters" / c.id / c.model.file for c in chars.values() if c.model}
+    for cid, f in out.items():
+        if not f.exists():
+            raise RuntimeError(f"The 3D model of {chars[cid].name} is missing from the data folder. Add it again on the character's page, or remove it there to use the app's own design.")
+    return {k: str(v) for k, v in out.items()}
+
+
 def render_3d(items: list[dict], scene: Scene, chars, bake, size, mode: str, opts: dict, work: Path, ctl, save_blend: Path | None = None) -> dict:
     """One Blender process renders every missing frame of the given shots; finished frames survive a crash or a cancel."""
     work.mkdir(parents=True, exist_ok=True)
@@ -87,6 +96,7 @@ def render_3d(items: list[dict], scene: Scene, chars, bake, size, mode: str, opt
         np.savez(cp, **vars(it["cam"]))
         shots.append({"id": it["shot"].id, "start": it["a"], "camera": str(cp), "out": str(it["frames"]), "frames": list(range(it["a"], it["b"]))})
     job = {"mode": mode, "size": list(size), "samples": opts["samples"], "mood": opts.get("mood", "neutral"), "engine": opts["renderer"], "scene": scene.model_dump(), "characters": [c.model_dump() for c in chars.values()],
+           "models": models(chars),
            "bake": str(work / "bake.npz"), "shots": shots, "save_blend": str(save_blend) if save_blend else None, "device": "cpu" if _gpu_trouble else settings.blender_device}
     try:
         info = _blender(job, items, work, ctl)
