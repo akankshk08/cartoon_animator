@@ -44,7 +44,7 @@ def build(draft: Draft, library: list[Character]) -> tuple[list[Scene], list[Cha
         people[n] = old
     scenes = []
     for k, s in enumerate(draft.scenes):
-        present = list(dict.fromkeys([b["who"] for b in s["beats"]] + [b["target"] for b in s["beats"] if b.get("target") in people]))
+        present = list(dict.fromkeys([b["who"] for b in s["beats"] if b["who"]] + [b["target"] for b in s["beats"] if b.get("target") in people]))
         movers = {b["who"] for b in s["beats"][:2] if b["kind"] == "action" and b["verb"] in ("run", "walk")}
         marks, n = {}, len(present)
         for i, p in enumerate(present):
@@ -56,6 +56,9 @@ def build(draft: Draft, library: list[Character]) -> tuple[list[Scene], list[Cha
         ids = {p.kind: p.id for p in props}
         beats = []
         for b in s["beats"]:
+            if b["kind"] == "pause":
+                beats.append(Beat(kind="pause", duration=b["duration"]))
+                continue
             if b["kind"] == "line":
                 beats.append(Beat(kind="line", character=people[b["who"]].id, text=b["text"], emotion=b["emotion"]))
                 continue

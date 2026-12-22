@@ -39,6 +39,19 @@ Checked 2026-12-22. Checked against each project's own licence file on the date 
 - Role: library
 - Commercial use: yes
 
+## Pillow
+- Licence: MIT-CMU
+- Source: https://github.com/python-pillow/Pillow (13.0.0)
+- Role: library
+- Commercial use: yes
+
+## libsndfile (inside soundfile)
+- Licence: LGPL-2.1-or-later
+- Source: https://github.com/libsndfile/libsndfile
+- Role: library
+- Commercial use: yes
+- Note: Loaded as a separate library that the installer downloads from PyPI.
+
 ## imageio-ffmpeg
 - Licence: BSD-2-Clause; the FFmpeg program inside it is GPL
 - Source: https://github.com/imageio/imageio-ffmpeg (0.8.2)
@@ -65,7 +78,7 @@ Checked 2026-12-22. Checked against each project's own licence file on the date 
 - Source: https://github.com/FFmpeg/FFmpeg
 - Role: separate program
 - Commercial use: yes
-- Note: Run as a separate program and installed by the user. If you ever ship it inside an installer, provide its source and licence.
+- Note: Run as a separate program that the installer downloads. If you ever ship it inside an installer, provide its source and licence.
 
 ## Blender (bpy 5.3.1)
 - Licence: GPL-3.0-or-later

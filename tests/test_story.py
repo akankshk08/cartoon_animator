@@ -37,6 +37,13 @@ def test_actions_and_unknown_directions():
     assert verbs(d) == ["run", "fall"] and d.skipped == ["The sky dreams of cheese"]
 
 
+def test_pauses():
+    d = screenplay.parse("SCENE 1: Beach\nAna: Hello.\n(long pause)\n(beat)\n[pause 1.5 seconds]\nAna: Anyone?")
+    assert [b.get("duration") for b in d.scenes[0]["beats"]] == [None, 2.0, 1.0, 1.5, None] and not d.skipped
+    scenes, *_ = build.build(d, [])
+    assert [b.kind for b in scenes[0].beats] == ["line", "pause", "pause", "pause", "line"]
+
+
 def test_demo_text_reads_back_as_the_same_story():
     p = demo.project("2d")
     d = screenplay.parse(p.story, ["Zuzu", "Grumbo"])

@@ -26,6 +26,7 @@ HEAD = re.compile(r"^\s*(?:#{1,3}\s+|(?:SCENE|दृश्य|ದೃಶ್ಯ)\b
 LINE = re.compile(r"^\s*\**([^\W\d_][^:()\[\]\n*]{0,38}?)\**\s*(?:\(([^)]{1,60})\))?\s*\**[:：]\**\s*(.+)$")
 CUE = re.compile(r"^\s*([A-Z][A-Z0-9 .'\-]{1,30}?)\s*(?:\((?:V\.?O\.?|O\.?S\.?|CONT'?D|[^)]{1,40})\))?\s*$")
 SKIP = re.compile(r"^\s*(?:FADE (?:IN|OUT)|CUT TO|DISSOLVE TO|THE END|END|SMASH CUT.*|TITLE.*|CONTINUED|\d+\.?)[:.]*\s*$", re.I)
+PAUSE = re.compile(r"^[\[(]\s*(?:(a|short|long)\s+)?(?:pause|beat|silence|विराम|ವಿರಾಮ)\b[ ,:]*(\d+(?:\.\d+)?)?[^\])]{0,12}[\])]$", re.I)
 META = re.compile(r"^\s*(?:title|शीर्षक|ಶೀರ್ಷಿಕೆ)\s*:\s*(.+)$", re.I)
 
 
@@ -164,6 +165,10 @@ def parse(text: str, known: list[str] = ()) -> Draft:
                 continue
             scene = heading(m[1], len(d.scenes) + 1, d)
             d.scenes.append(scene)
+            continue
+        if m := PAUSE.match(row):
+            seconds = float(m[2]) if m[2] else {"short": .5, "long": 2.0}.get((m[1] or "").lower(), 1.0)
+            here()["beats"].append({"kind": "pause", "who": None, "duration": min(10, max(.1, seconds))})
             continue
         if re.match(r"^[\[(].*[\])]$", row):
             actions(row[1:-1], names, here(), d)

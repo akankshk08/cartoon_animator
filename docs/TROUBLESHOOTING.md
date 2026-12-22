@@ -1,0 +1,49 @@
+# Troubleshooting
+
+## macOS says the file cannot be opened
+macOS blocks scripts that were downloaded and are not signed by a paid Apple developer. Either:
+- open **System Settings, Privacy & Security**, scroll down and press **Open Anyway**, or
+- open Terminal, type `bash ` with a space, drag the file into the window and press Return.
+
+## Windows shows "Windows protected your PC"
+Press **More info**, then **Run anyway**. To avoid it, right-click the ZIP before unzipping, choose **Properties** and tick **Unblock**.
+
+## The installer stops
+Run it again; it continues where it stopped.
+- *Not enough space*: 8 GB must be free.
+- *Wrong checksum*: the download was damaged or replaced. Try another network. Do not skip this check.
+- *Path too long* (Windows): move the folder to `C:\Animora`.
+- *Hash mismatch*: a package changed at its source. Please report it; do not remove the checksums.
+
+## "Rosetta" on a Mac
+Rhubarb, used only for lip sync of your own recordings, is made for Intel Macs. To use it, run this once in Terminal:
+
+```bash
+softwareupdate --install-rosetta
+```
+
+Without it, recordings use a simpler method that follows loudness.
+
+## The page does not open
+Look at the window that Start opened. If it says that the address is in use, press **Stop**, then **Start**. To use another address, set `ANIMORA_PORT=8421` in the file `.env`.
+
+## "Only … GB of memory is free"
+Close the browser tabs and apps you do not need. The studio does not start a render that would make the computer swap.
+
+## 3D is very slow
+Open **This computer**. If Blender says that it renders on the processor, no graphics chip was found. Choose *Fast, simpler light*, 720p, or 2D Cartoon.
+
+## A film finished with problems
+Open **Report**. It names the shot and the reason, and can render only that shot again.
+
+## A line sounds wrong
+Spell out numbers and short forms ("twenty", not "20"). Try another tempo, or record the line yourself.
+
+## Kannada lines have no voice
+That is expected. Record or upload them on the Dialogue page.
+
+## Start again from nothing
+Close the studio and rename the `data` folder. A new one is made at the next start.
+
+## Logs
+`data/animora.log`, and the log of each film on the **Queue** page.

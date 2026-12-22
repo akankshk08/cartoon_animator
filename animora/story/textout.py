@@ -12,7 +12,10 @@ def write(p: Project, chars: dict[str, Character]) -> str:
     for i, s in enumerate(p.scenes, 1):
         out += ["", f"SCENE {i}: {s.title} ({s.location}, {s.time}, {s.weather})"]
         for b in s.beats:
-            if b.kind == "pause" or b.character not in chars:
+            if b.kind == "pause":
+                out.append(f"(pause {b.duration or 1:g})")
+                continue
+            if b.character not in chars:
                 continue
             who = chars[b.character].name
             if b.kind == "line":
