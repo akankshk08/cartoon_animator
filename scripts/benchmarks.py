@@ -34,7 +34,7 @@ ROWS = [
     ("**Visual**: errors / warnings", lambda r: f"{len(r['technical']['errors'])} / {len(r['technical']['warnings'])}"),
     ("Flicker, highest shot (0 = none)", lambda r: max(shots(r, "flicker_p95"))),
     ("Longest frozen picture", lambda r: f"{max(shots(r, 'longest_still_s')):.1f} s"),
-    ("**Consistency**: largest colour drift of a character", lambda r: f"{max(v for d in shots(r, 'hue_shift_deg') for v in d.values()):.0f} degrees (scene light included)"),
+    ("**Consistency**: largest colour drift of a character", lambda r: f"{max(v):.0f} degrees (scene light included)" if (v := [x for d in shots(r, 'hue_shift_deg') for x in d.values()]) else "not measurable: grey, black or white fur has no hue"),
     ("**Movement**: largest foot slide", lambda r: f"{motion(r, 'max_foot_slide_mm'):.0f} mm"),
     ("**Interaction**: hand to object, largest gap", lambda r: f"{motion(r, 'max_reach_error_mm'):.0f} mm"),
     ("**Lip sync**: lines timed from speech sounds", lambda r: "{} of {}".format(sum(v["engine"] == "phoneme-timings" for v in r["technical"]["speech"].values()), len(r["technical"]["speech"]))),

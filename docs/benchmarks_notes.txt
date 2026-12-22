@@ -2,9 +2,10 @@
 
 - These films were made on a rented Linux computer with 4 processor cores, 16 GB of memory and **no graphics chip**, while tests were running on it as well. Render times are therefore on the high side. Your computer writes its own numbers into the quality report of every film.
 - **Not measured on a MacBook Air M5.** On that computer Blender uses the graphics chip, so 3D should be clearly faster, but nobody has timed it yet. The installer makes one small film per style and prints the real speed of your computer.
-- *The Last Mango* in 3D is native 1280 x 720 with 6 samples per pixel. The new Cinematic film is native 960 x 540 with 8 samples. The pictures are denoised. 1080p has 2.25 times as many pixels and takes about that much longer. Nothing was upscaled.
+- *The Last Mango* in 3D is native 1280 x 720 with 6 samples per pixel. The new 3D Cartoon film is native 960 x 540 with 6 samples, the new Cinematic film native 960 x 540 with 8. The pictures are denoised. 1080p has 2.25 times as many pixels and takes about that much longer. Nothing was upscaled.
 - The new Cinematic film was drawn in several runs, while other films were drawn on the same processor. Its 1375 frames took about 250 frames an hour, so five to six hours in all. This is an estimate; the table shows only what the last run measured.
 - Its seven colour warnings all belong to the cave scene. The light there is strongly blue, so skin measures blue as well. The check cannot tell coloured light from a wrong colour, so it reports both. In the forest scene the same girl is 3 degrees away from her design.
+- The new 3D Cartoon film has one flicker warning, at 26 s. The large grey elephant falls through the picture there and the camera shakes, which changes the average brightness. A second render with more samples did not change it, so the warning stays.
 - Memory is the largest amount used by the studio and the programs it started.
 - Technical checks say nothing about acting, humour or beauty. Watch the films for that.
 
