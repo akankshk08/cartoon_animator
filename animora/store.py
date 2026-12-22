@@ -248,6 +248,14 @@ def seed() -> None:
         p.title = f"The Last Mango ({label})"
         save_project(p)
         sample(p, m)
+    for name in ("cinematic_film", "cartoon3d", "anime", "six"):              # the example films made from the plain texts in demo/stories
+        f = ROOT / "demo" / name / "project.json"
+        if f.exists():
+            d = json.loads(f.read_text(encoding="utf-8"))
+            for ch in d["cast"]:
+                save_character(Character.model_validate(ch))
+            save_project(p := Project.model_validate(d["project"]))
+            sample(p, name)
 
 
 def sample(p, mode: str) -> None:

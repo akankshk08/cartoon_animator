@@ -85,6 +85,29 @@ def test_wrong_model_files_are_refused(web, models):
     assert web.put(f"/api/characters/{cid}", json=c).status_code in (400, 422)
 
 
+def test_pictures_outside_the_file_are_never_opened(web, tmp_path):
+    """A model that names a picture on the disk or on a network gets no access to it."""
+    from PIL import Image
+    secret, made = tmp_path / "secret.png", tmp_path / "leaky.blend"
+    Image.new("RGB", (8, 8), (0, 255, 0)).save(secret)
+    code = f"""import sys; sys.path.insert(0, {str(ROOT / 'tests' / 'assets')!r}); import bpy, make_model; make_model.build()
+im = bpy.data.images.load({str(secret)!r}); m = bpy.data.materials["shirt"]; t = m.node_tree.nodes.new("ShaderNodeTexImage"); t.image = im
+b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"); m.node_tree.links.new(t.outputs[0], b.inputs["Base Color"])
+bpy.ops.wm.save_as_mainfile(filepath={str(made)!r}, compress=False)"""
+    subprocess.run([settings.python3d, "-c", code], capture_output=True, timeout=60)
+    cid = person(web, "Leaky")
+    r = send(web, cid, "l.blend", made.read_bytes())
+    assert r.status_code == 200, r.text
+    assert r.json()["model"]["facts"]["lost_textures"] == 1
+    im = pixels(web.post(f"/api/characters/{cid}/try/3d", json={}).content)
+    assert ((im[..., 1] > 180) & (im[..., 0] < 60) & (im[..., 2] < 60)).sum() < 20, "the picture outside the file was shown"
+    beside = made.read_bytes() + b"\x00//textures/skin.png\x00"
+    assert send(web, cid, "b.blend", beside).status_code == 200, "a path beside the file is normal in Blender"
+    net = made.read_bytes() + b"\x00\\\\evil.example\\share\\skin.png\x00"
+    r = send(web, person(web, "Network"), "n.blend", net)
+    assert r.status_code == 400 and "network" in r.json()["error"]
+
+
 def test_locked_character_keeps_its_model(web, models):
     cid = person(web, "Locked")
     send(web, cid, "p.glb", models[".glb"])

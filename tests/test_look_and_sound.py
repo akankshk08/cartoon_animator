@@ -87,9 +87,9 @@ def test_film_look_blurs_only_what_moves():
 
 def tone(d=1.6):
     """Something voice-like: a buzzing 140 Hz source with two resonances and a little melody."""
-    t = np.arange(int(d * 24000)) / 24000
+    t = np.arange(int(d * SR)) / SR
     f = 140 * (1 + .08 * np.sin(2 * np.pi * 1.3 * t))
-    x = sum(np.sin(k * 2 * np.pi * np.cumsum(f) / 24000) * (np.exp(-((k * 140 - 600) / 300) ** 2) + .5 * np.exp(-((k * 140 - 1500) / 400) ** 2)) for k in range(1, 25))
+    x = sum(np.sin(k * 2 * np.pi * np.cumsum(f) / SR) * (np.exp(-((k * 140 - 600) / 300) ** 2) + .5 * np.exp(-((k * 140 - 1500) / 400) ** 2)) for k in range(1, 25))
     return (x / np.abs(x).max() * .4).astype(np.float32)
 
 
@@ -99,14 +99,16 @@ def test_feelings_are_more_than_pitch_and_volume():
 
     def buzz(x):                                                     # how strongly the vocal cords repeat: near 1 when voiced, near 0 for breath
         got = []
-        for k in range(4800, len(x) - 4800, 2400):
-            w = x[k:k + 1200] - x[k:k + 1200].mean()
-            got.append(max(np.corrcoef(w[:900], w[lag:lag + 900])[0, 1] for lag in range(100, 300)))
+        for k in range(9600, len(x) - 9600, 4800):
+            w = x[k:k + 2400] - x[k:k + 2400].mean()
+            got.append(max(np.corrcoef(w[:1800], w[lag:lag + 1800])[0, 1] for lag in range(200, 600, 2)))
         return float(np.median(got))
     calm, whisper, cry = say("neutral"), say("neutral", "whisper"), say("sad", "cry")
     assert buzz(whisper) < buzz(calm) - .3, "a whisper is breath, not a quiet voice"
-    env = lambda x: np.convolve(np.abs(x), np.ones(600) / 600, "same")[2400:-2400]
-    assert np.std(np.diff(env(cry)[::600])) / env(cry).mean() > np.std(np.diff(env(calm)[::600])) / env(calm).mean(), "sobbing breaks the voice up"
+    def depth(x):                                                    # how much the loudness goes up and down
+        e = np.array([dsp.rms(x[k:k + 960]) for k in range(4800, len(x) - 4800, 960)])
+        return e.std() / e.mean()
+    assert depth(cry) > 2 * depth(calm), "sobbing breaks the voice up"
     assert acting.performance("angry", "", 0.0) == acting.performance("neutral", "", 0.0)
 
 

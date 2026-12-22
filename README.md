@@ -2,7 +2,7 @@
 
 Turns an idea or a screenplay into a finished cartoon film, on your own computer: voices, lip sync, movement, camera, sound effects, music, editing and quality checks. No account, no subscription, no key.
 
-Three styles: **2D Cartoon** (drawn), **3D Cartoon** (Blender) and **Cinematic** (Blender with film light and lens).
+Three styles: **2D Cartoon and Anime** (drawn), **3D Cartoon** (Blender) and **Cinematic** (Blender with its own directing, film light, lens and motion blur). People, four-legged animals, birds, snakes, dinosaurs and dragons each have their own skeleton. You can also bring your own rigged 3D model or layered drawing.
 
 ## Install on a Mac (Apple chip, macOS 15 or newer)
 
@@ -21,7 +21,7 @@ The studio opens in your browser at http://127.0.0.1:8420. Only your own compute
 
 ## Your first film
 
-Open the sample film **The Last Mango**, or press **New film**, choose a style, write a story, and follow the steps from Story to Export. The [user guide](docs/USER_GUIDE.md) explains each screen.
+Open one of the sample films, or press **New film**, choose a style, write a story, and follow the steps from Story to Export. The [user guide](docs/USER_GUIDE.md) explains each screen.
 
 ```
 SCENE 1: Garden (meadow, morning)
@@ -38,6 +38,7 @@ Milo: No. It is a very small cat.
 | [User guide](docs/USER_GUIDE.md) | Every screen, writing stories, voices, languages |
 | [Troubleshooting](docs/TROUBLESHOOTING.md) | When something does not work |
 | [Status and limits](docs/STATUS.md) | What is proven, what is not, what it cannot do |
+| [Version 1 audit](docs/AUDIT_V2.md) | What was wrong in version 1 and what changed |
 | [Engines and hardware](docs/ENGINES.md) | Which engines work on which computer, and why some are left out |
 | [Benchmarks](docs/BENCHMARKS.md) | Measured render times, memory and quality of the demo films |
 | [Lip sync](docs/LIPSYNC.md) | Measured per language |

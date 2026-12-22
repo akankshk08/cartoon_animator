@@ -6,13 +6,15 @@ Open **This computer** in the app for the live version of this table. It checks 
 
 | Component | MacBook Air M5, 16 GB | Windows, no NVIDIA card | Role here |
 |---|---|---|---|
-| 2D engine (Skia) | works | works | 2D Cartoon |
-| Blender 5.3.1 | works, Metal | works on the processor, slowly | 3D Cartoon and Cinematic |
+| 2D engine (Skia) | works | works | 2D Cartoon and Anime, layered drawings |
+| Blender 5.3.1 | works, Metal | works, on the graphics card or slowly on the processor | 3D Cartoon and Cinematic, reading GLB, FBX and BLEND |
 | Kokoro voices, English and Hindi | works | works | Dialogue |
 | Indic Tiny TTS voices, Kannada | works | works | Dialogue |
 | Rhubarb 1.14 | optional, needs Rosetta | works | Lip sync of your recordings |
 | FFmpeg | works | works | Editing and encoding |
-| Ollama with a 4B model | optional | optional | Story drafts, translations |
+| WORLD vocoder | works | works | Acting in the generated voices |
+| Ollama, LM Studio or llama.cpp with a 4B model | optional | optional | Story drafts, translations |
+| Your own speech server | experimental | experimental | Other voices; you check their licence |
 | Claude Code | optional | optional | Story drafts, translations |
 | ComfyUI with Wan 2.2 | experimental, only on another computer | experimental with an NVIDIA card | Replaces the picture of a shot with a generated take |
 | OpenToonz | optional | optional | Hand touch-up of exported frames |

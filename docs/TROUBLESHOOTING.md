@@ -36,6 +36,12 @@ Open **This computer**. If Blender says that it renders on the processor, no gra
 ## A film finished with problems
 Open **Report**. It names the shot and the reason, and can render only that shot again.
 
+## My 3D model stands still, floats or faces the wrong way
+Open its **Bones** list and check that hips, head, arms and legs point to the right bones. Use **Turn** if it looks sideways and **Size** if it is too small. Pink parts mean that the pictures are not inside the file: pack them and upload it again. A model without a skeleton cannot walk.
+
+## My drawing comes apart at the joints
+Let the parts overlap more: the joint is placed in the middle of the overlap. All layers need the same canvas size.
+
 ## A line sounds wrong
 Spell out numbers and short forms ("twenty", not "20"). Try another tempo, or record the line yourself.
 

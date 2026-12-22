@@ -12,6 +12,9 @@ A local film studio: Python 3.13 (FastAPI on 127.0.0.1) and plain JavaScript mod
 story text -> `story/` (parse, build, suggest) -> `Project` in `schemas.py` -> `production.py`: voices and lip sync (`audio/`), one performance bake (`engines/performance.py`), director and camera, 2D (`engines/draw2d.py`) or Blender (`engines/worker3d.py`, own process), mix, edit, `engines/qa.py`.
 `jobs.py` runs one job at a time in its own process (`runner.py`). `api/` holds routes, `web/` the screens.
 
+`story/series.py` remembers episodes, `story/desk.py` writes drafts in the background. `engines/rigs.py` lists species and skeletons; `anatomy*.py` builds bodies for 2D and 3D; `import3d.py` (Blender process) and `puppet2d.py` move the user's own model or drawing with the same bake.
+`engines/correct.py` cures faults by changing the plan (spot, path, timing, camera), `engines/critic.py` scores craft apart from technical checks, `quality.py` holds the three presets.
+
 ## Rules
 - Never change the user's words, or a locked character. Suggestions apply only after the user accepts them.
 - Never show a result that did not come from a real render. Failed checks are reported, never hidden, and tests are never weakened.
@@ -19,6 +22,9 @@ story text -> `story/` (parse, build, suggest) -> `Project` in `schemas.py` -> `
 - Nothing with an open licence question may be used (`tests/test_engine.py::test_licence_rules`). Do not copy anything from Lemo-Opuscar; never write to its folder.
 - `import bpy`, espeak and FFmpeg stay in separate processes (GPL).
 - Raise `RENDER_VERSION` in `engines/shots.py` when a change alters the picture, or old cached shots stay in films.
+- A repair must change something before it renders again; never retry the same plan.
+- Camera, motion and drawing must work for any cast and story. Never special-case a demo film.
+- Files from the user are untrusted: check content, store under a name made by the app, keep Blender's script execution off.
 - Every request body is a strict Pydantic model. The server listens on 127.0.0.1 only. Keep `Guard` in `api/security.py` in front of every route.
 - Database changes are new entries in `store.MIGRATIONS`, each with its undo.
 - Files stay under about 300 lines; engine files may be longer when they describe one thing.

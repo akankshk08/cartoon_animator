@@ -75,11 +75,15 @@ def load(path: str) -> tuple[list, object | None]:
     for o in [o for o in new if o.type not in ("MESH", "ARMATURE", "EMPTY")]:            # its lights and cameras are not part of a character
         new.remove(o)
         bpy.data.objects.remove(o, do_unlink=True)
+    for im in bpy.data.images:                                        # only pictures inside the file are used; paths to other places are never followed
+        if im.source in ("FILE", "SEQUENCE", "MOVIE", "TILED") and not im.packed_file:
+            im["lost"], im.filepath_raw, im.source = True, "", "GENERATED"
     for o in new:
         if o.type == "EMPTY":
             o.empty_display_size = 0
-        if o.animation_data:
-            o.animation_data_clear()
+        for d in (o, o.data, getattr(o.data, "shape_keys", None)):    # no drivers and no recorded movement: the studio's performance moves it
+            if d and d.animation_data:
+                d.animation_data_clear()
         if o.type == "ARMATURE":
             for b in o.pose.bones:
                 for c in list(b.constraints):
@@ -132,7 +136,7 @@ def inspect(path: str) -> dict:
     bones, keys = guess(names), shape_keys(objs)
     need = ["hips", "head", *[q for limb in LIMBS for q in limb]]
     out = {"height": round(float(hi[2] - lo[2]), 3), "faces": faces, "rigged": bool(arm), "bone_names": names[:400], "bones": bones, "missing": [q for q in need if q not in bones] if arm else [], "keys": {k: [q.name for q in v][:6] for k, v in keys.items()},
-           "mouth": "shapes" if "open" in keys else "jaw" if "jaw" in bones else "none", "blinks": "blink" in keys, "lost_textures": sum(1 for i in bpy.data.images if i.source == "FILE" and not i.packed_file and not Path(bpy.path.abspath(i.filepath)).exists())}
+           "mouth": "shapes" if "open" in keys else "jaw" if "jaw" in bones else "none", "blinks": "blink" in keys, "lost_textures": sum(1 for i in bpy.data.images if i.get("lost"))}
     if arm and {"l_hip", "l_foot", "head"} <= set(bones):
         at = lambda q: np.array((arm.matrix_world @ arm.data.bones[bones[q]].matrix_local).translation)
         H = max(1e-6, float(hi[2] - lo[2]))

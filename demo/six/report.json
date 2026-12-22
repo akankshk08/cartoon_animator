@@ -1,0 +1,1305 @@
+{
+ "film": "The Bridge of Six",
+ "mode": "2d",
+ "made": "2026-12-22T11:31:55+00:00",
+ "status": "passed",
+ "duration_s": 78.17,
+ "native_resolution": [
+  1920,
+  1080
+ ],
+ "upscaled": false,
+ "fps": 24,
+ "quality": "high",
+ "language": "en",
+ "bytes": 24814848,
+ "technical": {
+  "errors": [],
+  "warnings": [],
+  "audio": {
+   "loudness_lufs": -16.0,
+   "peak_dbfs": -1.51,
+   "voice_over_bed_db": 15.9,
+   "ducking_db": 11.0
+  },
+  "shots": {
+   "scene_6b20d72837_s1": {
+    "frames": 24,
+    "flicker_p95": 0.12,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Aru": 0.3,
+     "Tikka": 0.3,
+     "Finn": 4.1,
+     "Popo": 2.1,
+     "Sesha": 1.0,
+     "Dodo": 1.0
+    },
+    "attempts": 1
+   },
+   "scene_6b20d72837_s2": {
+    "frames": 56,
+    "flicker_p95": 0.21,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Aru": 0.3
+    },
+    "attempts": 1
+   },
+   "scene_6b20d72837_s3": {
+    "frames": 37,
+    "flicker_p95": 0.13,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Tikka": 0.9
+    },
+    "attempts": 1
+   },
+   "scene_6b20d72837_s4": {
+    "frames": 36,
+    "flicker_p95": 0.09,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Tikka": 0.4,
+     "Finn": 0.3,
+     "Popo": 1.4
+    },
+    "attempts": 1
+   },
+   "scene_6b20d72837_s5": {
+    "frames": 22,
+    "flicker_p95": 0.11,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Aru": 0.3
+    },
+    "attempts": 1
+   },
+   "scene_6b20d72837_s6": {
+    "frames": 56,
+    "flicker_p95": 1.06,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Tikka": 0.9
+    },
+    "attempts": 1
+   },
+   "scene_6b20d72837_s8": {
+    "frames": 22,
+    "flicker_p95": 0.38,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Tikka": 0.8
+    },
+    "attempts": 1
+   },
+   "scene_6b20d72837_s9": {
+    "frames": 75,
+    "flicker_p95": 0.65,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Tikka": 0.9,
+     "Popo": 0.1
+    },
+    "attempts": 1
+   },
+   "scene_6b20d72837_s10": {
+    "frames": 54,
+    "flicker_p95": 0.11,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Aru": 1.3,
+     "Tikka": 0.3,
+     "Popo": 0.8,
+     "Sesha": 1.4,
+     "Dodo": 5.0
+    },
+    "attempts": 1
+   },
+   "scene_6b20d72837_s11": {
+    "frames": 35,
+    "flicker_p95": 0.2,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Popo": 0.1
+    },
+    "attempts": 1
+   },
+   "scene_6b20d72837_s12": {
+    "frames": 73,
+    "flicker_p95": 0.44,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Aru": 0.3,
+     "Sesha": 0.4,
+     "Dodo": 0.6
+    },
+    "attempts": 1
+   },
+   "scene_b9fc857854_s1": {
+    "frames": 48,
+    "flicker_p95": 0.1,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Aru": 1.0,
+     "Tikka": 0.4,
+     "Finn": 1.2,
+     "Popo": 2.2,
+     "Dodo": 4.5
+    },
+    "attempts": 1
+   },
+   "scene_b9fc857854_s2": {
+    "frames": 49,
+    "flicker_p95": 1.32,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Tikka": 0.9
+    },
+    "attempts": 1
+   },
+   "scene_b9fc857854_s3": {
+    "frames": 34,
+    "flicker_p95": 0.26,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Aru": 0.7,
+     "Tikka": 0.3,
+     "Finn": 0.5,
+     "Popo": 0.7,
+     "Dodo": 1.1
+    },
+    "attempts": 1
+   },
+   "scene_b9fc857854_s4": {
+    "frames": 36,
+    "flicker_p95": 0.31,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Aru": 1.0,
+     "Tikka": 0.9,
+     "Finn": 0.2,
+     "Popo": 1.1,
+     "Dodo": 1.2
+    },
+    "attempts": 1
+   },
+   "scene_b9fc857854_s5": {
+    "frames": 54,
+    "flicker_p95": 1.03,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Tikka": 0.5
+    },
+    "attempts": 1
+   },
+   "scene_b9fc857854_s6": {
+    "frames": 61,
+    "flicker_p95": 0.7,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Finn": 0.2
+    },
+    "attempts": 1
+   },
+   "scene_b9fc857854_s8": {
+    "frames": 32,
+    "flicker_p95": 0.43,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Aru": 0.3,
+     "Tikka": 0.9
+    },
+    "attempts": 1
+   },
+   "scene_b9fc857854_s9": {
+    "frames": 77,
+    "flicker_p95": 1.81,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Finn": 0.5,
+     "Popo": 0.1
+    },
+    "attempts": 1
+   },
+   "scene_b9fc857854_s10": {
+    "frames": 101,
+    "flicker_p95": 0.2,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Aru": 0.3,
+     "Tikka": 0.4,
+     "Finn": 0.4,
+     "Popo": 0.1
+    },
+    "attempts": 1
+   },
+   "scene_b9fc857854_s12": {
+    "frames": 29,
+    "flicker_p95": 1.03,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Aru": 0.3,
+     "Tikka": 0.2,
+     "Popo": 0.1
+    },
+    "attempts": 1
+   },
+   "scene_b9fc857854_s13": {
+    "frames": 36,
+    "flicker_p95": 0.17,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Finn": 0.2
+    },
+    "attempts": 1
+   },
+   "scene_b9fc857854_s15": {
+    "frames": 37,
+    "flicker_p95": 0.22,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Finn": 0.2
+    },
+    "attempts": 1
+   },
+   "scene_b9fc857854_s17": {
+    "frames": 34,
+    "flicker_p95": 0.4,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Aru": 0.6,
+     "Tikka": 0.7,
+     "Dodo": 1.7
+    },
+    "attempts": 1
+   },
+   "scene_b9fc857854_s18": {
+    "frames": 53,
+    "flicker_p95": 1.22,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Tikka": 0.6,
+     "Popo": 0.1
+    },
+    "attempts": 1
+   },
+   "scene_b9fc857854_s20": {
+    "frames": 59,
+    "flicker_p95": 0.6,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Dodo": 2.7
+    },
+    "attempts": 1
+   },
+   "scene_b9fc857854_s21": {
+    "frames": 31,
+    "flicker_p95": 0.38,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Tikka": 0.6
+    },
+    "attempts": 1
+   },
+   "scene_b9fc857854_s22": {
+    "frames": 43,
+    "flicker_p95": 0.22,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Tikka": 0.3,
+     "Dodo": 0.6
+    },
+    "attempts": 1
+   },
+   "scene_b9fc857854_s23": {
+    "frames": 82,
+    "flicker_p95": 0.4,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Aru": 0.3,
+     "Dodo": 0.6
+    },
+    "attempts": 1
+   },
+   "scene_1590a2cf81_s1": {
+    "frames": 42,
+    "flicker_p95": 0.1,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Aru": 0.5,
+     "Finn": 1.9,
+     "Popo": 7.9,
+     "Sesha": 26.9
+    },
+    "attempts": 1
+   },
+   "scene_1590a2cf81_s2": {
+    "frames": 47,
+    "flicker_p95": 0.18,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {},
+    "attempts": 1
+   },
+   "scene_1590a2cf81_s3": {
+    "frames": 39,
+    "flicker_p95": 1.37,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Aru": 1.1,
+     "Sesha": 15.3
+    },
+    "attempts": 1
+   },
+   "scene_1590a2cf81_s4": {
+    "frames": 23,
+    "flicker_p95": 0.51,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Aru": 1.4,
+     "Sesha": 15.5
+    },
+    "attempts": 1
+   },
+   "scene_1590a2cf81_s5": {
+    "frames": 46,
+    "flicker_p95": 0.21,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Aru": 0.6,
+     "Sesha": 15.9
+    },
+    "attempts": 1
+   },
+   "scene_1590a2cf81_s6": {
+    "frames": 76,
+    "flicker_p95": 0.19,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Aru": 1.0,
+     "Finn": 0.4,
+     "Popo": 6.0,
+     "Sesha": 16.4
+    },
+    "attempts": 1
+   },
+   "scene_1590a2cf81_s7": {
+    "frames": 52,
+    "flicker_p95": 0.3,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Popo": 4.7,
+     "Sesha": 16.2
+    },
+    "attempts": 1
+   },
+   "scene_1590a2cf81_s8": {
+    "frames": 34,
+    "flicker_p95": 0.62,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Popo": 6.0
+    },
+    "attempts": 1
+   },
+   "scene_1590a2cf81_s9": {
+    "frames": 21,
+    "flicker_p95": 0.12,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Sesha": 16.2
+    },
+    "attempts": 1
+   },
+   "scene_1590a2cf81_s10": {
+    "frames": 40,
+    "flicker_p95": 0.53,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Finn": 1.2
+    },
+    "attempts": 1
+   },
+   "scene_1590a2cf81_s11": {
+    "frames": 94,
+    "flicker_p95": 0.14,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Aru": 0.6,
+     "Finn": 0.6,
+     "Popo": 5.3,
+     "Sesha": 17.9
+    },
+    "attempts": 1
+   }
+  },
+  "motion": {
+   "scene_6b20d72837": {
+    "Aru": {
+     "rig": "quadruped",
+     "max_foot_slide_mm": 0.0,
+     "max_speed_m_s": 0.27,
+     "max_reach_error_mm": 0,
+     "peak_acceleration_g": 0.25
+    },
+    "Tikka": {
+     "rig": "quadruped",
+     "max_foot_slide_mm": 0.0,
+     "max_speed_m_s": 5.74,
+     "max_reach_error_mm": 0,
+     "peak_acceleration_g": 4.84
+    },
+    "Finn": {
+     "rig": "quadruped",
+     "max_foot_slide_mm": 0.0,
+     "max_speed_m_s": 0.16,
+     "max_reach_error_mm": 0,
+     "peak_acceleration_g": 0.18
+    },
+    "Popo": {
+     "rig": "quadruped",
+     "max_foot_slide_mm": 0.0,
+     "max_speed_m_s": 1.97,
+     "max_reach_error_mm": 0,
+     "peak_acceleration_g": 1.49
+    },
+    "Sesha": {
+     "rig": "snake",
+     "max_foot_slide_mm": 0.0,
+     "max_speed_m_s": 0.0,
+     "max_reach_error_mm": 0,
+     "peak_acceleration_g": 0.0,
+     "side_slip_mm": 17.6
+    },
+    "Dodo": {
+     "rig": "dinosaur",
+     "max_foot_slide_mm": 0.0,
+     "max_speed_m_s": 0.39,
+     "max_reach_error_mm": 0,
+     "peak_acceleration_g": 0.36
+    },
+    "pairs": {
+     "Aru / Tikka": {
+      "closest_gap_m": 3.82
+     },
+     "Aru / Finn": {
+      "closest_gap_m": 4.55
+     },
+     "Aru / Popo": {
+      "closest_gap_m": 2.96
+     },
+     "Aru / Sesha": {
+      "closest_gap_m": 2.02
+     },
+     "Aru / Dodo": {
+      "closest_gap_m": 0.47
+     },
+     "Tikka / Finn": {
+      "closest_gap_m": 0.01
+     },
+     "Tikka / Popo": {
+      "closest_gap_m": -0.04
+     },
+     "Tikka / Sesha": {
+      "closest_gap_m": 1.61
+     },
+     "Tikka / Dodo": {
+      "closest_gap_m": 2.46
+     },
+     "Finn / Popo": {
+      "closest_gap_m": 0.59
+     },
+     "Finn / Sesha": {
+      "closest_gap_m": 2.14
+     },
+     "Finn / Dodo": {
+      "closest_gap_m": 3.21
+     },
+     "Popo / Sesha": {
+      "closest_gap_m": 0.79
+     },
+     "Popo / Dodo": {
+      "closest_gap_m": 1.74
+     },
+     "Sesha / Dodo": {
+      "closest_gap_m": 0.95
+     }
+    }
+   },
+   "scene_b9fc857854": {
+    "Aru": {
+     "rig": "quadruped",
+     "max_foot_slide_mm": 0.0,
+     "max_speed_m_s": 0.52,
+     "max_reach_error_mm": 0,
+     "peak_acceleration_g": 0.23
+    },
+    "Tikka": {
+     "rig": "quadruped",
+     "max_foot_slide_mm": 6.5,
+     "max_speed_m_s": 2.98,
+     "max_reach_error_mm": 0,
+     "peak_acceleration_g": 3.93
+    },
+    "Finn": {
+     "rig": "quadruped",
+     "max_foot_slide_mm": 0.0,
+     "max_speed_m_s": 4.96,
+     "max_reach_error_mm": 0,
+     "peak_acceleration_g": 0.86
+    },
+    "Popo": {
+     "rig": "quadruped",
+     "max_foot_slide_mm": 5.2,
+     "max_speed_m_s": 3.39,
+     "max_reach_error_mm": 0,
+     "peak_acceleration_g": 4.14
+    },
+    "Dodo": {
+     "rig": "dinosaur",
+     "max_foot_slide_mm": 0.0,
+     "max_speed_m_s": 7.37,
+     "max_reach_error_mm": 0,
+     "peak_acceleration_g": 3.91
+    },
+    "pairs": {
+     "Aru / Tikka": {
+      "closest_gap_m": 0.06
+     },
+     "Aru / Finn": {
+      "closest_gap_m": 1.34
+     },
+     "Aru / Popo": {
+      "closest_gap_m": 0.11
+     },
+     "Aru / Dodo": {
+      "closest_gap_m": 0.04
+     },
+     "Tikka / Finn": {
+      "closest_gap_m": 0.13
+     },
+     "Tikka / Popo": {
+      "closest_gap_m": 0.11
+     },
+     "Tikka / Dodo": {
+      "closest_gap_m": 0.62
+     },
+     "Finn / Popo": {
+      "closest_gap_m": 0.04
+     },
+     "Finn / Dodo": {
+      "closest_gap_m": 1.14
+     },
+     "Popo / Dodo": {
+      "closest_gap_m": 0.25
+     }
+    },
+    "contacts": [
+     {
+      "object": "log",
+      "by": "Tikka",
+      "verb": "push",
+      "kilograms": 30.9,
+      "moved_m": 1.35,
+      "largest_gap_mm": 0
+     },
+     {
+      "object": "log",
+      "by": "Popo",
+      "verb": "push",
+      "kilograms": 30.9,
+      "moved_m": 2.98,
+      "largest_gap_mm": 0
+     },
+     {
+      "object": "log",
+      "by": "Dodo",
+      "verb": "push",
+      "kilograms": 30.9,
+      "moved_m": 2.85,
+      "largest_gap_mm": 27
+     }
+    ]
+   },
+   "scene_1590a2cf81": {
+    "Aru": {
+     "rig": "quadruped",
+     "max_foot_slide_mm": 0.0,
+     "max_speed_m_s": 2.57,
+     "max_reach_error_mm": 0,
+     "peak_acceleration_g": 1.94
+    },
+    "Finn": {
+     "rig": "quadruped",
+     "max_foot_slide_mm": 0.0,
+     "max_speed_m_s": 0.55,
+     "max_reach_error_mm": 0,
+     "peak_acceleration_g": 1.22
+    },
+    "Popo": {
+     "rig": "quadruped",
+     "max_foot_slide_mm": 4.9,
+     "max_speed_m_s": 2.04,
+     "max_reach_error_mm": 0,
+     "peak_acceleration_g": 3.54
+    },
+    "Sesha": {
+     "rig": "snake",
+     "max_foot_slide_mm": 0.0,
+     "max_speed_m_s": 1.14,
+     "max_reach_error_mm": 0,
+     "peak_acceleration_g": 0.42,
+     "side_slip_mm": 12.8
+    },
+    "pairs": {
+     "Aru / Finn": {
+      "closest_gap_m": 2.04
+     },
+     "Aru / Popo": {
+      "closest_gap_m": 0.27
+     },
+     "Aru / Sesha": {
+      "closest_gap_m": 0.29
+     },
+     "Finn / Popo": {
+      "closest_gap_m": 0.53
+     },
+     "Finn / Sesha": {
+      "closest_gap_m": 3.41
+     },
+     "Popo / Sesha": {
+      "closest_gap_m": -0.07
+     }
+    }
+   }
+  },
+  "speech": {
+   "b_e3c8da2827": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.525,
+    "mouth_closures": 3,
+    "seconds": 3.69
+   },
+   "b_3cbc18de65": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.483,
+    "mouth_closures": 1,
+    "seconds": 2.25
+   },
+   "b_ec0bdf89c1": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.537,
+    "mouth_closures": 0,
+    "seconds": 2.26
+   },
+   "b_214a42c014": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.825,
+    "mouth_closures": 0,
+    "seconds": 2.41
+   },
+   "b_ea9d9eea3a": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.371,
+    "mouth_closures": 3,
+    "seconds": 3.55
+   },
+   "b_9e9865f4df": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.0,
+    "mouth_closures": 1,
+    "seconds": 1.94
+   },
+   "b_b87b972c83": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.495,
+    "mouth_closures": 1,
+    "seconds": 2.07
+   },
+   "b_fbca62d25e": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.579,
+    "mouth_closures": 6,
+    "seconds": 3.19
+   },
+   "b_ffdc220ae9": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.65,
+    "mouth_closures": 1,
+    "seconds": 1.06
+   },
+   "b_aef510fa03": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.677,
+    "mouth_closures": 1,
+    "seconds": 1.55
+   },
+   "b_a137a63f1e": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.536,
+    "mouth_closures": 0,
+    "seconds": 2.29
+   },
+   "b_ff96f4453a": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.627,
+    "mouth_closures": 0,
+    "seconds": 2.43
+   },
+   "b_b55b158ad9": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.397,
+    "mouth_closures": 1,
+    "seconds": 1.72
+   },
+   "b_78e42538ac": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.48,
+    "mouth_closures": 2,
+    "seconds": 2.07
+   }
+  }
+ },
+ "corrections": [
+  {
+   "where": "scene_6b20d72837_s9",
+   "problem": "Popo's face is fully in frame only 92% of the time",
+   "action": "framed 14% wider",
+   "attempt": 1,
+   "solved": true
+  },
+  {
+   "where": "scene_b9fc857854_s4",
+   "problem": "Popo should be in this shot and is not",
+   "action": "framed 14% wider",
+   "attempt": 1,
+   "solved": true
+  },
+  {
+   "where": "scene_b9fc857854_s5",
+   "problem": "Tikka's face is fully in frame only 80% of the time",
+   "action": "framed 50% wider",
+   "attempt": 1,
+   "solved": true
+  },
+  {
+   "where": "scene_b9fc857854_s11",
+   "problem": "An object stands in front of Popo for 42% of the shot",
+   "action": "left this shot out and held the one before it",
+   "attempt": 1,
+   "solved": true
+  },
+  {
+   "where": "scene_b9fc857854_s12",
+   "problem": "Somebody stands in front of Popo for 100% of the shot",
+   "action": "camera moved round to 38 degrees",
+   "attempt": 1,
+   "solved": true
+  },
+  {
+   "where": "scene_b9fc857854_s13",
+   "problem": "Somebody stands in front of Finn for 38% of the shot",
+   "action": "camera moved round to -15 degrees",
+   "attempt": 1,
+   "solved": true
+  },
+  {
+   "where": "scene_b9fc857854_s15",
+   "problem": "Somebody stands in front of Finn for 100% of the shot",
+   "action": "camera moved round to -15 degrees",
+   "attempt": 1,
+   "solved": true
+  },
+  {
+   "where": "scene_b9fc857854_s17",
+   "problem": "Somebody stands in front of Aru for 100% of the shot",
+   "action": "turned into a shot of both",
+   "attempt": 1,
+   "solved": true
+  },
+  {
+   "where": "scene_b9fc857854_s18",
+   "problem": "Somebody stands in front of Popo for 91% of the shot",
+   "action": "camera moved round to 38 degrees",
+   "attempt": 1,
+   "solved": true
+  },
+  {
+   "where": "scene_1590a2cf81_s3",
+   "problem": "Aru's face is fully in frame only 87% of the time",
+   "action": "framed 14% wider",
+   "attempt": 1,
+   "solved": true
+  }
+ ],
+ "correction_count": 10,
+ "timeline": [
+  {
+   "scene": "scene_6b20d72837",
+   "title": "The jungle",
+   "start": 0.0,
+   "shots": [
+    {
+     "id": "scene_6b20d72837_s1",
+     "type": "establishing",
+     "move": "push_in",
+     "start": 0.0,
+     "end": 1.0
+    },
+    {
+     "id": "scene_6b20d72837_s2",
+     "type": "medium",
+     "move": "static",
+     "start": 1.0,
+     "end": 3.333
+    },
+    {
+     "id": "scene_6b20d72837_s3",
+     "type": "reaction",
+     "move": "static",
+     "start": 3.333,
+     "end": 4.875
+    },
+    {
+     "id": "scene_6b20d72837_s4",
+     "type": "over_shoulder",
+     "move": "static",
+     "start": 4.875,
+     "end": 6.375
+    },
+    {
+     "id": "scene_6b20d72837_s5",
+     "type": "reaction",
+     "move": "static",
+     "start": 6.375,
+     "end": 7.292
+    },
+    {
+     "id": "scene_6b20d72837_s6",
+     "type": "wide",
+     "move": "track",
+     "start": 7.292,
+     "end": 9.625
+    },
+    {
+     "id": "scene_6b20d72837_s8",
+     "type": "reaction",
+     "move": "static",
+     "start": 9.625,
+     "end": 10.542
+    },
+    {
+     "id": "scene_6b20d72837_s9",
+     "type": "close_up",
+     "move": "push_in",
+     "start": 10.542,
+     "end": 13.667
+    },
+    {
+     "id": "scene_6b20d72837_s10",
+     "type": "wide",
+     "move": "static",
+     "start": 13.667,
+     "end": 15.917
+    },
+    {
+     "id": "scene_6b20d72837_s11",
+     "type": "reaction",
+     "move": "static",
+     "start": 15.917,
+     "end": 17.375
+    },
+    {
+     "id": "scene_6b20d72837_s12",
+     "type": "medium",
+     "move": "static",
+     "start": 17.375,
+     "end": 20.417
+    }
+   ]
+  },
+  {
+   "scene": "scene_b9fc857854",
+   "title": "The river",
+   "start": 19.917,
+   "shots": [
+    {
+     "id": "scene_b9fc857854_s1",
+     "type": "establishing",
+     "move": "pan",
+     "start": 19.917,
+     "end": 21.917
+    },
+    {
+     "id": "scene_b9fc857854_s2",
+     "type": "wide",
+     "move": "track",
+     "start": 21.917,
+     "end": 23.958
+    },
+    {
+     "id": "scene_b9fc857854_s3",
+     "type": "insert",
+     "move": "static",
+     "start": 23.958,
+     "end": 25.375
+    },
+    {
+     "id": "scene_b9fc857854_s4",
+     "type": "wide",
+     "move": "track",
+     "start": 25.375,
+     "end": 26.875
+    },
+    {
+     "id": "scene_b9fc857854_s5",
+     "type": "medium",
+     "move": "static",
+     "start": 26.875,
+     "end": 29.125
+    },
+    {
+     "id": "scene_b9fc857854_s6",
+     "type": "wide",
+     "move": "track",
+     "start": 29.125,
+     "end": 31.667
+    },
+    {
+     "id": "scene_b9fc857854_s8",
+     "type": "reaction",
+     "move": "static",
+     "start": 31.667,
+     "end": 33.0
+    },
+    {
+     "id": "scene_b9fc857854_s9",
+     "type": "wide",
+     "move": "track",
+     "start": 33.0,
+     "end": 36.208
+    },
+    {
+     "id": "scene_b9fc857854_s10",
+     "type": "insert",
+     "move": "static",
+     "start": 36.208,
+     "end": 40.417
+    },
+    {
+     "id": "scene_b9fc857854_s12",
+     "type": "wide",
+     "move": "track",
+     "start": 40.417,
+     "end": 41.625
+    },
+    {
+     "id": "scene_b9fc857854_s13",
+     "type": "reaction",
+     "move": "static",
+     "start": 41.625,
+     "end": 43.125
+    },
+    {
+     "id": "scene_b9fc857854_s15",
+     "type": "reaction",
+     "move": "static",
+     "start": 43.125,
+     "end": 44.667
+    },
+    {
+     "id": "scene_b9fc857854_s17",
+     "type": "two_shot",
+     "move": "shake",
+     "start": 44.667,
+     "end": 46.083
+    },
+    {
+     "id": "scene_b9fc857854_s18",
+     "type": "reaction",
+     "move": "static",
+     "start": 46.083,
+     "end": 48.292
+    },
+    {
+     "id": "scene_b9fc857854_s20",
+     "type": "wide",
+     "move": "track",
+     "start": 48.292,
+     "end": 50.75
+    },
+    {
+     "id": "scene_b9fc857854_s21",
+     "type": "insert",
+     "move": "static",
+     "start": 50.75,
+     "end": 52.042
+    },
+    {
+     "id": "scene_b9fc857854_s22",
+     "type": "wide",
+     "move": "track",
+     "start": 52.042,
+     "end": 53.833
+    },
+    {
+     "id": "scene_b9fc857854_s23",
+     "type": "medium",
+     "move": "static",
+     "start": 53.833,
+     "end": 57.25
+    }
+   ]
+  },
+  {
+   "scene": "scene_1590a2cf81",
+   "title": "The other side",
+   "start": 56.75,
+   "shots": [
+    {
+     "id": "scene_1590a2cf81_s1",
+     "type": "establishing",
+     "move": "push_in",
+     "start": 56.75,
+     "end": 58.5
+    },
+    {
+     "id": "scene_1590a2cf81_s2",
+     "type": "wide",
+     "move": "track",
+     "start": 58.5,
+     "end": 60.458
+    },
+    {
+     "id": "scene_1590a2cf81_s3",
+     "type": "medium",
+     "move": "static",
+     "start": 60.458,
+     "end": 62.083
+    },
+    {
+     "id": "scene_1590a2cf81_s4",
+     "type": "reaction",
+     "move": "static",
+     "start": 62.083,
+     "end": 63.042
+    },
+    {
+     "id": "scene_1590a2cf81_s5",
+     "type": "medium",
+     "move": "static",
+     "start": 63.042,
+     "end": 64.958
+    },
+    {
+     "id": "scene_1590a2cf81_s6",
+     "type": "wide",
+     "move": "track",
+     "start": 64.958,
+     "end": 68.125
+    },
+    {
+     "id": "scene_1590a2cf81_s7",
+     "type": "insert",
+     "move": "static",
+     "start": 68.125,
+     "end": 70.292
+    },
+    {
+     "id": "scene_1590a2cf81_s8",
+     "type": "medium",
+     "move": "static",
+     "start": 70.292,
+     "end": 71.708
+    },
+    {
+     "id": "scene_1590a2cf81_s9",
+     "type": "reaction",
+     "move": "static",
+     "start": 71.708,
+     "end": 72.583
+    },
+    {
+     "id": "scene_1590a2cf81_s10",
+     "type": "close_up",
+     "move": "static",
+     "start": 72.583,
+     "end": 74.25
+    },
+    {
+     "id": "scene_1590a2cf81_s11",
+     "type": "wide",
+     "move": "pull_out",
+     "start": 74.25,
+     "end": 78.167
+    }
+   ]
+  }
+ ],
+ "performance": {
+  "voice_and_animation_s": 20.9,
+  "render_and_inspect_s": 394.5,
+  "sound_s": 7.6,
+  "edit_s": 53.2,
+  "final_inspection_s": 4.3,
+  "total_s": 480.5,
+  "peak_memory_gb": 1.75,
+  "frames": 1900,
+  "shots_from_cache": 0,
+  "frames_rendered_3d": null,
+  "seconds_per_frame_3d": null,
+  "device": "processor (2D)",
+  "samples": null,
+  "machine": {
+   "system": "Linux",
+   "version": "6.18.44-fc-v4990",
+   "chip": "x86_64",
+   "arch": "x86_64",
+   "cores": 4,
+   "memory_gb": 15.7,
+   "memory_free_gb": 14.7,
+   "disk_free_gb": 45.2,
+   "accelerator": "none (processor only)",
+   "apple_silicon": false,
+   "python": "3.13.18"
+  }
+ },
+ "licences": {
+  "commercial_ready": true,
+  "blockers": []
+ },
+ "craft": {
+  "pace": {
+   "score": 100,
+   "value": "2.0 s per shot, longest 4.2 s"
+  },
+  "shot_variety": {
+   "score": 99,
+   "value": "8 kinds of shot, 1 repeats"
+  },
+  "coverage": {
+   "score": 100,
+   "value": "6 of 6 speakers seen close, 10 reaction shots"
+  },
+  "physical_acting": {
+   "score": 100,
+   "value": "22 actions of 9 kinds, up to 2 lines without one"
+  },
+  "emotional_range": {
+   "score": 89,
+   "value": "7 moods in 14 lines"
+  },
+  "life": {
+   "score": 35,
+   "value": "32% of the time somebody is almost motionless",
+   "advice": "Some characters stand like statues."
+  },
+  "story_shape": {
+   "score": 100,
+   "value": "strongest moment at 51% of the story, ending calmer"
+  },
+  "change_of_scene": {
+   "score": 100,
+   "value": "3 settings in 79 s"
+  }
+ },
+ "readiness": {
+  "technical": "passed",
+  "technical_warnings": 0,
+  "craft_score": 90,
+  "weak_points": [
+   "life"
+  ],
+  "publication": "ready for a person to watch and approve",
+  "still_needed": [
+   "a person watches the whole film with sound"
+  ]
+ },
+ "plans": {
+  "scene_6b20d72837": {
+   "purpose": "Tikka opens the scene; it turns on Tikka's run and leaves us neutral.",
+   "objectives": {
+    "demo_aru": "listen, react and answer",
+    "demo_tikka": "look: something caught the eye",
+    "demo_finn": "look: something caught the eye",
+    "demo_popo": "look: something caught the eye",
+    "demo_sesha": "look: something caught the eye",
+    "demo_dodo": "look: something caught the eye"
+   },
+   "emotion": "neutral",
+   "tension": [
+    0.25,
+    0.25,
+    0.25,
+    0.25,
+    0.26,
+    0.33,
+    0.53,
+    0.62,
+    0.43,
+    0.3,
+    0.28,
+    0.26,
+    0.28
+   ],
+   "lighting": "bright and even",
+   "music": "playful",
+   "transition": "dissolve"
+  },
+  "scene_b9fc857854": {
+   "purpose": "Tikka opens the scene; it turns on Aru's roar and leaves us neutral.",
+   "objectives": {
+    "demo_aru": "roar: to be taken seriously",
+    "demo_tikka": "push: it is in the way",
+    "demo_finn": "run: there is no time to lose",
+    "demo_popo": "push: it is in the way",
+    "demo_dodo": "push: it is in the way"
+   },
+   "emotion": "neutral",
+   "tension": [
+    0.53,
+    0.47,
+    0.53,
+    0.48,
+    0.55,
+    0.78,
+    0.75,
+    0.61,
+    0.67,
+    0.67,
+    0.59,
+    0.64
+   ],
+   "lighting": "low key, cool, hard edges",
+   "music": "tense",
+   "transition": "cut on movement"
+  },
+  "scene_1590a2cf81": {
+   "purpose": "Sesha opens the scene; it turns on Aru's dance and leaves us happy.",
+   "objectives": {
+    "demo_aru": "dance: joy needs room",
+    "demo_finn": "laugh: cannot hold it in",
+    "demo_popo": "walk: to get closer",
+    "demo_sesha": "walk: to get closer"
+   },
+   "emotion": "happy",
+   "tension": [
+    0.26,
+    0.28,
+    0.29,
+    0.27,
+    0.26,
+    0.29,
+    0.36,
+    0.42,
+    0.45,
+    0.45,
+    0.45
+   ],
+   "lighting": "bright, warm rim light",
+   "music": "triumph",
+   "transition": "dissolve"
+  }
+ },
+ "artistic": "The craft numbers are indicators, not taste. Acting, humour, beauty and story quality need a person to watch the film."
+}

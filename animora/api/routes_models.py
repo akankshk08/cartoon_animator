@@ -1,6 +1,6 @@
 """Bringing your own character: a 3D model (GLB, FBX, BLEND) or layered artwork. Files are checked, measured and tried before a film uses them."""
 from __future__ import annotations
-import hashlib, json, shutil, subprocess, tempfile, threading
+import hashlib, json, re, shutil, subprocess, tempfile, threading
 from pathlib import Path
 from typing import Annotated, Literal
 from fastapi import APIRouter, File, Response, UploadFile
@@ -64,6 +64,13 @@ def self_contained(f: Path) -> None:
         raise Bad("This GLB points to other files. Export it again with everything embedded.")
 
 
+def no_network_paths(f: Path) -> None:
+    """On Windows, opening a path such as \\\\server\\share sends the user's sign-in to that server. A character has no reason to name one."""
+    start = rb"\\\\" if f.suffix == ".blend" else rb"(?:\\\\|//)"                    # in a BLEND file // means "next to this file"
+    if re.search(start + rb"[A-Za-z0-9._-]+[\\/][^\x00\s]+\.(?:png|jpe?g|tga|tif|tiff|exr|hdr|bmp|psd|blend|fbx)", f.read_bytes().replace(b"http://", b"").replace(b"https://", b"")):
+        raise Bad("This file points to a place on a network. Pack its pictures into the file and export it again.")
+
+
 def inspect(f: Path) -> dict:
     with tempfile.TemporaryDirectory() as d:
         out = Path(d) / "facts.json"
@@ -98,6 +105,7 @@ def add_model(cid: Cid, file: Annotated[UploadFile, File()], rights: bool = Fals
                 out.write(b)
         if ext == ".glb":
             self_contained(tmp)
+        no_network_paths(tmp)
         with _one:
             facts = inspect(tmp)
         name = f"model_{h.hexdigest()[:12]}{ext}"
