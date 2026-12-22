@@ -43,6 +43,9 @@ class Settings:
     max_retries: int = field(default_factory=lambda: int(_num("ANIMORA_MAX_RETRIES", 2)))
     ollama_url: str = field(default_factory=lambda: os.environ.get("ANIMORA_OLLAMA_URL", "http://127.0.0.1:11434"))
     ollama_model: str = field(default_factory=lambda: os.environ.get("ANIMORA_OLLAMA_MODEL", "qwen3:4b"))
+    llm_url: str = field(default_factory=lambda: os.environ.get("ANIMORA_LLM_URL", "http://127.0.0.1:1234").rstrip("/"))      # LM Studio's usual address
+    llm_model: str = field(default_factory=lambda: os.environ.get("ANIMORA_LLM_MODEL", ""))
+    speech_url: str = field(default_factory=lambda: os.environ.get("ANIMORA_SPEECH_URL", "http://127.0.0.1:8880").rstrip("/"))
     comfy_url: str = field(default_factory=lambda: os.environ.get("ANIMORA_COMFYUI_URL", "http://127.0.0.1:8188"))
     lemo_path: str = field(default_factory=lambda: os.environ.get("ANIMORA_LEMO_PATH", ""))
     blender_python: str = field(default_factory=lambda: os.environ.get("ANIMORA_BLENDER_PYTHON", ""))

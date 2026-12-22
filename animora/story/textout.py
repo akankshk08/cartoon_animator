@@ -4,7 +4,8 @@ from ..schemas import Character, Project
 
 SAY = {"toss_up": "tosses {t} up", "shake_head": "shakes head", "facepalm": "facepalms", "grab": "grabs {t}", "hold": "looks", "fall": "falls", "sit": "sits", "stand": "stands", "push": "pushes {t}", "pull": "pulls {t}",
        "throw": "throws it to {t}", "give": "gives it to {t}", "drop": "drops it", "climb": "climbs {t}", "turn": "turns to {t}", "look": "looks at {t}", "point": "points at {t}", "walk": "walks to {t}", "run": "runs to {t}", "jump": "jumps",
-       "dance": "dances", "wave": "waves", "shrug": "shrugs", "laugh": "laughs", "gasp": "gasps", "nod": "nods", "cheer": "cheers"}
+       "dance": "dances", "wave": "waves", "shrug": "shrugs", "laugh": "laughs", "gasp": "gasps", "nod": "nods", "cheer": "cheers",
+       "chase": "chases {t}", "sneak": "sneaks to {t}", "stumble": "stumbles", "eat": "eats {t}", "roar": "roars", "fly": "flies to {t}", "punch": "punches {t}", "dodge": "dodges", "hug": "hugs {t}", "high_five": "high-fives {t}", "sniff": "sniffs {t}", "cry": "cries"}
 
 
 def write(p: Project, chars: dict[str, Character]) -> str:
@@ -19,11 +20,12 @@ def write(p: Project, chars: dict[str, Character]) -> str:
                 continue
             who = chars[b.character].name
             if b.kind == "line":
-                out.append(f"{who}{'' if b.emotion == 'neutral' else f' ({b.emotion})'}: {b.text}")
+                how = ", ".join(x for x in ({"cry": "crying", "laugh": "giggling"}.get(b.delivery, b.delivery), "" if b.emotion == "neutral" else b.emotion) if x)
+                out.append(f"{who}{f' ({how})' if how else ''}: {b.text}")
                 continue
             thing = next((o.kind for o in s.props if o.id == b.target), None)
             aim = chars[b.target].name if b.target in chars else f"the {thing}" if thing else ""
-            if b.verb in ("run", "walk") and not aim:
+            if b.verb in ("run", "walk", "sneak", "fly") and not aim:
                 x = float((b.target or "1,0").split(",")[0])
                 text = f"{SAY[b.verb].removesuffix(' to {t}')} to the {'left' if x < 0 else 'right'}"
             elif b.verb == "toss_up":

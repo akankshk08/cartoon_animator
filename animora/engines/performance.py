@@ -45,6 +45,7 @@ class Bake:
     props: dict[str, dict]        # pos (n,3), roll (n), axis (n), held
     events: list[dict]
     timed: list[Timed] = field(default_factory=list)
+    sizes: dict[str, float] = field(default_factory=dict)      # radius of every object
 
     def save(self, path: Path) -> None:
         arr = {f"a|{c}|{k}": v for c, a in self.actors.items() for k, v in vars(a).items() if v is not None}
@@ -305,7 +306,7 @@ def bake(scene: Scene, chars: dict[str, Character], lines: dict[str, dict], fps:
     for _ in range(3):
         clear_hands(actors, chars, fps, touching)
     events.sort(key=lambda e: e["t"])
-    return Bake(fps, n, actors, {k: {q: v[q] for q in ("pos", "roll", "axis", "held", "gone")} for k, v in prop.items()}, events, timed)
+    return Bake(fps, n, actors, {k: {q: v[q] for q in ("pos", "roll", "axis", "held", "gone")} for k, v in prop.items()}, events, timed, {p.id: p.size for p in scene.props})
 
 
 def clear_hands(actors: dict[str, Actor], chars, fps: float, touching: dict = {}) -> None:

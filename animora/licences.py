@@ -22,6 +22,8 @@ def film_report(p: Project, chars: dict[str, Character]) -> dict:
             blockers.append(f"{c.name}: confirm that you own this character design or may use it commercially")
     if any(b.recording for b in lines) and not all(chars[b.character].rights_confirmed for b in lines if b.recording and b.character in chars):
         blockers.append("Uploaded voice recordings: confirm the rights on each speaking character")
+    if any(not b.recording and b.character in chars and chars[b.character].voice.engine == "server" for b in lines):
+        blockers.append("Voices from your own speech server: check the licence of that model, or use a built-in voice")
     return {"film": p.title, "mode": p.mode, "components": used, "blockers": blockers, "commercial_ready": not blockers,
             "characters": [{"name": chars[c].name, "source": chars[c].source, "rights_confirmed": chars[c].rights_confirmed} for c in p.characters if c in chars],
             "audio": "Music, effects and ambience are synthesised by Animora Studio. No samples or third-party recordings are used."}

@@ -68,6 +68,21 @@
      "title": "Emotion",
      "type": "string"
     },
+    "delivery": {
+     "default": "",
+     "description": "how the line is said, on top of the mood",
+     "enum": [
+      "",
+      "whisper",
+      "shout",
+      "cry",
+      "laugh",
+      "breathless",
+      "growl"
+     ],
+     "title": "Delivery",
+     "type": "string"
+    },
     "recording": {
      "anyOf": [
       {
@@ -705,6 +720,14 @@
     "start_beat": {
      "title": "Start Beat",
      "type": "string"
+    },
+    "at": {
+     "default": 0,
+     "description": "how far into the beat the shot starts, for reactions and inserts in the middle of a line",
+     "maximum": 0.95,
+     "minimum": 0,
+     "title": "At",
+     "type": "number"
     },
     "type": {
      "default": "medium",

@@ -2,7 +2,7 @@
 from __future__ import annotations
 import re, unicodedata
 from dataclasses import dataclass, field
-from .words import FEELINGS, PLACES, THINGS, TIMES, VERBS, WEATHERS
+from .words import DELIVERY, FEELINGS, PLACES, THINGS, TIMES, VERBS, WEATHERS
 
 HEAD = re.compile(r"^\s*(?:#{1,3}\s+|(?:SCENE|दृश्य|ದೃಶ್ಯ)\b\s*\d*\s*[:.\-–—]?\s*|(?=(?:INT|EXT|INT/EXT|I/E)[. ]))(.*)$", re.I)
 LINE = re.compile(r"^\s*\**([^\W\d_][^:()\[\]\n*]{0,38}?)\**\s*(?:\(([^)]{1,60})\))?\s*\**[:：]\**\s*(.+)$")
@@ -240,4 +240,4 @@ def add_line(scene: dict, who: str, words: str, how: str | None, names, d: Draft
     parts.append(cur.strip())
     for p in parts:
         for k in range(0, len(p), 580):
-            scene["beats"].append({"kind": "line", "who": who, "text": p[k:k + 580], "emotion": emotion(how)})
+            scene["beats"].append({"kind": "line", "who": who, "text": p[k:k + 580], "emotion": emotion(how), "delivery": find(DELIVERY, how or "") or ""})

@@ -36,9 +36,21 @@ class Tracks:
             self.cues.append({"track": track, "sound": label, "t": round(t, 4), "dur": round(m / SR, 3), "gain": round(gain, 3)})
 
 
+# what a species sounds like when it roars; everybody else growls or roars by size
+VOICE_OF = {"snake": "hiss", "owl": "screech", "parrot": "screech", "penguin": "screech", "bird": "screech", "pig": "squeal", "mouse": "squeal", "rabbit": "squeal"}
+
+
+def species(chars, c) -> str:
+    return chars[c].appearance.species if c in chars else ""
+
+
+def size_of(chars, c) -> float:
+    return float(np.clip(chars[c].appearance.height * chars[c].motion.weight ** .5, .4, 2)) if c in chars else 1.0
+
+
 def cue_events(tr: Tracks, bake, scene, t0: float, prof: dict, chars, wavs) -> None:
     """Foley and cartoon effects for one scene that starts at t0 on the film timeline."""
-    surf = SURFACE[scene.location]
+    surf = "cave" if scene.location == "cave" else SURFACE[scene.location]
     cam_x = np.mean([a.joints[:, 0, 0] for a in bake.actors.values()], axis=0) if bake.actors else np.zeros(bake.n)
     last_step: dict = {}
     for e in bake.events:
@@ -84,10 +96,29 @@ def cue_events(tr: Tracks, bake, scene, t0: float, prof: dict, chars, wavs) -> N
             tr.add("foley", sfx.whoosh(rng, .4), T, F * .7, pan, "whoosh")
             if prof["comic"]:
                 tr.add("cartoon", sfx.slide_whistle(rng, False, .52), T, C * .34, pan, "slide whistle down")
-        elif k in ("swish", "gasp"):
+        elif k == "swish":
+            tr.add("foley", sfx.whoosh(rng, .24), T, F * .45 * s, pan, "whoosh")
+        elif k == "gasp":
             tr.add("foley", sfx.rustle(rng), T, F * .5, pan, "cloth")
         elif k == "sit":
             tr.add("foley", sfx.thud(rng, .5), T, F * .35, pan, "sit")
+        elif k == "roar":
+            tr.add("vocal", sfx.roar(rng, size_of(chars, e.get("who")), VOICE_OF.get(species(chars, e.get("who")), "growl" if heavy < 1 else "roar")), T, .95, pan * .6, "roar")
+            tr.add("foley", sfx.boom(rng), T + .02, I * .30 * min(1.4, heavy), pan, "roar weight")
+        elif k == "flap":
+            tr.add("foley", sfx.flap(rng, size_of(chars, e.get("who"))), T, F * .9 * s, pan, "wing")
+        elif k == "slither":
+            tr.add("foley", sfx.slither(rng), T, F * .75 * s, pan, "slither")
+        elif k == "punch":
+            tr.add("foley", sfx.punch(rng, prof["comic"]), T, I * .8, pan, "hit")
+            if prof["comic"]:
+                tr.add("cartoon", sfx.boing(rng, 220, .4), T + .03, C * .25, pan, "boing")
+        elif k == "clap":
+            tr.add("foley", sfx.clap(rng), T, F * .9, pan, "clap")
+        elif k == "crunch":
+            tr.add("foley", sfx.crunch(rng), T, F * .8 * s, pan, "bite")
+        elif k == "strain":
+            tr.add("foley", sfx.effort(rng, size_of(chars, e.get("who"))), T, F * .6 * s, pan, "strain")
         for w in wavs.get(k, {}).get(e.get("who"), []):
             tr.add("vocal", dsp.read(w), T, .85, pan * .5, k)
 
@@ -168,6 +199,10 @@ def write_stems(tr: Tracks, out: Path) -> None:
         dsp.write(out / f"{k}.wav", np.clip(v, -1, 1))
 
 
-def score(tr: Tracks, mood: str, total: float, action: list) -> None:
-    if mood != "none":
-        tr.add("music", music.compose(mood, total, zlib.crc32(mood.encode()) % 999, action), 0, 1.0, 0, f"original score: {mood}")
+def score(tr: Tracks, mood: str, total: float, scenes: list[dict], title: str = "") -> None:
+    """scenes: {t0, t1, music, tension: [(t0, t1, level)]}. "auto" follows the story; a fixed mood keeps its colour but still follows the tension."""
+    if mood == "none" or not scenes:
+        return
+    parts = [(s["t0"], s["t1"], (s["music"] or "playful") if mood == "auto" else mood) for s in scenes]
+    names = " / ".join(dict.fromkeys(p[2] for p in parts))
+    tr.add("music", music.film_score(parts, total, zlib.crc32(title.encode()) % 9999, [q for s in scenes for q in s["tension"]]), 0, 1.0, 0, f"original score: {names}")

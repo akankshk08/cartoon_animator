@@ -8,8 +8,7 @@ import psutil
 from . import hardware, licences
 from .audio import dsp, lipsync, mixer, voice
 from .config import settings
-from .engines import camera, director, edit, qa, shots as shotlib
-from .engines.performance import bake as make_bake
+from .engines import camera, correct, critic, director, edit, qa, shots as shotlib
 from .engines.shots import Cancelled
 from .schemas import Beat, Character, Project
 
@@ -93,16 +92,18 @@ def record_reactions(p: Project, chars, out: Path, project_dir: Path) -> dict[st
     return voice.synthesise(fake, chars, lang, out, project_dir) if fake else {}
 
 
-def build_scene(scene, chars, lines, mode, fps):
-    """Animation and shots for one scene."""
+def build_scene(scene, chars, lines, p: Project, last: bool = False, stop=lambda: False):
+    """Animation and shots for one scene. Motion faults are corrected by changing the plan, before anything is rendered."""
     cast = {b.character for b in scene.beats if b.character} | set(scene.marks)
     sc = {c: chars[c] for c in chars if c in cast} or chars
+    director.give_reasons(scene)
+    scene.plan = director.plan_scene(scene, sc, last)
+    scene, bk, found, m, log = correct.settle(scene, sc, lines, p.output.fps, p.output.physics, stop=stop)
     known = {b.id for b in scene.beats}
     scene.shots = [x for x in scene.shots if x.start_beat in known]
-    if not scene.shots or scene.shots[0].start_beat != scene.beats[0].id:
-        scene.shots = director.direct(scene, sc, mode)
-    bk = make_bake(scene, sc, lines, fps)
-    return sc, bk, director.shot_ranges(scene, bk.timed, bk.n, fps)
+    if not scene.shots or min(scene.shots, key=lambda x: [b.id for b in scene.beats].index(x.start_beat)).start_beat != scene.beats[0].id:
+        scene.shots = director.direct(scene, sc, p.mode)
+    return scene, sc, bk, director.shot_ranges(scene, bk.timed, bk.n, p.output.fps), found, m, log
 
 
 def mix_audio(p: Project, built: list[dict], total: float, reactions, stems: Path, corrections: list, ctl) -> tuple[np.ndarray, dict, list]:
@@ -119,8 +120,9 @@ def mix_audio(p: Project, built: list[dict], total: float, reactions, stems: Pat
         mixer.cue_events(tr, s["bake"], s["scene"], t0, prof, s["chars"], {})
         mixer.scene_ambience(tr, s["scene"], t0, s["bake"].n / s["bake"].fps, prof)
         events += [(t0 + e["t"], e["kind"]) for e in s["bake"].events]
-        action += [(t0 + x.t0, t0 + x.t1, .95) for x in s["bake"].timed if x.beat.verb in director.BIG]
-    mixer.score(tr, p.output.music, total, action)
+        heat = dict(zip((b.id for b in s["scene"].beats), s["scene"].plan.tension))
+        action.append({"t0": t0, "t1": t0 + s["bake"].n / s["bake"].fps, "music": s["scene"].plan.music, "tension": [(t0 + x.t0, t0 + x.t1 + .3, .30 + .70 * heat.get(x.beat.id, .3)) for x in s["bake"].timed]})
+    mixer.score(tr, p.output.music, total, action, p.title)
     for k, g in p.output.mix.model_dump().items():
         tr.t[k] *= g
     depth, target = 11.0, -16.0
@@ -149,14 +151,9 @@ def plan_shots(scene, sc, bk, ranges, size, p: Project, cache: Path, corrections
     for k, (sh, a, b) in enumerate(ranges):
         if k and sh.transition != "cut" and a - items[-1]["a"] > ov * 2:
             a -= ov                                   # starts early, so the two pictures can overlap
-        wide = 1.0
-        for att in range(settings.max_retries + 2):
-            cam = camera.plan(sh, bk, sc, a, b, size[0] / size[1], wide)
-            bad = qa.check_camera(sh, cam, bk, a, b, sc)
-            if not bad or att == settings.max_retries + 1:
-                break
-            wide *= 1.14
-            corrections.append({"where": sh.id, "problem": bad[0]["detail"], "action": f"framed {wide - 1:.0%} wider", "attempt": att + 1})
+        sh, cam, bad, change = correct.frame(sh, bk, sc, a, b, size[0] / size[1])
+        if change:
+            corrections.append(change)
         problems += bad
         key = shotlib.shot_key(scene, sc, bk, cam, a, b, p.mode, size, opts)
         items.append({"shot": sh, "a": a, "b": b, "cam": cam, "key": key, "clip": cache / f"{key}.mp4", "frames": cache / key, "opts": dict(opts), "cut": k == 0 or sh.transition == "cut" or b - a <= ov})
@@ -240,13 +237,16 @@ def prepare(p: Project, chars, folder: Path, ctl, corrections, problems, metrics
     built, t0, ov = [], 0.0, edit.overlap_frames(fps) / fps
     cache = folder / "cache"
     cache.mkdir(parents=True, exist_ok=True)
-    for i, s in enumerate(x for x in p.scenes if x.beats):
-        sc, bk, ranges = build_scene(s, chars, lines, p.mode, fps)
+    todo = [x for x in p.scenes if x.beats]
+    for i, s in enumerate(todo):
+        s, sc, bk, ranges, found, m, log = build_scene(s, chars, lines, p, s is todo[-1], ctl.cancelled)
+        if ctl.cancelled():
+            raise Cancelled()
+        corrections += log
         join = "cut" if not i else ranges[0][0].transition
         if join != "cut":
             t0 -= ov
         problems += qa.check_script(s, lines, lang)
-        found, m = qa.check_bake(s, sc, bk)
         problems += found
         metrics["motion"][s.id] = m
         items = plan_shots(s, sc, bk, ranges, p.output.size, p, cache, corrections, problems)
@@ -327,15 +327,19 @@ def summarise(p, built, problems, corrections, metrics, levels, lines, times, pe
     rendered = sum(i.get("frames", 0) for i in engine_info)
     spf = [i["seconds_per_frame"] for i in engine_info if i.get("seconds_per_frame")]
     speech = {k: {"engine": v["lips"]["engine"], "energy_match": v["lips"]["score"], "mouth_closures": v["lips"]["closures"], "seconds": round(v["dur"], 2)} for k, v in lines.items()}
+    warnings, craft = [x for x in problems if x["level"] != "error"], critic.review(built, p.output.fps)
+    done = [c for c in corrections if c.get("solved", True)]
     return {"film": p.title, "mode": p.mode, "made": datetime.now(timezone.utc).isoformat(timespec="seconds"), "status": "passed" if not errors else "needs_review",
             "duration_s": round(total, 2), "native_resolution": list(p.output.size), "upscaled": False, "fps": p.output.fps, "language": p.output.language, "bytes": film.stat().st_size,
-            "technical": {"errors": errors, "warnings": [x for x in problems if x["level"] != "error"], "audio": levels, "shots": metrics["shots"], "motion": metrics["motion"], "speech": speech},
-            "corrections": corrections, "correction_count": len(corrections),
+            "technical": {"errors": errors, "warnings": warnings, "audio": levels, "shots": metrics["shots"], "motion": metrics["motion"], "speech": speech},
+            "corrections": corrections, "correction_count": len(done),
             "timeline": [{"scene": s["scene"].id, "title": s["scene"].title, "start": round(s["t0"], 3), "shots": [{"id": i["shot"].id, "type": i["shot"].type, "move": i["shot"].move, "start": round(s["t0"] + i["a"] / p.output.fps, 3), "end": round(s["t0"] + i["b"] / p.output.fps, 3)} for i in s["items"]]} for s in built],
             "performance": {**times, "total_s": round(sum(times.values()), 1), "peak_memory_gb": round(peak / hardware.GB, 2), "frames": frames, "shots_from_cache": cached, "frames_rendered_3d": rendered or None,
                             "seconds_per_frame_3d": round(float(np.mean(spf)), 2) if spf else None, "device": engine_info[0]["device"] if engine_info else "processor (2D)" if p.mode == "2d" else "cache", "samples": p.output.samples if p.mode != "2d" else None, "machine": hardware.machine()},
             "licences": {"commercial_ready": rights["commercial_ready"], "blockers": rights["blockers"]},
-            "artistic": "Not measured. Acting, humour, beauty and story quality need a person to watch the film."}
+            "craft": craft, "readiness": critic.readiness(errors, warnings, craft, rights, p.output, p.output.commercial),
+            "plans": {s["scene"].id: s["scene"].plan.model_dump() for s in built},
+            "artistic": "The craft numbers are indicators, not taste. Acting, humour, beauty and story quality need a person to watch the film."}
 
 
 def still(p: Project, chars: dict[str, Character], folder: Path, shot_id: str, ctl) -> Path:

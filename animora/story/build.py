@@ -98,7 +98,7 @@ def build(draft: Draft, library: list[Character]) -> tuple[list[Scene], list[Cha
                 continue
             me = people[b["who"]].id
             if b["kind"] == "line":
-                beats.append(Beat(kind="line", character=me, text=b["text"], emotion=b["emotion"]))
+                beats.append(Beat(kind="line", character=me, text=b["text"], emotion=b["emotion"], delivery=b.get("delivery", "")))
                 continue
             t, to = (ids.get(q[1:]) if q and q.startswith("@") else people[q].id if q in people else place(q, me, track) for q in (b.get("target"), b.get("to")))
             if b["verb"] in ("grab", "eat", "sniff") and t in ids.values() and track.holder[t] != me and not (beats and beats[-1].verb in ("run", "walk") and beats[-1].character == me):

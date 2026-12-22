@@ -39,6 +39,14 @@ def footstep(rng, surface="grass", heavy=1.0, run=False):
         x = thump * .7 + crunch * .34
     elif surface == "sand":
         x = thump * .5 + filt(n, "bandpass", [500, 2600]) * np.sin(np.pi * np.minimum(1, t / .15)) * .35
+    elif surface == "snow":                                   # a squeak of packed crystals
+        x = thump * .35 + filt(n, "bandpass", [1100, 3800]) * np.sin(np.pi * np.minimum(1, t / .16)) * (.6 + .4 * np.sin(TAU * 62 * t)) * .42
+    elif surface == "cave":                                   # stone, with the room answering
+        x = thump * .7 + filt(n, "bandpass", [1200, 5200]) * decay(t, 80) * .5
+        x = np.pad(x, (0, int(.35 * SR)))
+        for d, g in ((.09, .30), (.17, .18), (.27, .10)):
+            k = int(d * SR)
+            x[k:k + len(t)] += x[:len(t)] * g
     elif surface == "wood":
         x = thump + (np.sin(TAU * 210 * t) * decay(t, 45) + .5 * np.sin(TAU * 470 * t) * decay(t, 70)) * .6 + filt(n, "highpass", 2500) * decay(t, 130) * .18
     else:
@@ -147,6 +155,86 @@ def shatter(rng):
     return fade(x)
 
 
+def roar(rng, size=1.0, kind="roar", d=1.35):
+    """An animal voice made of a rough source and moving throat resonances. size 1 = a lion, below = smaller and higher."""
+    t = tt(d)
+    base = {"roar": 82, "hiss": 0, "screech": 620, "growl": 64, "squeal": 480}[kind] / max(.45, size) ** .55
+    env = np.minimum(1, t / .09) * np.clip((d - t) / (.45 * d), 0, 1) ** .8
+    if kind == "hiss":
+        return fade(filt(noise(len(t), rng), "highpass", 3200) * env * (.8 + .2 * np.sin(TAU * 17 * t)) * .22, .02, .1)
+    u = t / d
+    f = base * (1 + .55 * np.sin(np.pi * np.minimum(1, u * 1.25)) - .25 * u) * (1 + .03 * np.interp(t, np.linspace(0, d, 40), rng.standard_normal(40)))
+    ph = TAU * np.cumsum(f) / SR
+    src = sum(np.sin(h * ph + rng.random() * 6) / h ** .8 for h in range(1, 18)) * (1 + .7 * np.sin(ph / 2)) + noise(len(t), rng) * (1.1 if kind != "screech" else .5)
+    lo, hi = (430, 1500) if kind != "screech" else (1400, 3600)
+    k = 1 / max(.5, size) ** .35
+    x = 1.0 * filt(src, "bandpass", [lo * .55 * k, lo * 1.6 * k]) + .55 * filt(src, "bandpass", [hi * .7 * k, hi * 1.5 * k]) + .8 * filt(src, "lowpass", 220 * k)
+    return fade(np.tanh(x * env * .55) * .9, .01, .12)
+
+
+def flap(rng, size=1.0):
+    d = .20 + .10 * size
+    t = tt(d)
+    return fade(filt(noise(len(t), rng), "bandpass", [90, 900 / size ** .5]) * np.sin(np.pi * t / d) ** 3 * 1.1, .02, .05)
+
+
+def slither(rng, d=.4):
+    t = tt(d)
+    g = np.interp(t, np.linspace(0, d, 26), rng.uniform(.2, 1, 26))
+    return fade(filt(noise(len(t), rng), "bandpass", [1600, 7000]) * g * np.sin(np.pi * t / d) * .30, .05, .08)
+
+
+def punch(rng, comic=True):
+    t = tt(.3)
+    x = np.sin(TAU * (150 * t - 160 * t * t)) * decay(t, 22) + filt(noise(len(t), rng), "bandpass", [400, 3200]) * decay(t, 55) * 1.1
+    return fade(x * (.62 if comic else .5))
+
+
+def clap(rng):
+    t = tt(.16)
+    return fade(filt(noise(len(t), rng), "bandpass", [900, 5200]) * (decay(t, 60) + .6 * decay(np.abs(t - .012), 90)) * .9)
+
+
+def crunch(rng):
+    t = tt(.26)
+    g = (rng.random(len(t)) > .996).astype(float)
+    x = np.convolve(g * rng.uniform(.4, 1, len(t)), np.exp(-np.arange(int(.012 * SR)) / (.0025 * SR)), "same") * noise(len(t), rng)
+    return fade(filt(x, "bandpass", [600, 6500]) * decay(t, 7) * .42 + filt(noise(len(t), rng), "bandpass", [500, 2500]) * decay(t, 26) * .4)
+
+
+def effort(rng, size=1.0, d=.5):
+    """The creak of a load that does not want to move."""
+    t = tt(d)
+    f = 95 / max(.6, size) * (1 + .12 * np.interp(t, np.linspace(0, d, 9), rng.standard_normal(9)))
+    return fade(filt(np.sign(sweep(f)) * .5 + noise(len(t), rng) * .25, "bandpass", [180, 1400]) * np.sin(np.pi * t / d) * .35, .05, .1)
+
+
+def splash(rng, strength=1.0):
+    t = tt(.8)
+    return fade((filt(noise(len(t), rng), "bandpass", [500, 6000]) * decay(t, 7) + filt(noise(len(t), rng), "lowpass", 400) * decay(t, 12)) * .7 * strength)
+
+
+def riser(rng, d=1.4):
+    """Tension before something happens."""
+    t = tt(d)
+    return fade((filt(noise(len(t), rng), "bandpass", [300, 1800]) * .4 + sweep(120 + 260 * (t / d) ** 2) * .25) * (t / d) ** 2, .05, .03)
+
+
+def boom(rng, d=1.8):
+    t = tt(d)
+    return fade((np.sin(TAU * (48 * t - 4 * t * t)) * decay(t, 2.6) + filt(noise(len(t), rng), "lowpass", 160) * decay(t, 4)) * .9)
+
+
+def sparkle(rng, d=1.0):
+    t = tt(d)
+    x = np.zeros(len(t))
+    for _ in range(14):
+        s = int(rng.uniform(0, .6 * d) * SR)
+        q = t[: len(t) - s]
+        x[s:] += np.sin(TAU * rng.choice([1760, 2093, 2637, 3136, 3520, 4186]) * q) * decay(q, 10) * .10
+    return fade(x)
+
+
 # ---- ambience beds (stereo) -------------------------------------------------------------------------------
 def stereo_noise(n, rng, band, kind="bandpass"):
     return np.c_[filt(noise(n, rng), kind, band), filt(noise(n, rng), kind, band)]
@@ -200,6 +288,15 @@ def ambience(kind: str, d: float, rng) -> np.ndarray:
                 b = np.sin(TAU * 190 * q + 3 * np.sin(TAU * 38 * q)) * (np.sin(TAU * 19 * q) > -.2) * np.sin(np.pi * q / .32) * .035
                 m, p = min(len(b), n - s), rng.random()
                 x[s:s + m] += np.c_[b[:m] * p, b[:m] * (1 - p)]
+    elif kind == "cave":
+        x = stereo_noise(n, rng, [50, 220]) * slow(n, rng, 5, .5, 1) * .10
+        for _ in range(max(1, int(d * .6))):                  # drops that fall into still water, far away
+            s, q = int(rng.uniform(0, max(.1, d - 1.2)) * SR), tt(.9)
+            b = sweep(rng.uniform(900, 1700) * (1 + .5 * np.exp(-q * 60))) * decay(q, 26) * .05
+            for e, g in ((0, 1), (.13, .4), (.29, .22), (.5, .1)):
+                i = s + int(e * SR)
+                m, p = max(0, min(len(b), n - i)), rng.uniform(.2, .8)
+                x[i:i + m] += np.c_[b[:m] * p, b[:m] * (1 - p)] * g
     elif kind == "rain":
         x = stereo_noise(n, rng, [900, 9000]) * .09 + stereo_noise(n, rng, [150, 600]) * .05
     elif kind == "city":

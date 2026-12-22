@@ -1,0 +1,162 @@
+"""Changes the plan when a check fails: where people stand, how long an action takes, where an object lies, how a shot is framed.
+
+Every candidate is animated and measured again, and only one that is measurably better is kept. The user's project is never
+touched; changes live in the copy that is being produced and each one is written into the report.
+"""
+from __future__ import annotations
+import math
+from ..schemas import Beat, Scene
+from . import camera, qa
+from .performance import bake as make_bake
+from .schedule import TRAVEL, parse_xy
+
+WEIGHT = {"error": 10.0, "warning": 1.0}
+
+
+def cost(found: list[dict]) -> float:
+    return sum(WEIGHT[f["level"]] * (1 + min(1, 3 * f.get("facts", {}).get("depth", 0))) for f in found)
+
+
+def _beat(scene: Scene, bid: str) -> Beat | None:
+    return next((b for b in scene.beats if b.id == bid), None)
+
+
+def _mark(scene, bake, c, dx=0.0, dy=0.0) -> None:
+    x, y = scene.marks.get(c) or tuple(float(v) for v in bake.actors[c].joints[0, 0, :2])
+    scene.marks = {**scene.marks, c: (round(x + dx, 3), round(y + dy, 3))}
+
+
+def _shift(b: Beat, bake, dx: float, dy: float) -> None:
+    """Moves the end point of a walk or run. A target that is a person or an object becomes the place next to it."""
+    x = next((q for q in bake.timed if q.beat.id == b.id), None)
+    at = parse_xy(b.target)
+    if at is None and x is not None:
+        k = min(bake.n - 1, int(x.t1 * bake.fps))
+        at = tuple(float(v) for v in bake.actors[b.character].joints[k, 0, :2])
+    if at is not None:
+        b.target = f"{at[0] + dx:.2f},{at[1] + dy:.2f}"
+
+
+def _last_move(bake, who: str, t: float) -> str | None:
+    hit = [x for x in bake.timed if x.beat.character == who and x.beat.verb in TRAVEL and x.t0 <= t]
+    return hit[-1].beat.id if hit else None
+
+
+def candidates(scene: Scene, bake, f: dict) -> list[tuple[str, Scene]]:
+    """Different ways to solve one finding, as (what was changed, changed copy)."""
+    q, out = f.get("facts", {}), []
+
+    def variant(text, change):
+        s = scene.model_copy(deep=True)
+        if change(s) is not False:
+            out.append((text, s))
+    who, other, t = q.get("who"), q.get("other"), q.get("t", 0)
+    fix = f["fix"] if isinstance(f["fix"], str) else ""
+    if fix == "apart" and who and other:
+        gap = q.get("depth", .1) + .12
+        k = min(bake.n - 1, int(t * bake.fps))
+        pa, pb = bake.actors[who].joints[k, 0, :2], bake.actors[other].joints[k, 0, :2]
+        sx, sy = (1 if pa[0] >= pb[0] else -1), (1 if pa[1] >= pb[1] else -1)
+        for c, sign in ((who, 1), (other, -1)):
+            move = _last_move(bake, c, t)
+            if move:
+                variant("stops earlier", lambda s, m=move, g=sign: _shift(_beat(s, m), bake, g * sx * gap, 0))
+                variant("takes a path further back" if g_back(sign, sy) else "takes a path further forward", lambda s, m=move, g=sign: _shift(_beat(s, m), bake, 0, g * sy * (gap + .15)))
+            else:
+                variant("stands a little further away", lambda s, c=c, g=sign: _mark(s, bake, c, g * sx * gap, 0))
+                variant("stands a little further back" if g_back(sign, sy) else "stands a little closer to the camera", lambda s, c=c, g=sign: _mark(s, bake, c, 0, g * sy * (gap + .15)))
+    if fix == "slower" or f["code"] in ("foot_slide", "head_snap"):
+        x = next((z for z in bake.timed if z.beat.id == q.get("beat")), None)
+        if x is not None and x.beat.kind == "action":
+            for g in (1.2, 1.45):
+                variant(f"action slowed to {x.t1 - x.t0:.1f} x {g:g} seconds", lambda s, g=g: setattr(_beat(s, x.beat.id), "duration", round(min(30, (x.t1 - x.t0) * g), 2)))
+    if fix == "closer":
+        b = _beat(scene, q.get("beat", ""))
+        p = next((z for z in scene.props if z.id == (q.get("prop") or (b.target if b else ""))), None)
+        if p is not None and who in bake.actors:
+            k = min(bake.n - 1, int(t * bake.fps))
+            hx, hy = (float(v) for v in bake.actors[who].joints[k, 0, :2])
+            px, py = p.at or (float(bake.props[p.id]["pos"][0][0]), float(bake.props[p.id]["pos"][0][1]))
+            far = max(1e-6, math.hypot(hx - px, hy - py))
+            for g in (.15, .3):
+                variant("object placed within reach", lambda s, g=g: setattr(next(z for z in s.props if z.id == p.id), "at", (round(px + (hx - px) / far * g, 3), round(py + (hy - py) / far * g, 3))) if not p.held_by else False)
+        if b is not None and b.kind == "action":
+            variant("more time to reach", lambda s: setattr(_beat(s, b.id), "duration", round((b.duration or 1.0) * 1.35, 2)))
+    if fix == "aside" and who:
+        b = _beat(scene, q.get("beat", ""))
+        move = _last_move(bake, who, t)
+        for dy in (.45, -.45):
+            if move:
+                variant("path moved out of the way of the object", lambda s, dy=dy: _shift(_beat(s, move), bake, 0, dy))
+            else:
+                variant("moved out of the way of the object", lambda s, dy=dy: _mark(s, bake, who, 0, dy))
+        if b is not None and parse_xy(b.to):
+            x, y = parse_xy(b.to)
+            variant("object aimed past the bystander", lambda s: setattr(_beat(s, b.id), "to", f"{x:.2f},{y - .5:.2f}"))
+    return out
+
+
+def g_back(sign: int, sy: int) -> bool:
+    return sign * sy > 0
+
+
+def settle(scene: Scene, chars, lines: dict, fps: float, physics: str = "cartoon", rounds: int = 3, budget: int = 14, stop=lambda: False):
+    """Animate, measure, change, measure again. Returns (scene, bake, findings left, measurements, changes made)."""
+    bk = make_bake(scene, chars, lines, fps, physics)
+    found, m = qa.check_bake(scene, chars, bk)
+    best, log, spent, given_up = cost(found), [], 0, set()
+    for r in range(rounds):
+        todo = sorted((f for f in found if (f["fix"] != "flag" or f["code"] in ("foot_slide", "head_snap")) and key(f) not in given_up), key=lambda f: -cost([f]))
+        if not todo or spent >= budget or stop():
+            break
+        f, win = todo[0], None
+        for text, s in candidates(scene, bk, f):
+            if spent >= budget or stop():
+                break
+            spent += 1
+            try:
+                b2 = make_bake(s, chars, lines, fps, physics)
+            except (ValueError, ZeroDivisionError, IndexError):
+                continue                                       # a change that cannot be animated is no solution
+            f2, m2 = qa.check_bake(s, chars, b2)
+            if cost(f2) < best - .15 and (win is None or cost(f2) < win[0]):
+                win = (cost(f2), text, s, b2, f2, m2)
+                if not any(key(z) == key(f) for z in f2):
+                    break                                      # solved, and nothing else became worse
+        if win is None:
+            given_up.add(key(f))
+            log.append({"where": scene.id, "problem": f["detail"], "action": "no change helped, so it stays flagged", "attempt": r + 1, "solved": False})
+            continue
+        names = [chars[c].name for c in (f.get("facts", {}).get("who"),) if c in chars]
+        log.append({"where": scene.id, "problem": f["detail"], "action": f"{names[0] + ': ' if names else ''}{win[1]}", "attempt": r + 1, "solved": not any(key(z) == key(f) for z in win[4]), "before": round(best, 2), "after": round(win[0], 2)})
+        best, _, scene, bk, found, m = win
+    return scene, bk, found, m, log
+
+
+def key(f: dict) -> tuple:
+    q = f.get("facts", {})
+    return f["code"], q.get("who"), q.get("other"), q.get("prop"), q.get("beat")
+
+
+def frame(shot, bake, chars, a: int, b: int, aspect: float) -> tuple:
+    """The camera for a shot, with other angles and wider framings tried when the first one hides or crops somebody.
+    Returns (shot, camera, findings left, change made or None)."""
+    def attempt(sh, wide):
+        cam = camera.plan(sh, bake, chars, a, b, aspect, wide)
+        return cam, qa.check_camera(sh, cam, bake, a, b, chars)
+    cam, bad = attempt(shot, 1.0)
+    if not bad:
+        return shot, cam, bad, None
+    best, first = (cost(bad), shot, cam, bad, None), bad[0]["detail"]
+    tries: list[tuple[str, dict, float]] = [(f"framed {w - 1:.0%} wider", {}, w) for w in (1.14, 1.3, 1.5)]
+    if any(f["fix"] == "turn" for f in bad):
+        s = 1 if shot.azimuth >= 0 else -1
+        tries = [(f"camera moved round to {z:g} degrees", {"azimuth": z}, 1.0) for z in (-s * 15, s * 38, -s * 34)] + [("camera raised over the others", {"height": "high"}, 1.0), ("turned into a shot of both", {"type": "two_shot", "azimuth": 0}, 1.0)] + tries[1:2]
+    for text, change, wide in tries:
+        sh = shot.model_copy(update=change)
+        cam, bad = attempt(sh, wide)
+        if cost(bad) < best[0]:
+            best = (cost(bad), sh, cam, bad, {"where": shot.id, "problem": first, "action": text, "attempt": 1, "solved": not bad})
+        if not bad:
+            break
+    return best[1:]

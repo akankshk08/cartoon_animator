@@ -4,7 +4,7 @@ import json, shutil, sqlite3, time
 from contextlib import contextmanager
 from pathlib import Path
 from .config import ROOT, settings
-from .schemas import Character, Project, new_id
+from .schemas import Character, Project, Series, new_id
 
 MIGRATIONS = [
     ("""CREATE TABLE projects (id TEXT PRIMARY KEY, title TEXT NOT NULL CHECK (length(title) BETWEEN 1 AND 120), mode TEXT NOT NULL CHECK (mode IN ('2d','3d','cinematic')), data TEXT NOT NULL,
@@ -25,6 +25,7 @@ MIGRATIONS = [
      "DROP TABLE renders; DROP TABLE jobs; DROP TABLE characters; DROP TABLE projects;"),
     ("CREATE TABLE suggestions (id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE, data TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','accepted','rejected')), created_at REAL NOT NULL); CREATE INDEX suggestions_project ON suggestions (project_id, status);",
      "DROP TABLE suggestions;"),
+    ("CREATE TABLE series (id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, data TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 1, updated_at REAL NOT NULL);", "DROP TABLE series;"),
 ]
 
 
@@ -165,6 +166,44 @@ def delete_character(cid: str) -> None:
         if used:
             raise Conflict(f"{ch.name} is used in: {', '.join(r['title'] for r in used)}.")
         c.execute("UPDATE characters SET deleted_at=? WHERE id=?", (time.time(), cid))
+
+
+# ---- series ----
+def list_series() -> list[dict]:
+    with db() as c:
+        return [dict(r) for r in c.execute("SELECT id, name, updated_at, json_array_length(data,'$.memory') episodes FROM series ORDER BY name LIMIT 200")]
+
+
+def series_named(name: str) -> tuple[Series, int]:
+    """The series of this name; made on first use."""
+    with db() as c:
+        r = c.execute("SELECT data, revision FROM series WHERE name=?", (name,)).fetchone()
+        if r:
+            return Series.model_validate_json(r["data"]), r["revision"]
+        s = Series(name=name)
+        c.execute("INSERT INTO series (id,name,data,updated_at) VALUES (?,?,?,?)", (s.id, s.name, s.model_dump_json(), time.time()))
+        return s, 1
+
+
+def get_series(sid: str) -> tuple[Series, int]:
+    with db() as c:
+        r = c.execute("SELECT data, revision FROM series WHERE id=?", (sid,)).fetchone()
+    if not r:
+        raise NotFound("We couldn't find that series.")
+    return Series.model_validate_json(r["data"]), r["revision"]
+
+
+def save_series(s: Series, revision: int) -> int:
+    with db() as c:
+        r = c.execute("SELECT revision, name FROM series WHERE id=?", (s.id,)).fetchone()
+        if not r:
+            raise NotFound("We couldn't find that series.")
+        if r["revision"] != revision:
+            raise Conflict("This series was changed in another window. Reload it to continue.")
+        if r["name"] != s.name:
+            raise Conflict("A series keeps its name, because its episodes refer to it.")
+        c.execute("UPDATE series SET data=?, revision=revision+1, updated_at=? WHERE id=?", (s.model_dump_json(), time.time(), s.id))
+        return revision + 1
 
 
 # ---- suggestions ----

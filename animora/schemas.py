@@ -69,9 +69,11 @@ class Appearance(Strict):
 
 
 class Voice(Strict):
-    engine: Literal["kokoro", "recording"] = "kokoro"
+    engine: Literal["kokoro", "recording", "server"] = Field("kokoro", description="kokoro = the bundled local voices for every language; server = a speech server on this computer")
+    server_voice: str = Field("", max_length=80)
     voices: dict[Lang, str] = {"en": "af_bella", "hi": "hf_alpha", "kn": "kn_female"}
-    pitch: float = Field(0, ge=-8, le=8, description="semitones, moves formants too")
+    pitch: float = Field(0, ge=-8, le=8, description="semitones")
+    formant: float | None = Field(None, ge=-8, le=8, description="throat size in semitones: higher = smaller body; empty = follows the pitch")
     speed: float = Field(1.0, ge=0.6, le=1.6)
     energy: float = Field(1.0, ge=0.4, le=1.6)
     expressiveness: float = Field(1.0, ge=0, le=2)
@@ -146,6 +148,7 @@ class Beat(Strict):
     text: str = Field("", max_length=600)
     translations: dict[Lang, str] = {}
     emotion: Emotion = "neutral"
+    delivery: Literal["", "whisper", "shout", "cry", "laugh", "breathless", "growl"] = Field("", description="how the line is said, on top of the mood")
     recording: str | None = None
     # action
     verb: Verb | None = None
@@ -170,6 +173,7 @@ class Beat(Strict):
 class Shot(Strict):
     id: str = Field(default_factory=lambda: new_id("shot"), pattern=ID)
     start_beat: str
+    at: float = Field(0, ge=0, le=.95, description="how far into the beat the shot starts, for reactions and inserts in the middle of a line")
     type: ShotType = "medium"
     subject: str | None = None
     group: list[str] = Field([], max_length=12, description="who must be in frame; empty = everybody near the subject")
@@ -261,3 +265,30 @@ class Project(Strict):
         if len(ids) != len(set(ids)):
             raise ValueError("scene, beat and shot ids must be unique")
         return self
+
+
+class EpisodeMemory(Strict):
+    """What later episodes must know about one finished episode. The user can correct every word."""
+    project: str = Field(pattern=ID)
+    season: int = Field(1, ge=1, le=99)
+    episode: int = Field(1, ge=1, le=999)
+    title: str = Field("", max_length=120)
+    summary: str = Field("", max_length=2000)
+    threads: list[str] = Field([], max_length=12, description="questions and promises that are still open")
+
+
+class PlannedEpisode(Strict):
+    season: int = Field(1, ge=1, le=99)
+    episode: int = Field(1, ge=1, le=999)
+    title: str = Field("", max_length=120)
+    logline: str = Field("", max_length=600)
+
+
+class Series(Strict):
+    id: str = Field(default_factory=lambda: new_id("series"), pattern=ID)
+    name: str = Field(min_length=1, max_length=120)
+    premise: str = Field("", max_length=2000)
+    tone: str = Field("", max_length=400)
+    rules: str = Field("", max_length=2000, description="facts of this world that never change")
+    plan: list[PlannedEpisode] = Field([], max_length=200)
+    memory: list[EpisodeMemory] = Field([], max_length=500)

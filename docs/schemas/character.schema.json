@@ -336,11 +336,19 @@
    "properties": {
     "engine": {
      "default": "kokoro",
+     "description": "kokoro = the bundled local voices for every language; server = a speech server on this computer",
      "enum": [
       "kokoro",
-      "recording"
+      "recording",
+      "server"
      ],
      "title": "Engine",
+     "type": "string"
+    },
+    "server_voice": {
+     "default": "",
+     "maxLength": 80,
+     "title": "Server Voice",
      "type": "string"
     },
     "voices": {
@@ -364,11 +372,26 @@
     },
     "pitch": {
      "default": 0,
-     "description": "semitones, moves formants too",
+     "description": "semitones",
      "maximum": 8,
      "minimum": -8,
      "title": "Pitch",
      "type": "number"
+    },
+    "formant": {
+     "anyOf": [
+      {
+       "maximum": 8,
+       "minimum": -8,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "throat size in semitones: higher = smaller body; empty = follows the pitch",
+     "title": "Formant"
     },
     "speed": {
      "default": 1.0,
@@ -479,12 +502,14 @@
    "$ref": "#/$defs/Voice",
    "default": {
     "engine": "kokoro",
+    "server_voice": "",
     "voices": {
      "en": "af_bella",
      "hi": "hf_alpha",
      "kn": "kn_female"
     },
     "pitch": 0.0,
+    "formant": null,
     "speed": 1.0,
     "energy": 1.0,
     "expressiveness": 1.0,

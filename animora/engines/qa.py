@@ -31,15 +31,39 @@ def check_script(scene: Scene, lines: dict, lang: str) -> list[dict]:
 
 
 def check_camera(shot, cam, bake, a: int, b: int, chars) -> list[dict]:
-    from .camera import visible_fraction
+    """Composition that can be measured before rendering: faces in frame, nobody in the way, no backs of heads in a single."""
+    from .camera import insert_target, visible_fraction
     who = shot.subject if shot.subject in bake.actors else next(iter(bake.actors))
-    d = Dims(chars[who])
-    h = bake.actors[who].joints[a:b, J["head"]]
-    pts = np.stack([h + [0, 0, d.head * .55], h - [0, 0, d.head * .55]], axis=1)
-    vis = visible_fraction(cam, pts)
-    out = []
+    d, out = Dims(chars[who]), []
+    if shot.type == "insert":
+        c, _ = insert_target(shot, bake, who, d, a, b, len(cam.eye))
+        vis = visible_fraction(cam, c[:, None])
+        return [] if vis > .9 else [issue("insert_misses", "warning", shot.id, f"The object is in frame only {vis * 100:.0f}% of the time", "widen")]
+
+    def seen(c):
+        r, h = Dims(chars[c]).head * .55, bake.actors[c].joints[a:b, J["head"]]
+        return visible_fraction(cam, np.stack([h + [0, 0, r], h - [0, 0, r]], axis=1))
+    vis = seen(who)
     if vis < .93:
-        out.append(issue("subject_out_of_frame", "error", shot.id, f"{chars[who].name}'s face is fully in frame only {vis * 100:.0f}% of the time", "widen"))
+        out.append(issue("subject_out_of_frame", "error", shot.id, f"{chars[who].name}'s face is fully in frame only {vis * 100:.0f}% of the time", "widen", depth=1 - vis))
+    if shot.type in ("establishing", "wide", "two_shot"):
+        lost = [c for c in shot.group if c in bake.actors and c != who and seen(c) < .7]
+        if lost:
+            out.append(issue("group_cropped", "warning", shot.id, f"{', '.join(chars[c].name for c in lost)} should be in this shot and is not", "widen"))
+        return out
+    ks = range(0, len(cam.eye), 5)
+    hid = back = 0
+    for k in ks:
+        hd = bake.actors[who].joints[a + k, J["head"]]
+        xy, z = cam.project(hd[None], k)
+        hid += any(covers(cam, k, o.joints[a + k], Dims(chars[q]).head * .8, xy[0], z[0] - .2) for q, o in bake.actors.items() if q != who)
+        y0 = bake.actors[who].head[a + k, 0]
+        away = cam.eye[k, :2] - hd[:2]
+        back += (np.cos(y0) * away[0] + np.sin(y0) * away[1]) / max(1e-6, np.linalg.norm(away)) < -.5
+    if hid / len(ks) > .35:
+        out.append(issue("face_hidden", "warning", shot.id, f"Somebody stands in front of {chars[who].name} for {hid / len(ks):.0%} of the shot", "turn", depth=hid / len(ks)))
+    if back / len(ks) > .6:
+        out.append(issue("back_of_head", "warning", shot.id, f"{chars[who].name} faces away from the camera for {back / len(ks):.0%} of the shot", "turn", depth=back / len(ks)))
     return out
 
 

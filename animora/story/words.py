@@ -14,6 +14,9 @@ FEELINGS = {"laughing": r"laugh\w*|giggl\w*|chuckl\w*|हंस\w*|ನಗು\w*"
             "happy": r"happ\w*|glad\w*|smil\w*|joy\w*|warm\w*|proud\w*|relie\w*|kind\w*|gentl\w*|खुश\w*|ಸಂತೋಷ\w*|ಖುಷಿ\w*", "sad": r"sad\w*|cry\w*|tear\w*|sob\w*|disappoint\w*|quiet\w*|sorry|ashamed|उदास|दुखी|ದುಃಖ\w*|ಬೇಸರ\w*",
             "angry": r"ang(?:ry|er|rily)|furious\w*|annoy\w*|yell\w*|grump\w*|irritat\w*|growl\w*|गुस्स\w*|ಕೋಪ\w*", "afraid": r"afraid|scare\w*|fear\w*|nervous\w*|terrif\w*|whisper\w*|worri\w*|trembl\w*|डर\w*|ಭಯ\w*|ಹೆದರ\w*",
             "surprised": r"surpris\w*|shock\w*|amaz\w*|gasp\w*|astonish\w*|हैरान|ಆಶ್ಚರ್ಯ\w*", "confused": r"confus\w*|puzzl\w*|unsure|uncertain\w*|ಗೊಂದಲ\w*"}
+# how a line is said; read from the bracket after the name, like the mood
+DELIVERY = {"whisper": r"whisper\w*|hush\w*|under (?:his|her|their) breath|फुसफुसा\w*|ಪಿಸು\w*", "shout": r"shout\w*|yell\w*|scream\w*|loud\w*|calls? out|चिल्ला\w*|ಕೂಗು\w*|ಕಿರುಚ\w*", "cry": r"cry\w*|sob\w*|tear\w*|weep\w*|रोते\w*|ಅಳು\w*",
+            "laugh": r"laughing\w*|giggl\w*|chuckl\w*", "breathless": r"breathless\w*|panting|out of breath|gasping", "growl": r"growl\w*|snarl\w*|through (?:gritted|clenched) teeth"}
 # order matters: the first match in a clause wins
 VERBS = [("toss_up", r"toss\w* .*\bup\b|juggl\w*|toss\w* .*\bair\b"), ("high_five", r"high[- ]fiv\w*"), ("hug", r"hugs?|hugging|embrac\w*|cuddl\w*"), ("throw", r"throw\w*|toss\w*|hurl\w*|flings?"),
          ("shake_head", r"shak\w* (?:\w+ )?head"), ("facepalm", r"facepalm\w*|covers? (?:\w+ )?face|slaps? (?:\w+ )?forehead"),
