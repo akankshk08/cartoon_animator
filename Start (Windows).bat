@@ -5,5 +5,5 @@ if not exist .venv\Scripts\python.exe (
   pause
   exit /b 1
 )
-.venv\Scripts\python.exe -m animora
+.venv\Scripts\python.exe -m animora %*
 if errorlevel 1 pause

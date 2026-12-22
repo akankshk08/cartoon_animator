@@ -10,7 +10,7 @@ function Step($cmd, [string[]]$list) { & $cmd @list; if ($LASTEXITCODE) { throw 
 $free = [math]::Floor((Get-Item .).PSDrive.Free / 1GB)
 if (-not (Test-Path .venv) -and $free -lt 8) { throw "The installation needs about 4 GB, plus room for films. Only $free GB is free. Please free at least 8 GB first." }
 New-Item -ItemType Directory -Force .tools | Out-Null
-$env:UV_CACHE_DIR = "$PWD\.tools\cache"; $env:UV_PYTHON_INSTALL_DIR = "$PWD\.tools\python"; $env:UV_NO_CONFIG = '1'
+$env:UV_CACHE_DIR = "$PWD\.tools\cache"; $env:UV_PYTHON_INSTALL_DIR = "$PWD\.tools\python"; $env:UV_NO_CONFIG = '1'; $env:UV_PYTHON_INSTALL_BIN = '0'; $env:UV_PYTHON_INSTALL_REGISTRY = '0'
 $uv = ".tools\uv-$version.exe"
 if (-not (Test-Path $uv)) {
   Write-Host '1/4  Getting the installer tool'

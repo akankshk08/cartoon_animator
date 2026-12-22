@@ -53,13 +53,17 @@ jobs:
       - name: Make a real film in every style
         shell: bash
         run: $PY scripts/selftest.py 2d 3d cinematic --keep selftest
-      - name: Start, answer, stop
+      - name: Start, answer, stop, with the files a user opens
         shell: bash
         run: |
-          ($PY -m animora --no-browser > server.log 2>&1 &)
+          if [ "$RUNNER_OS" = Windows ]; then (MSYS_NO_PATHCONV=1 cmd /c "Start (Windows).bat" --no-browser > server.log 2>&1 < /dev/null &)
+          else (bash "Start (Mac).command" --no-browser > server.log 2>&1 < /dev/null &); fi
           for i in $(seq 40); do sleep 1; curl -sf http://127.0.0.1:8420/api/health && break; done
           curl -sf http://127.0.0.1:8420/api/projects | grep -q "The Last Mango"
           $PY -m animora --stop | tee stop.txt; grep -q "has stopped" stop.txt
+      - name: Nothing was put outside the folder
+        shell: bash
+        run: test ! -e ~/.local/bin/python3.13 -a ! -e ~/.local/bin/python3.13.exe
       - name: Known security problems in dependencies
         if: runner.os == 'Linux'
         # CVE-2026-137940 (Pillow ImageMath with a crafted TIFF): no fixed release yet. The app never calls ImageMath and refuses TIFF files.

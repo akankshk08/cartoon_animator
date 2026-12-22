@@ -11,7 +11,7 @@ esac
 FREE=$(df -Pk . | awk 'NR==2 {print int($4/1048576)}')
 if [ ! -d .venv ] && [ "$FREE" -lt 8 ]; then echo "The installation needs about 4 GB, plus room for films. Only $FREE GB is free. Please free at least 8 GB first."; exit 1; fi
 mkdir -p .tools
-export UV_CACHE_DIR="$PWD/.tools/cache" UV_PYTHON_INSTALL_DIR="$PWD/.tools/python" UV_NO_CONFIG=1
+export UV_CACHE_DIR="$PWD/.tools/cache" UV_PYTHON_INSTALL_DIR="$PWD/.tools/python" UV_NO_CONFIG=1 UV_PYTHON_INSTALL_BIN=0
 UV=.tools/uv-$UV_VERSION
 if [ ! -x "$UV" ]; then
   echo "1/4  Getting the installer tool"
