@@ -132,6 +132,26 @@ def agreement(cues, truth, tol: float = .06) -> dict:
     return {"openness_correlation": round(corr, 3), "closures_expected": len(want), "closures_found": hit}
 
 
+OPEN, SHUT = set("aɑeiouɔəʌɛɪæʊOAIWY"), set("pbtdkgɡʈɖʃszh,.?!")
+
+
+def timing_offset(wavs: list[Path]) -> float:
+    """Seconds between the phoneme timings and the sound itself, measured without trusting either:
+    vowels are loud and stops are quiet in every language, so the shift with the greatest contrast is the true one."""
+    lags, total = np.arange(-.14, .15, .01), 0
+    for wav in wavs:
+        loud = np.log(dsp.envelope(dsp.read(wav)) + .01)
+        ph = json.loads(wav.with_suffix(".phonemes.json").read_text(encoding="utf-8"))
+
+        def mean(kind, lag):
+            v = [loud[max(0, int((a + lag) * 100)):max(1, int((a + lag) * 100) + 1, int((b + lag) * 100))] for s, a, b in ph if s in kind and b + lag > 0]
+            v = [x.mean() for x in v if len(x)]
+            return np.mean(v) if v else 0.0
+        total = total + np.array([mean(OPEN, g) - mean(SHUT, g) for g in lags])
+    k = np.convolve(total, np.ones(5) / 5, "same")[2:-2]
+    return float(lags[2:-2][int(k.argmax())])
+
+
 def cues_for(wav: Path, text: str, lang: str) -> dict:
     """Generated voices use the model's own phoneme timings; recordings use Rhubarb, then audio analysis."""
     cache = wav.with_suffix(".lips.json")

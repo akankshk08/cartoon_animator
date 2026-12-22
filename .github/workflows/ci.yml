@@ -1,0 +1,72 @@
+name: Test on Mac, Windows and Linux
+on:
+  push:
+    paths-ignore: ["docs/**", "demo/**", "*.md"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  studio:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      PYTHONUTF8: "1"
+      ANIMORA_MIN_FREE_MEM_GB: "0.5"
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/cache@v4
+        with:
+          path: models
+          key: models-${{ runner.os }}-v1
+      - name: Linux needs a graphics library that Macs and Windows already have
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1
+      - name: Install exactly as a user does (Mac, Linux)
+        if: runner.os != 'Windows'
+        run: bash scripts/install.sh --no-test
+      - name: Install exactly as a user does (Windows)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: .\scripts\install.ps1 --no-test
+      - name: Find Python
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then echo "PY=.venv/Scripts/python.exe" >> "$GITHUB_ENV"; echo "UV=$(ls .tools/uv-*.exe)" >> "$GITHUB_ENV"
+          else echo "PY=.venv/bin/python" >> "$GITHUB_ENV"; echo "UV=$(ls .tools/uv-*)" >> "$GITHUB_ENV"; fi
+      - name: What works here
+        shell: bash
+        run: $PY -m animora --check
+      - name: Automated tests
+        shell: bash
+        run: |
+          $UV pip install --python $PY -r requirements-dev.txt
+          $PY -m pytest -q --durations=5
+      - name: Make a real film in every style
+        shell: bash
+        run: $PY scripts/selftest.py 2d 3d cinematic --keep selftest
+      - name: Start, answer, stop
+        shell: bash
+        run: |
+          ($PY -m animora --no-browser > server.log 2>&1 &)
+          for i in $(seq 40); do sleep 1; curl -sf http://127.0.0.1:8420/api/health && break; done
+          curl -sf http://127.0.0.1:8420/api/projects | grep -q "The Last Mango"
+          $PY -m animora --stop | tee stop.txt; grep -q "has stopped" stop.txt
+      - name: Known security problems in dependencies
+        if: runner.os == 'Linux'
+        # CVE-2026-137940 (Pillow ImageMath with a crafted TIFF): no fixed release yet. The app never calls ImageMath and refuses TIFF files.
+        run: $PY -m pip_audit -r requirements.txt --disable-pip --require-hashes --ignore-vuln CVE-2026-137940
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: selftest-${{ matrix.os }}
+          path: selftest
+          retention-days: 14

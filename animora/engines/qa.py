@@ -141,7 +141,9 @@ def check_frames(shot, path, cam, bake, a: int, b: int, chars, size, expect: int
     if len(bad):
         out.append(issue("blank_frames", "error", shot.id, f"Empty frames: {bad[:8].tolist()}", {"frames": bad.tolist()}))
     diff = np.abs(np.diff(g, axis=0)).mean(axis=(1, 2)) if len(g) > 1 else np.zeros(0)
-    same = diff < .004
+    # compression leaves a faint shimmer on a frozen picture; even quiet breathing moves some pixels far more
+    peak = np.array([np.quantile(np.abs(g[i + 1] - g[i]), .999) for i in range(len(g) - 1)])
+    same = (diff < .04) & (peak < 2)
     run = best = at = 0
     for i, q in enumerate(same):
         run = run + 1 if q else 0

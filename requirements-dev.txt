@@ -1,0 +1,4 @@
+# Only for developing and testing the app
+pytest==9.2.0
+httpx==0.29.0
+pip-audit==2.10.1

@@ -1,0 +1,363 @@
+{
+ "$defs": {
+  "Appearance": {
+   "additionalProperties": false,
+   "properties": {
+    "height": {
+     "default": 1.0,
+     "maximum": 2.4,
+     "minimum": 0.5,
+     "title": "Height",
+     "type": "number"
+    },
+    "head": {
+     "default": 0.23,
+     "description": "head radius / height",
+     "maximum": 0.32,
+     "minimum": 0.14,
+     "title": "Head",
+     "type": "number"
+    },
+    "girth": {
+     "default": 0.17,
+     "description": "body radius / height",
+     "maximum": 0.3,
+     "minimum": 0.09,
+     "title": "Girth",
+     "type": "number"
+    },
+    "legs": {
+     "default": 0.24,
+     "description": "leg length / height",
+     "maximum": 0.42,
+     "minimum": 0.14,
+     "title": "Legs",
+     "type": "number"
+    },
+    "limb": {
+     "default": 0.045,
+     "description": "limb radius / height",
+     "maximum": 0.09,
+     "minimum": 0.02,
+     "title": "Limb",
+     "type": "number"
+    },
+    "ears": {
+     "default": "long",
+     "enum": [
+      "long",
+      "round",
+      "pointed",
+      "horns",
+      "none"
+     ],
+     "title": "Ears",
+     "type": "string"
+    },
+    "topper": {
+     "default": "none",
+     "enum": [
+      "sprout",
+      "tuft",
+      "cap",
+      "none"
+     ],
+     "title": "Topper",
+     "type": "string"
+    },
+    "clothing": {
+     "default": "none",
+     "enum": [
+      "scarf",
+      "vest",
+      "none"
+     ],
+     "title": "Clothing",
+     "type": "string"
+    },
+    "glasses": {
+     "default": false,
+     "title": "Glasses",
+     "type": "boolean"
+    },
+    "tail": {
+     "default": "none",
+     "enum": [
+      "puff",
+      "long",
+      "none"
+     ],
+     "title": "Tail",
+     "type": "string"
+    },
+    "brow": {
+     "default": 1.0,
+     "maximum": 2.2,
+     "minimum": 0.4,
+     "title": "Brow",
+     "type": "number"
+    },
+    "palette": {
+     "$ref": "#/$defs/Palette",
+     "default": {
+      "fur": "#F28C38",
+      "belly": "#FFE3B8",
+      "accent": "#2F9C95",
+      "nose": "#4A2B2B",
+      "iris": "#3B7A57"
+     }
+    }
+   },
+   "title": "Appearance",
+   "type": "object"
+  },
+  "MotionStyle": {
+   "additionalProperties": false,
+   "properties": {
+    "bounce": {
+     "default": 1.0,
+     "maximum": 2,
+     "minimum": 0,
+     "title": "Bounce",
+     "type": "number"
+    },
+    "weight": {
+     "default": 1.0,
+     "description": "heavier characters move slower and land harder",
+     "maximum": 2,
+     "minimum": 0.4,
+     "title": "Weight",
+     "type": "number"
+    },
+    "exaggeration": {
+     "default": 1.0,
+     "maximum": 2,
+     "minimum": 0.3,
+     "title": "Exaggeration",
+     "type": "number"
+    }
+   },
+   "title": "MotionStyle",
+   "type": "object"
+  },
+  "Palette": {
+   "additionalProperties": false,
+   "properties": {
+    "fur": {
+     "default": "#F28C38",
+     "title": "Fur",
+     "type": "string"
+    },
+    "belly": {
+     "default": "#FFE3B8",
+     "title": "Belly",
+     "type": "string"
+    },
+    "accent": {
+     "default": "#2F9C95",
+     "title": "Accent",
+     "type": "string"
+    },
+    "nose": {
+     "default": "#4A2B2B",
+     "title": "Nose",
+     "type": "string"
+    },
+    "iris": {
+     "default": "#3B7A57",
+     "title": "Iris",
+     "type": "string"
+    }
+   },
+   "title": "Palette",
+   "type": "object"
+  },
+  "Voice": {
+   "additionalProperties": false,
+   "properties": {
+    "engine": {
+     "default": "kokoro",
+     "enum": [
+      "kokoro",
+      "recording"
+     ],
+     "title": "Engine",
+     "type": "string"
+    },
+    "voices": {
+     "additionalProperties": {
+      "type": "string"
+     },
+     "default": {
+      "en": "af_bella",
+      "hi": "hf_alpha"
+     },
+     "propertyNames": {
+      "enum": [
+       "en",
+       "hi",
+       "kn"
+      ]
+     },
+     "title": "Voices",
+     "type": "object"
+    },
+    "pitch": {
+     "default": 0,
+     "description": "semitones, moves formants too",
+     "maximum": 8,
+     "minimum": -8,
+     "title": "Pitch",
+     "type": "number"
+    },
+    "speed": {
+     "default": 1.0,
+     "maximum": 1.6,
+     "minimum": 0.6,
+     "title": "Speed",
+     "type": "number"
+    },
+    "energy": {
+     "default": 1.0,
+     "maximum": 1.6,
+     "minimum": 0.4,
+     "title": "Energy",
+     "type": "number"
+    },
+    "expressiveness": {
+     "default": 1.0,
+     "maximum": 2,
+     "minimum": 0,
+     "title": "Expressiveness",
+     "type": "number"
+    },
+    "pause": {
+     "default": 0.18,
+     "description": "seconds of silence after each line",
+     "maximum": 1.5,
+     "minimum": 0,
+     "title": "Pause",
+     "type": "number"
+    }
+   },
+   "title": "Voice",
+   "type": "object"
+  }
+ },
+ "additionalProperties": false,
+ "properties": {
+  "id": {
+   "pattern": "^[a-z0-9_-]{1,48}$",
+   "title": "Id",
+   "type": "string"
+  },
+  "name": {
+   "maxLength": 40,
+   "minLength": 1,
+   "title": "Name",
+   "type": "string"
+  },
+  "description": {
+   "default": "",
+   "maxLength": 2000,
+   "title": "Description",
+   "type": "string"
+  },
+  "personality": {
+   "default": "",
+   "maxLength": 1000,
+   "title": "Personality",
+   "type": "string"
+  },
+  "motivation": {
+   "default": "",
+   "maxLength": 1000,
+   "title": "Motivation",
+   "type": "string"
+  },
+  "relationships": {
+   "additionalProperties": {
+    "type": "string"
+   },
+   "default": {},
+   "title": "Relationships",
+   "type": "object"
+  },
+  "appearance": {
+   "$ref": "#/$defs/Appearance",
+   "default": {
+    "height": 1.0,
+    "head": 0.23,
+    "girth": 0.17,
+    "legs": 0.24,
+    "limb": 0.045,
+    "ears": "long",
+    "topper": "none",
+    "clothing": "none",
+    "glasses": false,
+    "tail": "none",
+    "brow": 1.0,
+    "palette": {
+     "accent": "#2F9C95",
+     "belly": "#FFE3B8",
+     "fur": "#F28C38",
+     "iris": "#3B7A57",
+     "nose": "#4A2B2B"
+    }
+   }
+  },
+  "voice": {
+   "$ref": "#/$defs/Voice",
+   "default": {
+    "engine": "kokoro",
+    "voices": {
+     "en": "af_bella",
+     "hi": "hf_alpha"
+    },
+    "pitch": 0.0,
+    "speed": 1.0,
+    "energy": 1.0,
+    "expressiveness": 1.0,
+    "pause": 0.18
+   }
+  },
+  "motion": {
+   "$ref": "#/$defs/MotionStyle",
+   "default": {
+    "bounce": 1.0,
+    "weight": 1.0,
+    "exaggeration": 1.0
+   }
+  },
+  "references": {
+   "default": [],
+   "items": {
+    "type": "string"
+   },
+   "title": "References",
+   "type": "array"
+  },
+  "source": {
+   "default": "original",
+   "description": "who made this design; used by the licence report",
+   "maxLength": 200,
+   "title": "Source",
+   "type": "string"
+  },
+  "rights_confirmed": {
+   "default": false,
+   "title": "Rights Confirmed",
+   "type": "boolean"
+  },
+  "locked": {
+   "default": false,
+   "title": "Locked",
+   "type": "boolean"
+  }
+ },
+ "required": [
+  "name"
+ ],
+ "title": "Character",
+ "type": "object"
+}

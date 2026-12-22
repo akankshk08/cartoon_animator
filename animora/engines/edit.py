@@ -1,6 +1,6 @@
 """FFmpeg editing: shot encoding, scene assembly, dissolves, grading, subtitles and the final export."""
 from __future__ import annotations
-import json, math, subprocess
+import math, re, subprocess
 from pathlib import Path
 import numpy as np
 from ..config import settings
@@ -30,13 +30,20 @@ def run(*args) -> str:
 
 
 def probe(path: Path) -> dict:
-    d = json.loads(run(settings.ffprobe, "-v", "error", "-count_packets", "-show_streams", "-show_format", "-of", "json", path))
-    v = next((s for s in d["streams"] if s["codec_type"] == "video"), None)
-    a = next((s for s in d["streams"] if s["codec_type"] == "audio"), None)
-    num, den = (int(q) for q in v["r_frame_rate"].split("/")) if v else (0, 1)
-    return {"width": v and v["width"], "height": v and v["height"], "fps": num / den, "frames": v and int(v["nb_read_packets"]), "codec": v and v["codec_name"],
-            "duration": float(d["format"]["duration"]), "video_duration": float(v.get("duration", 0)) if v else 0, "audio_duration": float(a.get("duration", 0)) if a else 0,
-            "audio": a and a["codec_name"], "size": int(d["format"]["size"])}
+    """Reads the facts about a film by running it through FFmpeg, so no separate ffprobe is needed."""
+    def scan(*args):
+        p = subprocess.run([settings.ffmpeg, "-nostdin", "-hide_banner", "-i", str(path), *args, "-"], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        t = re.findall(r"time=(\d+):(\d+):([\d.]+)", p.stderr)
+        return p, sum(float(x) * k for x, k in zip(t[-1], (3600, 60, 1))) if t else 0.0
+    p, _ = scan("-map", "0:v:0", "-c", "copy", "-f", "framecrc")
+    v = re.search(r"Stream #\S+.*?: Video: (\w+).*?, (\d{2,5})x(\d{2,5}).*?, ([\d.]+) fps", p.stderr)
+    a = re.search(r"Stream #\S+.*?: Audio: (\w+)", p.stderr)
+    total = re.search(r"Duration: (\d+):(\d+):([\d.]+)", p.stderr)
+    if not v and not a:
+        raise EditError(p.stderr.strip()[-300:] or "This file is not a video or a sound")
+    fps, frames = float(v[4]) if v else 0, sum(1 for x in p.stdout.splitlines() if x and x[0] != "#") if v and not p.returncode else 0
+    return {"width": v and int(v[2]), "height": v and int(v[3]), "fps": fps, "frames": frames, "codec": v and v[1], "duration": sum(float(x) * k for x, k in zip(total.groups(), (3600, 60, 1))) if total else 0.0,
+            "video_duration": frames / fps if fps else 0, "audio_duration": scan("-map", "0:a:0", "-f", "null")[1] if a else 0, "audio": a and a[1], "size": path.stat().st_size}
 
 
 def encode_frames(frames: list[Path], out: Path, size, fps, overlay=None) -> None:

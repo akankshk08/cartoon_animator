@@ -53,11 +53,15 @@ class Settings:
 
     @property
     def ffmpeg(self) -> str:
-        return os.environ.get("ANIMORA_FFMPEG") or shutil.which("ffmpeg") or "ffmpeg"
-
-    @property
-    def ffprobe(self) -> str:
-        return os.environ.get("ANIMORA_FFPROBE") or shutil.which("ffprobe") or "ffprobe"
+        """Your own FFmpeg when there is one, otherwise the copy that the installer added to the app's environment."""
+        found = os.environ.get("ANIMORA_FFMPEG") or shutil.which("ffmpeg")
+        if not found:
+            try:
+                import imageio_ffmpeg
+                found = imageio_ffmpeg.get_ffmpeg_exe()
+            except (ImportError, RuntimeError):
+                found = "ffmpeg"
+        return found
 
     @property
     def rhubarb(self) -> str | None:

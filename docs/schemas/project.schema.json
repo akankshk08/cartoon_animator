@@ -1,0 +1,738 @@
+{
+ "$defs": {
+  "Beat": {
+   "additionalProperties": false,
+   "description": "One line of dialogue, one physical action, or one pause.",
+   "properties": {
+    "id": {
+     "pattern": "^[a-z0-9_-]{1,48}$",
+     "title": "Id",
+     "type": "string"
+    },
+    "kind": {
+     "enum": [
+      "line",
+      "action",
+      "pause"
+     ],
+     "title": "Kind",
+     "type": "string"
+    },
+    "character": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Character"
+    },
+    "text": {
+     "default": "",
+     "maxLength": 600,
+     "title": "Text",
+     "type": "string"
+    },
+    "translations": {
+     "additionalProperties": {
+      "type": "string"
+     },
+     "default": {},
+     "propertyNames": {
+      "enum": [
+       "en",
+       "hi",
+       "kn"
+      ]
+     },
+     "title": "Translations",
+     "type": "object"
+    },
+    "emotion": {
+     "default": "neutral",
+     "enum": [
+      "neutral",
+      "happy",
+      "sad",
+      "angry",
+      "afraid",
+      "surprised",
+      "sarcastic",
+      "confused",
+      "excited",
+      "laughing"
+     ],
+     "title": "Emotion",
+     "type": "string"
+    },
+    "recording": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Recording"
+    },
+    "verb": {
+     "anyOf": [
+      {
+       "enum": [
+        "walk",
+        "run",
+        "jump",
+        "sit",
+        "stand",
+        "fall",
+        "turn",
+        "climb",
+        "grab",
+        "hold",
+        "throw",
+        "toss_up",
+        "drop",
+        "push",
+        "pull",
+        "dance",
+        "wave",
+        "point",
+        "shrug",
+        "laugh",
+        "gasp",
+        "nod",
+        "shake_head",
+        "look",
+        "give",
+        "cheer",
+        "facepalm"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Verb"
+    },
+    "target": {
+     "anyOf": [
+      {
+       "maxLength": 48,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "character id, prop id or 'x,y' in metres",
+     "title": "Target"
+    },
+    "outcome": {
+     "default": "",
+     "enum": [
+      "",
+      "catch",
+      "bonk",
+      "slip"
+     ],
+     "title": "Outcome",
+     "type": "string"
+    },
+    "duration": {
+     "anyOf": [
+      {
+       "maximum": 30,
+       "minimum": 0.1,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Duration"
+    },
+    "with_previous": {
+     "default": false,
+     "title": "With Previous",
+     "type": "boolean"
+    },
+    "offset": {
+     "default": 0.0,
+     "maximum": 10,
+     "minimum": -5,
+     "title": "Offset",
+     "type": "number"
+    }
+   },
+   "required": [
+    "kind"
+   ],
+   "title": "Beat",
+   "type": "object"
+  },
+  "Mix": {
+   "additionalProperties": false,
+   "description": "Fader positions; 1 is the automatic level.",
+   "properties": {
+    "dialogue": {
+     "default": 1.0,
+     "maximum": 2,
+     "minimum": 0,
+     "title": "Dialogue",
+     "type": "number"
+    },
+    "vocal": {
+     "default": 1.0,
+     "maximum": 2,
+     "minimum": 0,
+     "title": "Vocal",
+     "type": "number"
+    },
+    "music": {
+     "default": 1.0,
+     "maximum": 2,
+     "minimum": 0,
+     "title": "Music",
+     "type": "number"
+    },
+    "foley": {
+     "default": 1.0,
+     "maximum": 2,
+     "minimum": 0,
+     "title": "Foley",
+     "type": "number"
+    },
+    "cartoon": {
+     "default": 1.0,
+     "maximum": 2,
+     "minimum": 0,
+     "title": "Cartoon",
+     "type": "number"
+    },
+    "ambience": {
+     "default": 1.0,
+     "maximum": 2,
+     "minimum": 0,
+     "title": "Ambience",
+     "type": "number"
+    }
+   },
+   "title": "Mix",
+   "type": "object"
+  },
+  "Output": {
+   "additionalProperties": false,
+   "properties": {
+    "aspect": {
+     "default": "16:9",
+     "enum": [
+      "16:9",
+      "9:16"
+     ],
+     "title": "Aspect",
+     "type": "string"
+    },
+    "height": {
+     "default": 1080,
+     "enum": [
+      360,
+      540,
+      720,
+      1080,
+      1440,
+      2160
+     ],
+     "title": "Height",
+     "type": "integer"
+    },
+    "fps": {
+     "default": 24,
+     "enum": [
+      24,
+      25,
+      30
+     ],
+     "title": "Fps",
+     "type": "integer"
+    },
+    "language": {
+     "default": "en",
+     "enum": [
+      "en",
+      "hi",
+      "kn"
+     ],
+     "title": "Language",
+     "type": "string"
+    },
+    "subtitles": {
+     "default": "soft",
+     "enum": [
+      "off",
+      "soft",
+      "burned"
+     ],
+     "title": "Subtitles",
+     "type": "string"
+    },
+    "music": {
+     "default": "playful",
+     "enum": [
+      "playful",
+      "gentle",
+      "tense",
+      "epic",
+      "none"
+     ],
+     "title": "Music",
+     "type": "string"
+    },
+    "mix": {
+     "$ref": "#/$defs/Mix",
+     "default": {
+      "dialogue": 1.0,
+      "vocal": 1.0,
+      "music": 1.0,
+      "foley": 1.0,
+      "cartoon": 1.0,
+      "ambience": 1.0
+     }
+    },
+    "commercial": {
+     "default": true,
+     "title": "Commercial",
+     "type": "boolean"
+    },
+    "renderer": {
+     "default": "cycles",
+     "description": "3D modes: cycles = best light, eevee = much faster on a Mac GPU",
+     "enum": [
+      "cycles",
+      "eevee"
+     ],
+     "title": "Renderer",
+     "type": "string"
+    },
+    "samples": {
+     "default": 16,
+     "description": "Cycles samples for 3D modes",
+     "maximum": 256,
+     "minimum": 4,
+     "title": "Samples",
+     "type": "integer"
+    }
+   },
+   "title": "Output",
+   "type": "object"
+  },
+  "Prop": {
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "pattern": "^[a-z0-9_-]{1,48}$",
+     "title": "Id",
+     "type": "string"
+    },
+    "kind": {
+     "default": "ball",
+     "enum": [
+      "mango",
+      "ball",
+      "box",
+      "book",
+      "lantern"
+     ],
+     "title": "Kind",
+     "type": "string"
+    },
+    "size": {
+     "default": 0.13,
+     "description": "radius in metres",
+     "maximum": 0.8,
+     "minimum": 0.04,
+     "title": "Size",
+     "type": "number"
+    },
+    "colour": {
+     "default": "#F6A21E",
+     "title": "Colour",
+     "type": "string"
+    },
+    "at": {
+     "anyOf": [
+      {
+       "maxItems": 2,
+       "minItems": 2,
+       "prefixItems": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "At"
+    },
+    "held_by": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Held By"
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "title": "Prop",
+   "type": "object"
+  },
+  "Scene": {
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "pattern": "^[a-z0-9_-]{1,48}$",
+     "title": "Id",
+     "type": "string"
+    },
+    "title": {
+     "default": "Scene",
+     "maxLength": 120,
+     "title": "Title",
+     "type": "string"
+    },
+    "location": {
+     "default": "meadow",
+     "enum": [
+      "meadow",
+      "pond",
+      "forest",
+      "street",
+      "room",
+      "beach"
+     ],
+     "title": "Location",
+     "type": "string"
+    },
+    "time": {
+     "default": "day",
+     "enum": [
+      "morning",
+      "day",
+      "sunset",
+      "night"
+     ],
+     "title": "Time",
+     "type": "string"
+    },
+    "weather": {
+     "default": "clear",
+     "enum": [
+      "clear",
+      "windy",
+      "rain",
+      "snow"
+     ],
+     "title": "Weather",
+     "type": "string"
+    },
+    "marks": {
+     "additionalProperties": {
+      "maxItems": 2,
+      "minItems": 2,
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "type": "array"
+     },
+     "default": {},
+     "title": "Marks",
+     "type": "object"
+    },
+    "props": {
+     "default": [],
+     "items": {
+      "$ref": "#/$defs/Prop"
+     },
+     "title": "Props",
+     "type": "array"
+    },
+    "beats": {
+     "default": [],
+     "items": {
+      "$ref": "#/$defs/Beat"
+     },
+     "title": "Beats",
+     "type": "array"
+    },
+    "shots": {
+     "default": [],
+     "items": {
+      "$ref": "#/$defs/Shot"
+     },
+     "title": "Shots",
+     "type": "array"
+    }
+   },
+   "title": "Scene",
+   "type": "object"
+  },
+  "Shot": {
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "pattern": "^[a-z0-9_-]{1,48}$",
+     "title": "Id",
+     "type": "string"
+    },
+    "start_beat": {
+     "title": "Start Beat",
+     "type": "string"
+    },
+    "type": {
+     "default": "medium",
+     "enum": [
+      "establishing",
+      "wide",
+      "medium",
+      "close_up",
+      "extreme_close_up",
+      "over_shoulder",
+      "two_shot"
+     ],
+     "title": "Type",
+     "type": "string"
+    },
+    "subject": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Subject"
+    },
+    "move": {
+     "default": "static",
+     "enum": [
+      "static",
+      "push_in",
+      "pull_out",
+      "pan",
+      "tilt",
+      "track",
+      "crane_up",
+      "orbit",
+      "rack_focus",
+      "shake"
+     ],
+     "title": "Move",
+     "type": "string"
+    },
+    "azimuth": {
+     "default": 0,
+     "description": "degrees around the subject; the 180-degree line is never crossed",
+     "maximum": 75,
+     "minimum": -75,
+     "title": "Azimuth",
+     "type": "number"
+    },
+    "height": {
+     "default": "eye",
+     "enum": [
+      "eye",
+      "low",
+      "high"
+     ],
+     "title": "Height",
+     "type": "string"
+    },
+    "depth_of_field": {
+     "default": 0.0,
+     "maximum": 1,
+     "minimum": 0,
+     "title": "Depth Of Field",
+     "type": "number"
+    },
+    "transition": {
+     "default": "cut",
+     "enum": [
+      "cut",
+      "dissolve",
+      "fade"
+     ],
+     "title": "Transition",
+     "type": "string"
+    },
+    "note": {
+     "default": "",
+     "maxLength": 300,
+     "title": "Note",
+     "type": "string"
+    }
+   },
+   "required": [
+    "start_beat"
+   ],
+   "title": "Shot",
+   "type": "object"
+  }
+ },
+ "additionalProperties": false,
+ "properties": {
+  "id": {
+   "pattern": "^[a-z0-9_-]{1,48}$",
+   "title": "Id",
+   "type": "string"
+  },
+  "title": {
+   "default": "Untitled",
+   "maxLength": 120,
+   "minLength": 1,
+   "title": "Title",
+   "type": "string"
+  },
+  "format": {
+   "default": "standalone",
+   "enum": [
+    "standalone",
+    "short_film",
+    "episode"
+   ],
+   "title": "Format",
+   "type": "string"
+  },
+  "series": {
+   "default": "",
+   "maxLength": 120,
+   "title": "Series",
+   "type": "string"
+  },
+  "season": {
+   "default": 1,
+   "maximum": 99,
+   "minimum": 1,
+   "title": "Season",
+   "type": "integer"
+  },
+  "episode": {
+   "default": 1,
+   "maximum": 999,
+   "minimum": 1,
+   "title": "Episode",
+   "type": "integer"
+  },
+  "audience": {
+   "default": "family",
+   "enum": [
+    "preschool",
+    "kids",
+    "family",
+    "teen"
+   ],
+   "title": "Audience",
+   "type": "string"
+  },
+  "mode": {
+   "default": "2d",
+   "enum": [
+    "2d",
+    "3d",
+    "cinematic"
+   ],
+   "title": "Mode",
+   "type": "string"
+  },
+  "story_mode": {
+   "default": "manual",
+   "enum": [
+    "generated",
+    "assisted",
+    "manual"
+   ],
+   "title": "Story Mode",
+   "type": "string"
+  },
+  "story": {
+   "default": "",
+   "description": "the user's own words, never rewritten by the app",
+   "maxLength": 200000,
+   "title": "Story",
+   "type": "string"
+  },
+  "dialogue_locked": {
+   "default": true,
+   "title": "Dialogue Locked",
+   "type": "boolean"
+  },
+  "characters": {
+   "default": [],
+   "items": {
+    "type": "string"
+   },
+   "title": "Characters",
+   "type": "array"
+  },
+  "scenes": {
+   "default": [],
+   "items": {
+    "$ref": "#/$defs/Scene"
+   },
+   "title": "Scenes",
+   "type": "array"
+  },
+  "output": {
+   "$ref": "#/$defs/Output",
+   "default": {
+    "aspect": "16:9",
+    "height": 1080,
+    "fps": 24,
+    "language": "en",
+    "subtitles": "soft",
+    "music": "playful",
+    "mix": {
+     "ambience": 1.0,
+     "cartoon": 1.0,
+     "dialogue": 1.0,
+     "foley": 1.0,
+     "music": 1.0,
+     "vocal": 1.0
+    },
+    "commercial": true,
+    "renderer": "cycles",
+    "samples": 16
+   }
+  }
+ },
+ "title": "Project",
+ "type": "object"
+}

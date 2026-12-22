@@ -1,0 +1,24 @@
+# Animora Studio: notes for Claude Code
+
+A local film studio: Python 3.13 (FastAPI on 127.0.0.1) and plain JavaScript modules. No build step, no accounts, no cloud.
+
+## Commands
+- Start: `.venv/bin/python -m animora` (Windows: `.venv\Scripts\python.exe -m animora`); stop: add `--stop`; list engines: `--check`
+- Tests: `python -m pytest -q` (install `requirements-dev.txt` first). Browser test: `node tests/ui_flow.js`
+- Test films in every style: `python scripts/selftest.py`
+- After changing `animora/schemas.py`: `python scripts/schemas.py`. After changing `licences/manifest.json`: `python -m animora.licences`
+
+## How it fits together
+story text -> `story/` (parse, build, suggest) -> `Project` in `schemas.py` -> `production.py`: voices and lip sync (`audio/`), one performance bake (`engines/performance.py`), director and camera, 2D (`engines/draw2d.py`) or Blender (`engines/worker3d.py`, own process), mix, edit, `engines/qa.py`.
+`jobs.py` runs one job at a time in its own process (`runner.py`). `api/` holds routes, `web/` the screens.
+
+## Rules
+- Never change the user's words, or a locked character. Suggestions apply only after the user accepts them.
+- Never show a result that did not come from a real render. Failed checks are reported, never hidden, and tests are never weakened.
+- No paid service, no telemetry, no key. Anything that leaves the computer is off until the user chooses it.
+- Nothing with an open licence question may be used (`tests/test_engine.py::test_licence_rules`). Do not copy anything from Lemo-Opuscar; never write to its folder.
+- `import bpy`, espeak and FFmpeg stay in separate processes (GPL).
+- Raise `RENDER_VERSION` in `engines/shots.py` when a change alters the picture, or old cached shots stay in films.
+- Every request body is a strict Pydantic model. The server listens on 127.0.0.1 only. Keep `Guard` in `api/security.py` in front of every route.
+- Database changes are new entries in `store.MIGRATIONS`, each with its undo.
+- Files stay under about 300 lines; engine files may be longer when they describe one thing.

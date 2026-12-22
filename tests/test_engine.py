@@ -1,0 +1,170 @@
+"""Storage, queue, bridge to ComfyUI, licences, voices and lip sync."""
+import json, threading, time
+from http.server import BaseHTTPRequestHandler, HTTPServer
+import numpy as np
+import pytest
+from animora import consistency, demo, jobs, licences, production, store
+from animora.audio import lipsync, voice
+from animora.engines import comfy, edit
+from animora.schemas import Beat, Character, Project
+from conftest import needs_voice
+
+
+# ---- storage ----
+def test_migrations_go_up_and_down(tmp_path, monkeypatch):
+    monkeypatch.setattr(store.settings, "data", tmp_path)
+    (tmp_path / "projects").mkdir()
+    store.migrate()
+    store.save_project(Project(id="p1", title="x"))
+    store.migrate(0)
+    with store.db() as c:
+        assert not c.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").fetchall()
+    store.migrate()
+    assert store.list_projects(5) == []
+
+
+def test_schema_files_match_the_code():
+    from animora.schemas import Character as C, Project as P
+    root = store.ROOT / "docs" / "schemas"
+    assert json.loads((root / "project.schema.json").read_text(encoding="utf-8")) == P.model_json_schema(), "run: python scripts/schemas.py"
+    assert json.loads((root / "character.schema.json").read_text(encoding="utf-8")) == C.model_json_schema(), "run: python scripts/schemas.py"
+
+
+def test_consistency_reports_changes_and_lookalikes(app):
+    a = Character(name="Uno", id="uno")
+    store.save_character(a)
+    store.save_character(a.model_copy(update={"id": "dos", "name": "Dos"}))
+    store.save_project(Project(id="pair", title="Pair", characters=["uno", "dos"]))
+    text = " ".join(f["text"] for f in consistency.check("pair"))
+    assert "look alike" in text and "not approved" in text
+
+
+# ---- queue ----
+def wait(jid, done, limit):
+    t = time.time()
+    while time.time() - t < limit:
+        j = jobs.get(jid)
+        if done(j):
+            return j
+        time.sleep(.15)
+    raise AssertionError(f"job stayed {j['status']}: {j['stage']} {j['log'][-3:]}")
+
+
+@needs_voice
+def test_queue_cancel_resume_and_recovery(app):
+    p = demo.project("2d")
+    p.id, p.scenes = "queue_test", p.scenes[:1]
+    p.scenes[0].beats = p.scenes[0].beats[:3]
+    store.save_project(p)
+    q = jobs.Queue()
+    q.start()
+    try:
+        j = jobs.add(p, "preview", {})
+        with pytest.raises(store.Conflict):
+            jobs.add(p, "preview", {})
+        wait(j["id"], lambda x: x["stage"].startswith("Rendering"), 50)
+        jobs.cancel(j["id"])
+        assert wait(j["id"], lambda x: x["status"] == "cancelled", 20)["error"] is None
+        jobs.resume(j["id"])
+        wait(j["id"], lambda x: x["stage"].startswith("Rendering"), 40)
+        q.stop()                                                                  # the app closes in the middle of a render
+        q = jobs.Queue()
+        q.start()
+        d = wait(j["id"], lambda x: x["status"] in ("done", "failed"), 70)
+        assert d["status"] == "done" and d["attempts"] >= 2, d["error"]
+        film = jobs.render_folder(d["result"]["render"]) / "film.mp4"
+        assert edit.probe(film)["height"] == 360
+        assert json.loads((film.parent / "report.json").read_text(encoding="utf-8"))["status"] == "passed"
+    finally:
+        q.stop()
+
+
+# ---- ComfyUI bridge, against a stand-in server that speaks the same protocol ----
+class FakeComfy(BaseHTTPRequestHandler):
+    models, clip, seen = True, b"", {}
+
+    def log_message(self, *a): ...
+
+    def reply(self, body, ctype="application/json"):
+        body = body if isinstance(body, bytes) else json.dumps(body).encode()
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Content-Type", ctype)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        name = self.path.split("/")[-1]
+        keys = {"UNETLoader": "unet_name", "CLIPLoader": "clip_name", "VAELoader": "vae_name"}
+        if name in keys:
+            return self.reply({name: {"input": {"required": {keys[name]: [[comfy.MODELS[keys[name]]] if self.models else []]}}}})
+        if name == "Wan22ImageToVideoLatent":
+            return self.reply({name: {}} if self.models else {})
+        if self.path.startswith("/history/"):
+            return self.reply({"job1": {"status": {"status_str": "success"}, "outputs": {"save": {"images": [{"filename": "take.mp4", "subfolder": "animora", "type": "output"}]}}}})
+        self.reply(self.clip, "video/mp4")
+
+    def do_POST(self):
+        body = self.rfile.read(int(self.headers["Content-Length"]))
+        if self.path == "/upload/image":
+            assert b"\x89PNG" in body
+            return self.reply({"name": "first.png"})
+        FakeComfy.seen = json.loads(body)
+        self.reply({"prompt_id": "job1"})
+
+
+def test_comfyui_bridge(tmp_path, monkeypatch):
+    import cv2
+    pics = [tmp_path / f"{i}.png" for i in range(4)]
+    for i, f in enumerate(pics):
+        cv2.imwrite(str(f), np.full((64, 64, 3), 60 * i, np.uint8))
+    edit.encode_frames(pics, tmp_path / "a.mp4", (64, 64), 24)
+    FakeComfy.clip = (tmp_path / "a.mp4").read_bytes()
+    srv = HTTPServer(("127.0.0.1", 0), FakeComfy)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    monkeypatch.setattr(comfy.settings, "comfy_url", f"http://127.0.0.1:{srv.server_port}")
+    try:
+        out = comfy.take(pics[0], "wind in the grass", 2, tmp_path / "t" / "take.mp4", production.Control())
+        g = FakeComfy.seen["prompt"]
+        assert edit.probe(out)["frames"] == 4 and g["latent"]["inputs"]["length"] == 49 and g["yes"]["inputs"]["text"] == "wind in the grass"
+        assert all(not isinstance(v, list) or v[0] in g for n in g.values() for v in n["inputs"].values())
+        monkeypatch.setattr(FakeComfy, "models", False)
+        with pytest.raises(comfy.ComfyError, match="wan2.2_ti2v_5B"):
+            comfy.take(pics[0], "x", 2, tmp_path / "no.mp4", production.Control())
+    finally:
+        srv.shutdown()
+
+
+# ---- licences ----
+def test_licence_rules(people):
+    p = demo.project("cinematic")
+    r = licences.film_report(p, people)
+    assert r["commercial_ready"] and "Kokoro" in licences.attribution_text(r)
+    mine = {**people, "zuzu": people["zuzu"].model_copy(update={"rights_confirmed": False})}
+    assert not licences.film_report(p, mine)["commercial_ready"]
+    unsure = [c for c in licences.manifest()["components"] if c["commercial"] == "unverified" or not c["verified"]]
+    assert unsure and all(not c["used_by"] for c in unsure), "the app must not use anything with an open licence question"
+    assert (store.ROOT / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8") == licences.notices(), "run: python -m animora.licences"
+
+
+# ---- sound ----
+SAID = {"en": ["Mama bought a purple umbrella, maybe on Monday.", "Is that the last mango?", "No, it is a very small cat."],
+        "hi": ["मम्मी ने बाज़ार से पपीता और बड़ा आम खरीदा।", "क्या यह आखिरी आम है?", "नहीं, यह एक छोटी सी बिल्ली है।"]}
+
+
+@needs_voice
+@pytest.mark.parametrize("lang", ["en", "hi"])
+def test_generated_speech_and_lip_sync(people, tmp_path, lang):
+    beats = [Beat(id=f"b{i}", kind="line", character=("zuzu", "grumbo")[i % 2], text=t, translations={lang: t}) for i, t in enumerate(SAID[lang])]
+    wavs = voice.synthesise(beats, people, lang, tmp_path, tmp_path)
+    x, sr = __import__("soundfile").read(wavs["b0"])
+    c = lipsync.cues_for(wavs["b0"], SAID[lang][0], lang)
+    assert 1.2 < len(x) / sr < 8 and np.abs(x).max() > .1
+    assert c["engine"] == "phoneme-timings" and c["closures"] >= 5                # every m, b and p closes the lips
+    assert abs(lipsync.timing_offset(list(wavs.values()))) <= .042                # within one frame of film
+
+
+def test_kannada_without_a_recording_is_refused_honestly(people, tmp_path):
+    b = Beat(id="k1", kind="line", character="zuzu", text="ನಮಸ್ಕಾರ", translations={"kn": "ನಮಸ್ಕಾರ"})
+    with pytest.raises(voice.VoiceError, match="[Rr]ecord"):
+        voice.synthesise([b], people, "kn", tmp_path, tmp_path)
