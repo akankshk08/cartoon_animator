@@ -4,6 +4,7 @@ import math
 import numpy as np
 import skia
 from .draw2d import Ink, blob, col, fill, ink, mix, mix_hex
+from .places2d import KINDS as PLACES, piece as place_piece
 from .sets import GROUND, TIMES
 
 
@@ -61,13 +62,16 @@ def ground(cv, pg: Page, scene, time):
         for x in np.arange(-12, 12, .55):
             a, b = pg.at(x, 4.2, 0), pg.at(x, -1.4, 0)
             cv.drawLine(a[0], a[1], b[0], b[1], ink(mix(near, "#3A2010", .35), max(1, pg.H / 700), .5))
-    elif scene.location not in ("street",):
+    elif scene.location not in ("street", "school"):
         rng = np.random.default_rng(9)
         for _ in range(26):                                    # broad brush patches break up the flat green
             x, y, s = rng.uniform(-14, 14), rng.uniform(-1, 20), rng.uniform(.8, 2.4)
             px, py, k, d = pg.at(x, y, 0)
             if d > .5:
                 cv.drawOval(skia.Rect.MakeXYWH(px - s * k, py - s * k * .10, 2 * s * k, s * k * .20), fill(mix(near, sun if rng.random() < .5 else shade, .22), .35))
+
+
+WIDE = ("hill", "peak", "sea", "water", "wall", "pavement", "cavewall", "schoolhouse", "brokenwall")
 
 
 def piece(cv, pg: Page, q: dict, ik: Ink, scene, time: str, t: float, wind: float):
@@ -77,7 +81,7 @@ def piece(cv, pg: Page, q: dict, ik: Ink, scene, time: str, t: float, wind: floa
         return
     s = q["s"] * k
     W, H = pg.W, pg.H
-    if x + s * 2.2 < 0 and kind not in ("hill", "sea", "water", "wall", "pavement") or x - s * 2.2 > W and kind not in ("hill", "sea", "water", "wall", "pavement"):
+    if x + s * 2.2 < 0 and kind not in WIDE or x - s * 2.2 > W and kind not in WIDE:
         return
     top, bot, near, far, sun, shade, light = TIMES[time]
     haze = min(.72, max(0, (d - 7) / 75))
@@ -116,7 +120,9 @@ def piece(cv, pg: Page, q: dict, ik: Ink, scene, time: str, t: float, wind: floa
         p.close()
         shape(p, h, sh=.05 if kind == "bush" else .035)
 
-    if kind == "cloud":
+    if kind in PLACES:
+        place_piece(cv, pg, q, shape, c, ln, w, rng, t, sway)
+    elif kind == "cloud":
         p = skia.Path()
         dx = t * .004 * H * (1 + wind)
         for j in range(5):
@@ -125,7 +131,8 @@ def piece(cv, pg: Page, q: dict, ik: Ink, scene, time: str, t: float, wind: floa
         cv.drawPath(p, fill(mix("#FFFFFF", sun if time != "night" else shade, .25 if time != "sunset" else .55), .82))
     elif kind == "hill":
         p = blob([(x - s * 2.6, y + s * .3), (x - s * 1.4, y - s * .45), (x, y - s), (x + s * 1.5, y - s * .40), (x + s * 2.6, y + s * .3)])
-        cv.drawPath(p, skia.Paint(AntiAlias=True, Shader=grad((0, y - s), (0, y), [c(mix_hex(far_hex(far), "#5E9A5A", .5)), c(far_hex(far))])))
+        green = scene.location != "snowfield"
+        cv.drawPath(p, skia.Paint(AntiAlias=True, Shader=grad((0, y - s), (0, y), [c(mix_hex(far_hex(far), "#5E9A5A", .5) if green else "#D5E3F2"), c(far_hex(far) if green else "#EEF5FC")])))
     elif kind == "tree":
         tr = blob([(x - s * .055, y), (x - s * .035, y - s * .30), (x - s * .05, y - s * .55), (x + s * .05, y - s * .55), (x + s * .035, y - s * .30), (x + s * .065, y)])
         shape(tr, "#8A5A3C", sh=.03)

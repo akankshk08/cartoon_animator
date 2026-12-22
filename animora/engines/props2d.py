@@ -1,0 +1,120 @@
+"""Objects in the 2D style. Coordinates are in units of the object's radius, y down."""
+from __future__ import annotations
+import math
+import numpy as np
+import skia
+from .draw2d import blob, col, fill, form, ink, mix
+from .physics import TALL
+
+CIRCLE = [(math.cos(q), math.sin(q)) for q in np.linspace(0, 2 * math.pi, 12, endpoint=False)]
+MANGO = ((-.98, .10), (-.72, -.62), (-.05, -.88), (.72, -.62), (1.06, .02), (.80, .62), (.10, .90), (-.68, .72))
+APPLE = ((-.95, -.10), (-.68, -.74), (0, -.62), (.68, -.74), (.95, -.10), (.62, .72), (0, .82), (-.62, .72))
+EGG = ((-.78, .22), (-.58, -.48), (0, -1.0), (.58, -.48), (.78, .22), (.46, .84), (0, .98), (-.46, .84))
+ROCK = ((-1, .30), (-.86, -.38), (-.40, -.84), (.22, -.92), (.78, -.52), (1.0, .10), (.80, .72), (.05, .92), (-.72, .80))
+
+
+def draw_prop(cv, pg, scene, pid, pr, i, ik, H):
+    p = next(q for q in scene.props if q.id == pid)
+    x, y, k, d = pg.at(*pr["pos"][i])
+    gone = float(pr["gone"][i])
+    if d < .3 or gone >= 1:
+        return
+    r, w = p.size * k, max(1.0, H * .0045)
+    a = float(pr["roll"][i]) * math.cos(float(pr["axis"][i]))
+    c, s = math.cos(a), math.sin(a)
+    rot = lambda u, v: (x + (u * c - v * s) * r, y + (u * s + v * c) * r)
+    skin = blob
+    flat = lambda pts: _poly([rot(*q) for q in pts])
+    soft = lambda pts: skin([rot(*q) for q in pts])
+    paint = lambda path, colour, scale=1.0, k_=1.0: form(cv, path, colour, ik, w * k_, r * scale)
+    tall = TALL.get(p.kind, 1.0)
+    pen = lambda colour, width: ink(ik.c(colour), max(w, r * width))
+
+    if gone > 0:                                        # bites are taken out of the side
+        cv.saveLayer()
+    if p.kind in ("mango", "apple"):
+        shape = MANGO if p.kind == "mango" else APPLE
+        cv.drawLine(*rot(-.05, -.70), *rot(-.08, -1.14), pen("#6B4226", .14))
+        paint(soft(shape), p.colour)
+        if p.kind == "mango":
+            cv.save()
+            cv.clipPath(soft(shape), skia.ClipOp.kIntersect, True)
+            cv.drawPath(soft(((.3, -.9), (1.2, -.8), (1.2, .4), (.7, .0))), fill("#E4572E", .42))
+            cv.restore()
+        paint(soft(((-.06, -1.02), (.30, -1.42), (.86, -1.30), (.42, -1.02))), "#5FB04A", .3, .9)
+        glint(cv, x - r * .38, y - r * .42, r)
+    elif p.kind == "ball":
+        paint(soft(CIRCLE), p.colour)
+        cv.drawPath(blob([rot(-.95, 0), rot(0, .32), rot(.95, 0)], False), ink(ik.c("#FFFFFF"), r * .20))
+        glint(cv, x - r * .38, y - r * .48, r)
+    elif p.kind == "box":
+        paint(flat(((-1, -1), (1, -1), (1, 1), (-1, 1))), p.colour)
+        for a0, b0 in (((-1, -.72), (1, -.72)), ((-1, .72), (1, .72)), ((-.72, -.72), (-.72, .72)), ((.72, -.72), (.72, .72)), ((-.72, .66), (.72, -.66))):
+            cv.drawLine(*rot(*a0), *rot(*b0), ink(ik.line(p.colour), w * .9))
+    elif p.kind == "book":
+        paint(flat(((-1, -tall), (1, -tall), (1, tall), (-1, tall))), p.colour)
+        paint(flat(((-.86, -tall * .55), (1.0, -tall * .55), (1.0, tall * .55), (-.86, tall * .55))), "#FBF3DF", .3, .7)
+    elif p.kind == "chest":
+        paint(flat(((-1, -.12), (1, -.12), (1, tall), (-1, tall))), p.colour)
+        paint(soft(((-1, -.10), (-.96, -.52), (-.55, -.84), (.55, -.84), (.96, -.52), (1, -.10))), p.colour)
+        for u in (-.66, .66):
+            paint(flat(((u - .10, -.78), (u + .10, -.78), (u + .10, tall), (u - .10, tall))), "#D9A73A", .2, .7)
+        paint(flat(((-.18, -.24), (.18, -.24), (.18, .16), (-.18, .16))), "#F0C75A", .2, .8)
+        cv.drawCircle(*rot(0, -.05), r * .06, fill("#4A2E1A"))
+    elif p.kind == "barrel":
+        paint(soft(((-.74, -tall), (0, -tall * 1.04), (.74, -tall), (.98, 0), (.74, tall), (0, tall * 1.04), (-.74, tall), (-.98, 0))), p.colour)
+        for v in (-.62, .62):
+            cv.drawPath(blob([rot(-.90, v * tall), rot(0, v * tall + .08), rot(.90, v * tall)], False), pen("#5B6070", .13))
+        for u in (-.34, .34):
+            cv.drawPath(blob([rot(u * .86, -tall * .98), rot(u * 1.12, 0), rot(u * .86, tall * .98)], False), ink(ik.line(p.colour), w * .7, .6))
+    elif p.kind == "log":
+        end = float(abs(math.sin(float(pr["axis"][i]))))                 # 1 = seen along its length
+        L = 2.2 * (.35 + .65 * end)
+        paint(flat(((-L, -1), (L, -1), (L, 1), (-L, 1))) if end > .5 else soft(CIRCLE), p.colour)
+        for u, colour in ((1.0, "#E3C08E"), (.62, "#C79A62"), (.28, "#E3C08E")):
+            ox = L if end > .5 else 0
+            path = blob([rot(ox + math.cos(q) * u * (.34 if end > .5 else .92), math.sin(q) * u * .96) for q in np.linspace(0, 2 * math.pi, 12, endpoint=False)])
+            paint(path, colour, .3, .7)
+    elif p.kind == "rock":
+        paint(soft(ROCK), p.colour)
+        cv.drawPath(blob([rot(-.40, -.80), rot(-.10, -.30), rot(.42, -.18), rot(.98, .08)], False), ink(ik.line(p.colour), w * .8, .7))
+        cv.drawPath(blob([rot(-.10, -.30), rot(-.22, .30)], False), ink(ik.line(p.colour), w * .7, .55))
+    elif p.kind == "egg":
+        paint(soft(EGG), p.colour)
+        for u, v, q in ((-.30, -.10, .13), (.24, -.42, .10), (.30, .30, .15), (-.18, .52, .10)):
+            cv.drawCircle(*rot(u, v), r * q, fill(mix(ik.c(p.colour), "#7A5A8A", .35)))
+        glint(cv, x - r * .28, y - r * .42, r)
+    elif p.kind == "scroll":
+        paint(flat(((-1, -.22), (1, -.22), (1, .22), (-1, .22))), p.colour, .3)
+        for u in (-1.08, 1.08):
+            paint(soft([(u + .10 * a0, .24 * b0) for a0, b0 in CIRCLE]), "#8A5A34", .2, .8)
+        paint(flat(((-.10, -.25), (.10, -.25), (.10, .25), (-.10, .25))), "#C8433A", .2, .7)
+    elif p.kind == "stick":
+        paint(soft(((-1, -.06), (-.4, -.15), (.3, -.10), (.55, -.38), (.62, -.32), (.46, -.06), (1.0, -.06), (.4, .12), (-.4, .10), (-1, .08))), p.colour, .15)
+    elif p.kind == "gem":
+        cv.drawCircle(x, y, r * 2.4, skia.Paint(Shader=skia.GradientShader.MakeRadial(skia.Point(x, y), r * 2.4, [col(p.colour, .5), col(p.colour, 0)])))
+        paint(flat(((-.90, -.25), (-.50, -.75), (.50, -.75), (.90, -.25), (0, 1))), p.colour)
+        for a0, b0 in (((-.90, -.25), (.90, -.25)), ((-.38, -.25), (0, 1)), ((.38, -.25), (0, 1)), ((-.38, -.25), (-.12, -.75)), ((.38, -.25), (.12, -.75))):
+            cv.drawLine(*rot(*a0), *rot(*b0), ink(mix(ik.c(p.colour), "#FFFFFF", .55), w * .8))
+        glint(cv, x - r * .45, y - r * .48, r)
+    else:                                               # lantern
+        cv.drawCircle(x, y, r * 3, skia.Paint(Shader=skia.GradientShader.MakeRadial(skia.Point(x, y), r * 3, [col("#FFE08A", .75), col("#FFE08A", 0)])))
+        paint(soft(((-.6, .8), (-.75, -.3), (0, -.8), (.75, -.3), (.6, .8))), p.colour)
+        for v in (-.78, .84):
+            paint(flat(((-.55, v - .12), (.55, v - .12), (.55, v + .12), (-.55, v + .12))), "#3C4257", .2, .8)
+    if gone > 0:
+        erase = skia.Paint(AntiAlias=True, BlendMode=skia.BlendMode.kClear)
+        for q in range(int(round(gone * 3))):
+            for u, v in ((.95 - .62 * q, -.55), (1.05 - .62 * q, -.05), (.95 - .62 * q, .45), (.75 - .62 * q, .95), (.75 - .62 * q, -1.05)):
+                cv.drawCircle(x + u * r, y + v * r, r * .42, erase)
+        cv.restore()
+
+
+def _poly(pts):
+    p = skia.Path()
+    p.addPoly([skia.Point(float(a), float(b)) for a, b in pts], True)
+    return p
+
+
+def glint(cv, x, y, r):
+    cv.drawOval(skia.Rect.MakeXYWH(x - r * .20, y - r * .12, r * .40, r * .22), fill("#FFFFFF", .6))

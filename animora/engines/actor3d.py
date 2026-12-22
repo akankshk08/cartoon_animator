@@ -93,17 +93,7 @@ class Actor3D:
         self.head = new_mesh("head", np.zeros((rows * cols, 3)), grid_faces(rows, cols), self.fur, scene, subdiv=1)
         self.muzzle = sphere("muzzle", self.belly, scene)
         self.nose = sphere("nose", self.nose_m, scene)
-        self.eyes = []
-        for s in (1, -1):
-            e = {"s": s, "white": sphere("eye", self.white, scene), "iris": sphere("iris", self.iris, scene, 12, 20), "pupil": sphere("pupil", self.black, scene, 12, 20),
-                 "shine": sphere("shine", self.shine, scene, 8, 10), "brow": N("brow", self.brow_m, 9)}
-            # eyelids: a slightly larger shell that rotates down over the eye
-            th, ph = np.linspace(0, math.pi / 2, 9), np.linspace(-math.pi, math.pi, 28, endpoint=False)
-            v = np.array([(math.sin(t) * math.cos(p), math.sin(t) * math.sin(p), math.cos(t)) for t in th for p in ph])
-            e["lid"] = new_mesh("lid", v, grid_faces(9, 28), self.fur, scene)
-            e["low"] = new_mesh("low", v * (1, 1, -1), grid_faces(9, 28), self.fur, scene)
-            e["shell"] = v
-            self.eyes.append(e)
+        self._build_eyes(scene, N)
         k = 17
         self.mk = k
         self.mouth = new_mesh("mouth", np.zeros((5 * k, 3)), grid_faces(5, k, False), self.mouth_m, scene)
@@ -126,6 +116,19 @@ class Actor3D:
             self.top = [sphere("cap", self.cloth, scene), sphere("brim", self.cloth, scene)]
         if a.glasses:
             self.specs = [N("specs", self.black, 25) for _ in range(2)]
+
+    def _build_eyes(self, scene, N):
+        self.eyes = []
+        for s in (1, -1):
+            e = {"s": s, "white": sphere("eye", self.white, scene), "iris": sphere("iris", self.iris, scene, 12, 20), "pupil": sphere("pupil", self.black, scene, 12, 20),
+                 "shine": sphere("shine", self.shine, scene, 8, 10), "brow": N("brow", self.brow_m, 9)}
+            # eyelids: a slightly larger shell that rotates down over the eye
+            th, ph = np.linspace(0, math.pi / 2, 9), np.linspace(-math.pi, math.pi, 28, endpoint=False)
+            v = np.array([(math.sin(t) * math.cos(p), math.sin(t) * math.sin(p), math.cos(t)) for t in th for p in ph])
+            e["lid"] = new_mesh("lid", v, grid_faces(9, 28), self.fur, scene)
+            e["low"] = new_mesh("low", v * (1, 1, -1), grid_faces(9, 28), self.fur, scene)
+            e["shell"] = v
+            self.eyes.append(e)
 
     # ---- pose --------------------------------------------------------------------------------------------
     def pose(self, act, i: int):
@@ -207,41 +210,42 @@ class Actor3D:
         self.muz = (self.muz[0] - H[:, 2] * R * .10 * op, self.muz[1])
         place(self.muzzle, H, *self.muz)
         place(self.nose, H, on(0, -.13, 1.13), (R * .10, R * .145, R * .10))
-        lid, tilt = get("lid"), get("brow_tilt")
         for e in self.eyes:
             s = e["s"]
-            base = on(s * .41, .10, .86)
             E = basis(float(act.head[i, 0]) + s * .28, float(act.head[i, 1]) - .06, float(act.head[i, 2]))
-            wide = 1 + .10 * max(0, lid - 1)
-            es = np.array([R * .20, R * .245, R * .31 * wide])
-            place(e["white"], E, base, es)
-            gx, gy = -get("gaze_x"), get("gaze_y")
-            # look direction on the eyeball: lon to its left, lat up. Toe-in cancels the outward eye angle.
-            gl, gt = -s * .20 + gx * .95, -gy * .85
-            surf = lambda lo, la, r: base + E @ (np.array([math.cos(la) * math.cos(lo), math.cos(la) * math.sin(lo), math.sin(la)]) * es * r)
-            n = E @ np.array([math.cos(gt) * math.cos(gl), math.cos(gt) * math.sin(gl), math.sin(gt)])
-            G = basis(math.atan2(n[1], n[0]), -math.asin(np.clip(n[2], -1, 1)), 0)
-            pu = get("pupil")
-            place(e["iris"], G, surf(gl, gt, .965), (R * .030, R * .155 * min(1.15, pu), R * .165 * min(1.15, pu)))
-            place(e["pupil"], G, surf(gl, gt, 1.02), (R * .028, R * .098 * pu, R * .108 * pu))
-            place(e["shine"], G, surf(gl, gt, 1.10) + G @ np.array([0, R * .045, R * .06]), (R * .012, R * .036, R * .040))
-            # lids: rotate the shell around the eye's side axis
-            down = np.clip(1 - lid, 0, 1)
-            ang = -1.25 + down * 2.05
-            # rotate the unit shell, then stretch it to the eye. Done on vertices: objects cannot store a sheared matrix
-            set_verts(e["lid"], base + e["shell"] @ (E @ np.diag(es * 1.07) @ basis(0, 0, s * tilt * .22) @ basis(0, ang, 0)).T)
-            up_ang = 1.35 - .75 * max(0, get("smile") - .5) * 2 * (1 if lid > .1 else .3)
-            set_verts(e["low"], base + (e["shell"] * (1, 1, -1)) @ (E @ np.diag(es * 1.06) @ basis(0, up_ang, 0)).T)
-            bh = .55 + .15 * get("brow_h") + (get("asym") * .18 if s < 0 else 0)
-            q = np.linspace(0, 1, 9)
-            pts = np.array([on(s * (.14 + .54 * t), bh + tilt * (.13 * t - .14 * (1 - t)) + .07 * math.sin(math.pi * t), 1.05) for t in q])
-            set_verts(e["brow"], tube(pts, capped(9) * R * .042 * a.brow * (1 - .3 * np.abs(q - .35)), RING))
+            self._pose_eye(e, on(s * .41, .10, .86), E, R, get, lambda t, up: on(s * (.14 + .54 * t), .55 + up, 1.05))
         self._pose_mouth(on, H, get, R)
         self._pose_top(on, H, act.drag[i], R)
         if a.glasses:
             for o, s in zip(self.specs, (1, -1)):
                 w = np.linspace(0, 2 * math.pi, 25)
                 set_verts(o, tube([on(s * .41 + .30 * math.cos(t), .10 + .34 * math.sin(t), 1.22) for t in w], np.full(25, R * .025), RING))
+
+    def _pose_eye(self, e, base, E, R, get, brow, size=1.0, slit=False):
+        """Eyeball, iris, lids and brow. base: centre; E: axes with the eye looking straight ahead; brow(t, up): a point on the skull."""
+        s, lid, tilt = e["s"], get("lid"), get("brow_tilt")
+        k = R * size
+        es = np.array([k * .20, k * .245, k * .31 * (1 + .10 * max(0, lid - 1))])
+        place(e["white"], E, base, es)
+        gx, gy = -get("gaze_x"), get("gaze_y")
+        # look direction on the eyeball: lon to its left, lat up. Toe-in cancels the outward eye angle.
+        gl, gt = -s * .20 + gx * .95, -gy * .85
+        surf = lambda lo, la, r: base + E @ (np.array([math.cos(la) * math.cos(lo), math.cos(la) * math.sin(lo), math.sin(la)]) * es * r)
+        n = E @ np.array([math.cos(gt) * math.cos(gl), math.cos(gt) * math.sin(gl), math.sin(gt)])
+        G = basis(math.atan2(n[1], n[0]), -math.asin(np.clip(n[2], -1, 1)), 0)
+        pu = get("pupil")
+        place(e["iris"], G, surf(gl, gt, .965), (k * .030, k * .155 * min(1.15, pu), k * .165 * min(1.15, pu)))
+        place(e["pupil"], G, surf(gl, gt, 1.02), (k * .028, k * (.045 if slit else .098) * pu, k * (.140 if slit else .108) * pu))
+        place(e["shine"], G, surf(gl, gt, 1.10) + G @ np.array([0, k * .045, k * .06]), (k * .012, k * .036, k * .040))
+        ang = -1.25 + np.clip(1 - lid, 0, 1) * 2.05
+        # rotate the unit shell, then stretch it to the eye. Done on vertices: objects cannot store a sheared matrix
+        set_verts(e["lid"], base + e["shell"] @ (E @ np.diag(es * 1.07) @ basis(0, 0, s * tilt * .22) @ basis(0, ang, 0)).T)
+        up_ang = 1.35 - .75 * max(0, get("smile") - .5) * 2 * (1 if lid > .1 else .3)
+        set_verts(e["low"], base + (e["shell"] * (1, 1, -1)) @ (E @ np.diag(es * 1.06) @ basis(0, up_ang, 0)).T)
+        bh = .15 * get("brow_h") + (get("asym") * .18 if s < 0 else 0)
+        q = np.linspace(0, 1, 9)
+        pts = np.array([brow(t, bh + tilt * (.13 * t - .14 * (1 - t)) + .07 * math.sin(math.pi * t)) for t in q])
+        set_verts(e["brow"], tube(pts, capped(9) * k * .042 * self.a.brow * (1 - .3 * np.abs(q - .35)), RING))
 
     def _pose_mouth(self, on, H, get, R):
         op, wd, rn, th, tg, sm = (get(k) for k in ("m_open", "m_width", "m_round", "m_teeth", "m_tongue", "smile"))
@@ -333,35 +337,3 @@ class Actor3D:
             place(self.top[0], H, on(0, .9, .28), (R * 1.0, R * 1.08, R * .92))
             place(self.top[1], H, on(0, .62, 1.18), (R * .48, R * .56, R * .05))
 
-
-class Prop3D:
-    def __init__(self, p, scene):
-        self.p = p
-        m = lambda *a, **k: material("prop", *a, **k)
-        if p.kind == "mango":
-            self.main = sphere("mango", m(p.colour, rough=.28, coat=.45, sub=.10, noise=1, noise_scale=1.1, colour2="#E4572E"), scene, 24, 32)
-            v = np.array([q.co[:] for q in self.main.data.vertices])
-            v *= (1.0 + .06 * v[:, :1]) * np.array([1.04, .86, .92])
-            set_verts(self.main, v)
-            self.extra = [(sphere("stem", m("#6B4226"), scene, 8, 10), (0, 0, .95), (.07, .07, .20)), (sphere("leaf", m("#5FB04A", rough=.4), scene), (.36, 0, 1.12), (.40, .20, .05))]
-        elif p.kind in ("box", "book"):
-            h = 1 if p.kind == "box" else .25
-            c = [(x, y, z * h) for z in (-1, 1) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-            self.main = new_mesh("box", c, [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], m(p.colour, rough=.7, noise=.3, noise_scale=3), scene, smooth=False)
-            b = self.main.modifiers.new("b", "BEVEL")
-            b.width, b.segments = .06, 3
-            self.extra = []
-        else:
-            self.main = sphere("ball", m(p.colour, rough=.3, coat=.5, emit=3 if p.kind == "lantern" else 0), scene, 24, 32)
-            self.extra = []
-
-    def pose(self, t, i):
-        from mathutils import Matrix, Vector
-        r, a, ax = self.p.size, float(t["roll"][i]), float(t["axis"][i])
-        axis = Vector((-math.sin(ax), math.cos(ax), 0))
-        rot = Matrix.Rotation(a, 3, axis)
-        m = np.array(rot)
-        pos = t["pos"][i]
-        place(self.main, m, pos, (r, r, r))
-        for o, off, sc in self.extra:
-            place(o, m, pos + m @ (np.array(off) * r), np.array(sc) * r)

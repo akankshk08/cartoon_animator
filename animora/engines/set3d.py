@@ -5,6 +5,7 @@ import bpy
 import numpy as np
 from ..schemas import Scene
 from .mesh3d import capped, grid_faces, lin, material, new_mesh, place, sphere, tube
+from .places3d import KINDS as PLACES, piece as place_piece
 from .sets import GROUND, TIMES, pieces
 
 # sun elevation, azimuth, strength, colour, fill strength
@@ -76,6 +77,7 @@ def build_set(scene, data: Scene, mode: str) -> Stage:
     rng = np.random.default_rng(7)
     loc = data.location
     nature = loc in ("meadow", "pond", "forest")
+    leafy = nature or loc in ("ruins", "school")
     g = GROUND[loc] or ("#6DAE48", "#8CC65A")
     if nature and data.time == "sunset":
         g = ("#6F8F3E", "#A08A45")
@@ -94,6 +96,9 @@ def build_set(scene, data: Scene, mode: str) -> Stage:
     if nature:
         blade = material("blade", g[1], rough=.6, sub=.0, noise=1, noise_scale=.5, colour2=g[0])
         grass_blades(scene, blade, rng, 42000, (-9, 11, -2.2, 9), avoid)
+    elif loc == "ruins":
+        grass_blades(scene, material("blade", "#7E9450", rough=.6), rng, 9000, (-9, 11, -2.2, 9), lambda x, y: np.sin(x * 1.7) + np.sin(y * 2.3 + x) < .35)
+    if leafy:
         bark = material("bark", "#7A5238", rough=.95, noise=.35, noise_scale=6, bump=.8)
         leafc = ("#5DA648", "#74B650", "#4B9250") if data.time != "sunset" else ("#8E9440", "#B5873A", "#6E8842")
         balls = [hidden(canopy("canopy", material("leaf", c, rough=.7, sheen=.2, noise=.35, noise_scale=5, bump=.9), scene, rng)) for c in leafc]
@@ -120,6 +125,8 @@ def build_set(scene, data: Scene, mode: str) -> Stage:
             h = sphere("hill", material("hill", far if y < 45 else bot, rough=1), scene, 16, 40) if k < 1 else None
             if h is None:
                 h = sphere("hill", material("hill", mixl(far, top if data.time == "sunset" else bot, min(.62, y / 85)), rough=1), scene, 16, 40)
+            if loc == "snowfield":
+                h.data.materials[0] = cached("snowhill", "#E9F1FA", rough=.95)
             h.location, h.scale = (x, y, -s * .1), (s * 2.6, s * 1.2, s * 1.15)
         elif kind == "flower":
             c = ("#FFFFFF", "#FFD94F", "#FF8FA8", "#B99CF2")[p["seed"] % 4]
@@ -160,7 +167,9 @@ def build_set(scene, data: Scene, mode: str) -> Stage:
                 o = sphere("puff", m, scene, 12, 18)
                 q = s * (.20 + .14 * math.sin(math.pi * (j + .7) / 4))
                 o.location, o.scale = (x * 1.6 + (j - 1.5) * s * .28, y + 20, p["z"] * 1.25), (q * 1.3, q, q)
-        else:
+        elif kind in PLACES:
+            place_piece(scene, st, p, r, data, box, cached)
+        elif kind not in ("tuft", "cloud"):
             built(scene, p, r, data)
     if data.weather in ("rain", "snow", "windy"):
         falling(scene, st, data.weather, rng)
@@ -250,6 +259,10 @@ def built(scene, p, r, data):
 
 def lights(scene, data, mode):
     el, az, power, colour, fillk = SUN[data.time]
+    if data.location == "cave":                                    # only a little daylight comes in
+        power, colour, fillk = power * .45, "#BFD8F2", fillk * .50
+    elif data.location == "snowfield":                              # snow reflects a lot of light by itself
+        power, fillk = power * .75, fillk * .72
     cin = mode == "cinematic"
     top, bot = TIMES[data.time][:2]
     w = scene.world or bpy.data.worlds.new("w")

@@ -259,7 +259,10 @@ def wings(d, body, joints, act, n, fps):
         beat = math.sin(t[k] * 2 * math.pi * 2.6)
         for h, s in enumerate((1, -1)):
             w = max(flap[k], .35 * max(0, act["wag"][k] - .2), act["wing"][k, h] if "wing" in act else 0)
-            fold = [root + left * s * d.girth * .5, root + left * s * d.girth * 1.0 - fwd * d.H * .16 + PITCH_UP * d.H * .10, root + left * s * d.girth * 1.1 - fwd * d.H * .42 - PITCH_UP * d.H * .02, root + left * s * d.girth * .9 - fwd * d.H * .62 - PITCH_UP * d.H * .10]
+            g = d.girth
+            fold = [root + left * s * g * .5, root + left * s * g * 1.1 - fwd * d.H * .10 + PITCH_UP * d.H * .20, root + left * s * g * 1.25 - fwd * d.H * .33 + PITCH_UP * d.H * .15, root + left * s * g * 1.15 - fwd * d.H * .54 - PITCH_UP * d.H * .02]
+            if not d.family == "quad":                            # a bird's wing hangs along its side
+                fold = [root + left * s * g * .62 + fwd * g * .15, root + left * s * g * 1.02 - PITCH_UP * d.H * .10, root + left * s * g * 1.04 - fwd * d.H * .10 - PITCH_UP * d.H * .23, root + left * s * g * .86 - fwd * d.H * .22 - PITCH_UP * d.H * .33]
             up = .35 + .75 * beat
             lag = .35 + .75 * math.sin(t[k] * 2 * math.pi * 2.6 - .9)
             open_ = [fold[0], fold[0] + (left * s * .30 + PITCH_UP * .30 * up) * d.H - fwd * .02 * d.H, fold[0] + (left * s * .62 + PITCH_UP * (.30 * up + .25 * lag)) * d.H - fwd * .10 * d.H, fold[0] + (left * s * .85 + PITCH_UP * (.30 * up + .55 * lag)) * d.H - fwd * .22 * d.H]
