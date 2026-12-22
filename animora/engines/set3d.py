@@ -82,6 +82,8 @@ def build_set(scene, data: Scene, mode: str) -> Stage:
     if nature and data.time == "sunset":
         g = ("#6F8F3E", "#A08A45")
     lights(scene, data, mode)
+    if cin:
+        air(scene, data)
     # ground, gently rolling away from the acting area
     N = 90
     xs, ys = np.linspace(-60, 60, N), np.linspace(-14, 80, N)
@@ -298,6 +300,26 @@ def lights(scene, data, mode):
 
 
 LIGHTS: list = []
+AIR = {"forest": .016, "cave": .020, "ruins": .010, "meadow": .006, "pond": .010, "snowfield": .005, "street": .007, "school": .005}
+
+
+def air(scene, data):
+    """Real scattering air for the cinematic mode: sunbeams between trees, haze in the distance, depth in the picture."""
+    k = AIR.get(data.location)
+    if not k:
+        return
+    k *= {"morning": 1.5, "day": .8, "sunset": 1.3, "night": 1.1}[data.time] * (1.6 if data.weather in ("rain", "snow") else 1)
+    m = bpy.data.materials.new("air")
+    if hasattr(m, "use_nodes"):
+        m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    out, vol = nt.nodes.new("ShaderNodeOutputMaterial"), nt.nodes.new("ShaderNodeVolumeScatter")
+    vol.inputs["Density"].default_value, vol.inputs["Anisotropy"].default_value = k, .55
+    vol.inputs["Color"].default_value = (*lin({"night": "#A9BEFF", "sunset": "#FFD9B0"}.get(data.time, "#F3F6FF")), 1)
+    nt.links.new(vol.outputs[0], out.inputs["Volume"])
+    v = [(x, y, z) for z in (-.4, 9) for x, y in ((-26, -16), (26, -16), (26, 34), (-26, 34))]
+    new_mesh("air", v, [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], m, scene, smooth=False)
 
 
 def falling(scene, st, kind, rng):

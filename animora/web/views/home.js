@@ -2,7 +2,7 @@ import { h, fill, when, words } from '../lib/dom.js';
 import { get, post, del } from '../lib/api.js';
 import { ask, button, empty, field, select, toast } from '../lib/ui.js';
 
-const MODES = [['2d', '2D Cartoon', 'Inked outlines and flat colour. The fastest to render.'], ['3d', '3D Cartoon', 'Soft sculpted characters, rendered in Blender.'], ['cinematic', 'Cinematic', 'Film lighting, shallow focus and a graded picture. The slowest.']];
+const MODES = [['2d', '2D Cartoon and Anime', 'Drawn characters with ink lines and cel shading. Choose a cartoon or an anime look. The fastest to render.'], ['3d', '3D Cartoon', 'Sculpted characters and sets with real light, rendered in Blender.'], ['cinematic', 'Cinematic', 'Directed like a film: sunbeams through air, shallow focus, motion blur and colour that follows the mood. The slowest.']];
 const label = Object.fromEntries(MODES.map((m) => [m[0], m[1]]));
 
 function card(p, again) {

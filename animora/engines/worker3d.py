@@ -61,6 +61,7 @@ def setup(job, scene):
     c.caustics_reflective = c.caustics_refractive = False
     c.sample_clamp_indirect = 4
     c.blur_glossy = 1
+    c.volume_step_rate, c.volume_max_steps = 4, 32
     scene.view_settings.view_transform = "AgX" if job["mode"] == "cinematic" else "Standard"
     try:
         scene.view_settings.look = "AgX - Medium High Contrast" if job["mode"] == "cinematic" else "None"
@@ -68,7 +69,7 @@ def setup(job, scene):
         pass
     scene.view_settings.exposure = job.get("exposure", 0.0)
     if job["mode"] == "cinematic":
-        r.use_motion_blur = False                      # meshes are rebuilt per frame; blur is added in the grade
+        r.use_motion_blur = False                      # meshes are rebuilt per frame; filmlook.py adds the shutter blur
     return "EEVEE" if eevee else choose_device(scene, job.get("device", "auto"))
 
 

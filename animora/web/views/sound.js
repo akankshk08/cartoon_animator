@@ -1,6 +1,7 @@
 import { h, s as svg, fill, clock, words } from '../lib/dom.js';
 import { get } from '../lib/api.js';
 import { load, select, slider } from '../lib/ui.js';
+import { MUSIC } from '../lib/options.js';
 import { edit, now } from '../lib/state.js';
 
 const TRACKS = [['dialogue', 'Dialogue'], ['vocal', 'Laughs and gasps'], ['music', 'Music'], ['foley', 'Movement'], ['cartoon', 'Cartoon effects'], ['ambience', 'Background']];
@@ -29,5 +30,5 @@ export default async function sound() {
   }));
   const pct = (v) => `${Math.round(v * 100)}%`;
   return { leave: () => stop(), node: h('div.stack.big', {}, h('h1', {}, 'Sound'), box, h('section.stack', {}, h('h2', {}, 'Levels'), h('p.soft', {}, 'Changes apply to the next render. Pictures that did not change are reused, so a new mix takes less than a minute.'),
-    h('div.fields.wide', {}, TRACKS.map(([k, n]) => slider(n, m[k], [0, 2, .05], (v) => edit(() => { m[k] = v; }), { show: pct }))), h('div.fields', {}, select('Music', ['playful', 'gentle', 'tense', 'epic', 'none'].map((x) => [x, words(x)]), p.output.music, (v) => edit(() => { p.output.music = v; })))), h('p.faint', {}, 'All music and effects are synthesised by the app, so they are yours to use. No sample libraries are involved.')) };
+    h('div.fields.wide', {}, TRACKS.map(([k, n]) => slider(n, m[k], [0, 2, .05], (v) => edit(() => { m[k] = v; }), { show: pct }))), h('div.fields', {}, select('Music', Object.entries(MUSIC), p.output.music, (v) => edit(() => { p.output.music = v; })))), h('p.faint', {}, 'All music and effects are synthesised by the app, so they are yours to use. No sample libraries are involved.')) };
 }

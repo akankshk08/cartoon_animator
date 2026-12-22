@@ -53,6 +53,14 @@ def cancel(jid: str) -> dict:
     return get(jid)
 
 
+def pause(jid: str) -> dict:
+    """Stops after the frame that is being drawn. Everything finished stays, and Resume goes on from there."""
+    with store.db() as c:
+        c.execute("UPDATE jobs SET status='interrupted', stage='Paused' WHERE id=? AND status='queued'", (jid,))
+        c.execute("UPDATE jobs SET cancel=2, stage='Pausing' WHERE id=? AND status='running' AND cancel=0", (jid,))
+    return get(jid)
+
+
 def resume(jid: str) -> dict:
     with store.db() as c:
         if not c.execute("UPDATE jobs SET status='queued', stage='Waiting', cancel=0, error=NULL, finished_at=NULL, attempts=0 WHERE id=? AND status IN ('failed','cancelled','interrupted')", (jid,)).rowcount:

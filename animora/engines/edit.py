@@ -1,6 +1,7 @@
 """FFmpeg editing: shot encoding, scene assembly, dissolves, grading, subtitles and the final export."""
 from __future__ import annotations
-import math, re, subprocess
+import re, subprocess
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import numpy as np
 from ..config import settings
@@ -15,7 +16,7 @@ def overlap_frames(fps: float) -> int:
 GRADES = {
     "2d": "eq=saturation=1.05",
     "3d": "eq=contrast=1.05:saturation=1.10",
-    "cinematic": "curves=master='0/0 0.22/0.17 0.75/0.80 1/1':blue='0/0.025 0.5/0.49 1/0.96':red='0/0 0.5/0.515 1/1',eq=saturation=1.12,vignette=angle=PI/5.2,noise=alls=3:allf=t"}
+    "cinematic": "curves=master='0/0 0.22/0.19 0.75/0.78 1/1',vignette=angle=PI/5.2,noise=alls=3:allf=t"}          # the mood grade is part of every shot
 
 
 class EditError(RuntimeError):
@@ -46,19 +47,28 @@ def probe(path: Path) -> dict:
             "video_duration": frames / fps if fps else 0, "audio_duration": scan("-map", "0:a:0", "-f", "null")[1] if a else 0, "audio": a and a[1], "size": path.stat().st_size}
 
 
-def encode_frames(frames: list[Path], out: Path, size, fps, overlay=None) -> None:
-    """PNG frames -> one intermediate shot. overlay(rgb, k) may draw effects on frame k."""
+def encode_frames(frames: list[Path], out: Path, size, fps, finish=None) -> None:
+    """PNG frames -> one intermediate shot. finish(previous, this, next) may work on each picture; pictures are finished side by side."""
     import cv2
     W, H = size
     tmp = out.with_suffix(".part.mp4")
+
+    def load(f: Path) -> np.ndarray:
+        im = cv2.imread(str(f), cv2.IMREAD_COLOR)
+        if im is None or im.shape[:2] != (H, W):
+            raise EditError(f"Frame {f.name} is missing or damaged")
+        return np.ascontiguousarray(im[:, :, ::-1])
     enc = encoder(tmp, W, H, fps)
     try:
-        for k, f in enumerate(frames):
-            im = cv2.imread(str(f), cv2.IMREAD_COLOR)
-            if im is None or im.shape[:2] != (H, W):
-                raise EditError(f"Frame {f.name} is missing or damaged")
-            im = im[:, :, ::-1]
-            enc.stdin.write(np.ascontiguousarray(overlay(im, k) if overlay else im).tobytes())
+        with ThreadPoolExecutor(3) as pool:
+            near, busy = [None, load(frames[0])], []
+            for k in range(len(frames)):
+                after = load(frames[k + 1]) if k + 1 < len(frames) else None
+                busy.append(pool.submit(finish, *near, after) if finish else near[1])
+                near = [near[1], after]
+                while len(busy) > (5 if k + 1 < len(frames) else 0):
+                    x = busy.pop(0)
+                    enc.stdin.write(np.ascontiguousarray(x if isinstance(x, np.ndarray) else x.result()).tobytes())
         enc.stdin.close()
         if enc.wait():
             raise EditError("FFmpeg could not encode the shot")
@@ -95,7 +105,7 @@ def has_filter(name: str) -> bool:
     return f" {name} " in subprocess.run([settings.ffmpeg, "-hide_banner", "-filters"], capture_output=True, text=True).stdout
 
 
-def final(parts: list[Path], joins: list[str], durations: list[float], audio: Path, out: Path, mode: str, fps: float, srt: Path | None, burn: bool) -> None:
+def final(parts: list[Path], joins: list[str], durations: list[float], audio: Path, out: Path, mode: str, fps: float, srt: Path | None, burn: bool, crf: int = 17) -> None:
     """Joins the parts (cut, dissolve or fade), grades, adds sound and subtitles, and encodes once at high quality."""
     cmd = [settings.ffmpeg, "-y", "-loglevel", "error"]
     for s in parts:
@@ -129,7 +139,7 @@ def final(parts: list[Path], joins: list[str], durations: list[float], audio: Pa
     if soft:
         cmd += ["-map", f"{n + 1}:s", "-c:s", "mov_text"]
     tmp = out.with_suffix(".part.mp4")
-    cmd += ["-c:v", "libx264", "-preset", "medium", "-crf", "17", "-profile:v", "high", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709",
+    cmd += ["-c:v", "libx264", "-preset", "medium", "-crf", str(crf), "-profile:v", "high", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709",
             "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-movflags", "+faststart", "-t", f"{t:.4f}", tmp]
     run(*cmd)
     tmp.replace(out)

@@ -2,7 +2,7 @@
 from __future__ import annotations
 import hashlib, threading
 from collections import OrderedDict
-from .. import production, store
+from .. import production, quality, store
 from ..engines import render2d
 from ..schemas import Project
 
@@ -19,6 +19,7 @@ def plan(p: Project) -> dict:
             return _cache[key]
         fixes, problems = [], []
         q = p.model_copy(deep=True)
+        q.output = quality.for_still(q.output, q.mode)            # so that a finished frame is found again
         built, lines, total, _ = production.prepare(q, cast, store.folder(p.id), production.Control(), fixes, problems, {"motion": {}}, draft=True)
         _cache[key] = {"key": key, "built": built, "lines": lines, "total": total, "fixes": fixes, "problems": problems}
         while len(_cache) > 3:
@@ -51,16 +52,16 @@ def picture(p: Project, shot_id: str, at: float, width: int = 640) -> bytes | No
                 k = width / max(W, H)
                 w, h = int(W * k) // 2 * 2, int(H * k) // 2 * 2
                 ci = min(it["b"] - it["a"] - 1, int((it["b"] - it["a"]) * at))
-                img = render2d.paint(s["scene"], s["chars"], s["bake"], it["cam"], it["a"] + ci, ci, w, h, {})
+                img = render2d.paint(s["scene"], s["chars"], s["bake"], it["cam"], it["a"] + ci, ci, w, h, {}, p.output.look if p.mode == "2d" else "cartoon")
                 return cv2.imencode(".jpg", img[:, :, ::-1], [cv2.IMWRITE_JPEG_QUALITY, 86])[1].tobytes()
     return None
 
 
-def portrait(ch, expression: str, view: str) -> bytes:
+def portrait(ch, expression: str, view: str, style: str = "cartoon") -> bytes:
     """One character alone, for the library and the approval sheet."""
     import cv2, math
     import numpy as np
-    from ..engines.camera import Camera
+    from ..engines.camera import Camera, extent
     from ..engines.performance import bake
     from ..engines.skeleton import Dims
     from ..schemas import Beat, Scene
@@ -68,9 +69,14 @@ def portrait(ch, expression: str, view: str) -> bytes:
     b = bake(sc, {ch.id: ch}, {}, 24)
     d, i = Dims(ch), min(b.n - 1, 11)
     ang = {"front": 0, "side": 80, "back": 178, "three": 28}[view]
-    look = np.array([[0, 0, d.H * .54]])
-    r = d.H * 3.1
-    eye = look + np.array([[math.sin(math.radians(ang)) * r, -math.cos(math.radians(ang)) * r, .12]])
+    a, turn = b.actors[ch.id], math.radians(ang)
+    P = np.concatenate([a.joints[i]] + [np.asarray(q)[i].reshape(-1, 3) for q in (a.x_spine, a.x_tail, a.x_neckline) if q is not None])
+    across, deep = P @ [math.cos(turn), math.sin(turn), 0], P @ [math.sin(turn), -math.cos(turn), 0]      # picture width, and towards the camera
+    m = d.head * 1.9
+    lo, hi, top, mid = float(across.min()) - m, float(across.max()) + m, extent(a, d, 0, b.n)[2].max(), float(deep.mean())
+    look = np.array([[math.cos(turn) * (lo + hi) / 2 + math.sin(turn) * mid, math.sin(turn) * (lo + hi) / 2 - math.cos(turn) * mid, top * .5]])
+    r = max(top * 1.12, (hi - lo) / .8 * 1.04) / 2 / math.tan(math.radians(12)) + float(deep.max()) - mid
+    eye = look + np.array([[math.sin(turn) * r, -math.cos(turn) * r, .12]])
     cam = Camera(eye, look, np.array([24.0]), np.array([r]), 0.0, .8)
-    img = render2d.paint(sc, {ch.id: ch}, b, cam, i, 0, 384, 480, {})
+    img = render2d.paint(sc, {ch.id: ch}, b, cam, i, 0, 384, 480, {}, style)
     return cv2.imencode(".jpg", img[:, :, ::-1], [cv2.IMWRITE_JPEG_QUALITY, 88])[1].tobytes()

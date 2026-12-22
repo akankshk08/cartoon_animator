@@ -6,7 +6,7 @@ import numpy as np
 import skia
 from ..config import settings
 from ..schemas import Character, Scene
-from . import backdrop2d as B
+from . import anime2d, backdrop2d as B
 from .camera import Camera
 from .creature2d import draw_creature
 from .draw2d import Ink, col, draw_character, fill, ink, mix
@@ -62,7 +62,7 @@ def effects(cv, pg, bake, chars, i, t, H, surface_colour):
                 cv.drawPath(st, ink("#5A3A10", max(1, H * .003)))
 
 
-def paint(scene: Scene, chars: dict[str, Character], bake, cam: Camera, i: int, ci: int, W: int, H: int, static: dict) -> np.ndarray:
+def paint(scene: Scene, chars: dict[str, Character], bake, cam: Camera, i: int, ci: int, W: int, H: int, static: dict, look: str = "cartoon") -> np.ndarray:
     """One finished frame. i indexes the scene bake, ci the camera."""
     surf = static.setdefault("surface", skia.Surface(W, H))
     cv = surf.getCanvas()
@@ -70,7 +70,9 @@ def paint(scene: Scene, chars: dict[str, Character], bake, cam: Camera, i: int, 
     pg = B.Page(cam, ci, W, H)
     top, bot, near, far, sun, shade, light = TIMES[scene.time]
     ik = Ink(shade, light=sun if scene.time != "night" else shade, tint={"morning": .05, "day": 0, "sunset": .16, "night": .42}[scene.time],
-             light_dir=(.45, -.8) if scene.location != "room" else (-.4, -.8))
+             light_dir=(.45, -.8) if scene.location != "room" else (-.4, -.8), look=look)
+    anime, first = look == "anime", static.setdefault("first", i)
+    at = {c: anime2d.held(a, i, first, bake.fps) if anime else i for c, a in bake.actors.items()}
     wind = {"windy": 1.0, "rain": .5}.get(scene.weather, .15)
     f = cam.basis(ci)[2]
     cam_yaw = math.atan2(f[1], f[0])
@@ -90,6 +92,16 @@ def paint(scene: Scene, chars: dict[str, Character], bake, cam: Camera, i: int, 
     cv.clear(0xFFFFFFFF)
     im = back.makeImageSnapshot()
     cv.drawImage(im, 0, 0, skia.SamplingOptions(), skia.Paint(ImageFilter=skia.ImageFilters.Blur(soft, soft, skia.TileMode.kClamp)) if soft > .3 else None)
+    rush = {c: float(np.linalg.norm(a.joints[i, J["hips"]] - a.joints[max(0, i - 2), J["hips"]])) * bake.fps / 2 for c, a in bake.actors.items()} if anime else {}
+    lead = max(rush, key=rush.get, default=None)
+    if lead and rush[lead] > 2.6 and cam.fov[ci] < 40:
+        v = bake.actors[lead].joints[i, J["hips"]] - bake.actors[lead].joints[max(0, i - 2), J["hips"]]
+        anime2d.streaks(cv, W, H, i, min(1, (rush[lead] - 2.6) / 2), math.degrees(math.atan2(-float(v @ cam.basis(ci)[1]), abs(float(v @ cam.basis(ci)[0])) + 1e-6)) * .6)
+    hit = next((e for e in bake.events if e["kind"] in ("impact", "bonk", "punch") and 0 <= t - e["t"] < .30), None) if anime else None
+    if hit:
+        who = bake.actors.get(hit.get("who")) or next(iter(bake.actors.values()))
+        px, py, *_ = pg.at(*who.joints[i, J["chest"]])
+        anime2d.focus(cv, W, H, i, (px, py), 1 - (t - hit["t"]) / .30)
     sh = mix(near, shade, .75)
     for c, a in bake.actors.items():
         d = Dims(chars[c])
@@ -115,7 +127,11 @@ def paint(scene: Scene, chars: dict[str, Character], bake, cam: Camera, i: int, 
             if pid not in drawn and pr["held"][i] == "" and pr["pos"][i][1] > a.joints[i][J["hips"], 1] + .12:
                 draw_prop(cv, pg, scene, pid, pr, i, ik, H)
                 drawn.add(pid)
-        near_arm = (draw_character if chars[c].appearance.rig == "toon" else draw_creature)(cv, chars[c], a, i, cam, ci, ik, H, cam_yaw)
+        j = at[c]
+        ap = chars[c].appearance
+        k = .5 / math.tan(math.radians(cam.fov[ci]) / 2) / max(.3, float(cam.project(a.joints[i, [J["chest"]]], ci)[1][0])) * H
+        anime2d.smear(cv, a, i, bake.fps, lambda v: pg.at(*v)[:2], (ik.c(ap.palette.fur), ik.c(ap.palette.cloth2 if ap.rig == "human" else ap.palette.fur)), k * Dims(chars[c]).H, H)
+        near_arm = (draw_character if ap.rig == "toon" else draw_creature)(cv, chars[c], a, j, cam, ci, ik, H, cam_yaw)
         for pid, pr in bake.props.items():
             if pr["held"][i] == c:
                 draw_prop(cv, pg, scene, pid, pr, i, ik, H)
@@ -129,6 +145,8 @@ def paint(scene: Scene, chars: dict[str, Character], bake, cam: Camera, i: int, 
         if q["y"] <= max(ys, default=0) + .25 and q["y"] < front_y - .3:
             B.piece(cv, pg, q, ik, scene, scene.time, t, wind)
     B.weather(cv, W, H, scene.weather, t, wind)
+    if anime:
+        anime2d.light(cv, W, H, sun, scene.time)
     # vignette and warm light wash
     v = skia.GradientShader.MakeRadial(skia.Point(W / 2, H * .48), max(W, H) * .72, [col(shade, 0), col(shade, 0), col(shade, .26)], [0, .62, 1])
     cv.drawRect(skia.Rect.MakeWH(W, H), skia.Paint(Shader=v))
@@ -142,7 +160,7 @@ def encoder(out: Path, W: int, H: int, fps: float) -> subprocess.Popen:
                              "-vf", "scale=out_color_matrix=bt709:out_range=tv", str(out)], stdin=subprocess.PIPE)
 
 
-def render_shot(scene, chars, bake, cam: Camera, a: int, b: int, size, out: Path, progress=lambda f: None, cancelled=lambda: False) -> Path:
+def render_shot(scene, chars, bake, cam: Camera, a: int, b: int, size, out: Path, progress=lambda f: None, cancelled=lambda: False, look: str = "cartoon") -> Path:
     W, H = size
     tmp = out.with_suffix(".part.mp4")
     enc = encoder(tmp, W, H, bake.fps)
@@ -151,7 +169,7 @@ def render_shot(scene, chars, bake, cam: Camera, a: int, b: int, size, out: Path
         for i in range(a, b):
             if cancelled():
                 raise InterruptedError("cancelled")
-            enc.stdin.write(np.ascontiguousarray(paint(scene, chars, bake, cam, i, i - a, W, H, static)).tobytes())
+            enc.stdin.write(np.ascontiguousarray(paint(scene, chars, bake, cam, i, i - a, W, H, static, look)).tobytes())
             progress((i - a + 1) / (b - a))
         enc.stdin.close()
         if enc.wait():

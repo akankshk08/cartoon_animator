@@ -26,7 +26,7 @@ def test_bad_input_is_explained(web, body):
 def test_limits(web):
     assert web.post("/api/projects", content=b"x" * 1_600_000, headers={"Content-Type": "application/json"}).status_code == 413
     codes = [web.post("/api/projects/demo_2d/story/generate", json={"idea": "a cat in a hat"}).status_code for _ in range(14)]
-    assert codes[0] == 200 and codes[-1] == 429
+    assert codes[0] == 202 and codes[-1] == 429
 
 
 def test_unknown_things_are_404_and_ids_are_checked(web):
@@ -47,6 +47,58 @@ def test_project_life(web, film):
     assert web.post(f"/api/projects/{pid}/duplicate").json()["project"]["title"] == "Renamed (copy)"
     assert pid in [x["id"] for x in web.get("/api/projects?limit=60").json()["projects"]]
     assert web.delete(f"/api/projects/{pid}").status_code == 204 and web.get(f"/api/projects/{pid}").status_code == 404
+
+
+def wait_draft(web, base, d):
+    import time
+    for _ in range(100):
+        d = web.get(f"{base}/drafts/{d['id']}").json()
+        if d["status"] != "writing":
+            return d
+        time.sleep(.05)
+    raise AssertionError("the draft never finished")
+
+
+def test_a_draft_is_written_in_the_background(web, film):
+    base = f"/api/projects/{film['project']['id']}/story"
+    d = wait_draft(web, base, web.post(f"{base}/generate", json={"idea": "a lost lantern", "minutes": 1}).json())
+    assert d["status"] == "done" and d["result"]["text"].startswith("Title:")
+    assert web.get(f"/api/projects/demo_2d/story/drafts/{d['id']}").status_code == 404            # a draft belongs to its own film
+    assert web.post(f"{base}/generate", json={"idea": "a lost lantern", "engine": "gpt"}).status_code == 400
+
+
+def test_series_remember_and_can_be_corrected(web, film):
+    p, pid = film["project"], film["project"]["id"]
+    assert web.post(f"/api/projects/{pid}/remember").status_code == 400                           # not an episode yet
+    p.update(format="episode", series="Kite Hill", season=1, episode=1)
+    web.put(f"/api/projects/{pid}", json={"revision": film["revision"], "project": p})
+    m = web.post(f"/api/projects/{pid}/remember").json()
+    assert m["project"] == pid and m["summary"]
+    row = next(x for x in web.get("/api/series").json()["series"] if x["name"] == "Kite Hill")
+    assert row["episodes"] == 1
+    d = web.get(f"/api/series/{row['id']}").json()
+    d["series"]["memory"][0]["summary"], d["series"]["rules"] = "Corrected.", "Kites can talk."
+    assert web.put(f"/api/series/{row['id']}", json={"revision": d["revision"], "series": d["series"]}).json()["series"]["rules"] == "Kites can talk."
+    assert web.put(f"/api/series/{row['id']}", json={"revision": d["revision"], "series": d["series"]}).status_code == 409
+    assert web.post("/api/series", json={"name": "kite hill"}).status_code == 409 and web.get("/api/series/nope").status_code == 404
+    from animora.story import series
+    text = series.before(store.get_series(row["id"])[0], 1, 2)
+    assert "Corrected." in text and "Kites can talk." in text and not series.before(store.get_series(row["id"])[0], 1, 1, pid).count("Corrected.")
+
+
+def test_the_screens_get_their_choices_from_the_data_model(web):
+    o = web.get("/api/options").json()
+    assert {"lion", "snake", "fox", "tiger", "pig", "dinosaur"} <= set(o["species"]) and "chase" in o["verbs"] and "cave" in o["locations"] and [x["id"] for x in o["presets"]] == ["preview", "high", "pro"]
+
+
+def test_a_waiting_job_can_be_paused_and_resumed(web, film, monkeypatch):
+    from animora.api import routes_system
+    monkeypatch.setattr(routes_system.hardware, "preflight", lambda mode: [])
+    j = web.post(f"/api/projects/{film['project']['id']}/jobs", json={"kind": "preview"}).json()
+    j = web.post(f"/api/jobs/{j['id']}/pause").json()
+    assert (j["status"], j["stage"]) == ("interrupted", "Paused")
+    assert web.post(f"/api/jobs/{j['id']}/resume").json()["status"] == "queued"
+    assert web.post(f"/api/jobs/{j['id']}/cancel").json()["status"] == "cancelled"
 
 
 def test_list_pages(web):

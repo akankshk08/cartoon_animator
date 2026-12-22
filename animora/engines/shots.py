@@ -11,7 +11,7 @@ from ..schemas import Character, Scene
 from . import edit, render2d
 from .camera import Camera
 
-RENDER_VERSION = 5          # raise when a renderer's look changes, so old cached shots are not reused
+RENDER_VERSION = 6          # raise when a renderer's look changes, so old cached shots are not reused
 
 
 # Seconds without a finished picture before the graphics chip is given up. The first one includes preparing the chip, once per computer.
@@ -29,7 +29,7 @@ class GpuTrouble(Exception):
 
 def shot_key(scene: Scene, chars: dict[str, Character], bake, cam: Camera, a: int, b: int, mode: str, size, opts: dict) -> str:
     h = hashlib.sha256()
-    look = {"v": RENDER_VERSION, "mode": mode, "size": list(size), "fps": bake.fps, "opts": opts if mode != "2d" else {}, "set": [scene.location, scene.time, scene.weather],
+    look = {"v": RENDER_VERSION, "mode": mode, "size": list(size), "fps": bake.fps, "opts": opts, "set": [scene.location, scene.time, scene.weather],
             "props": [p.model_dump() for p in scene.props], "chars": {c: [ch.appearance.model_dump(), ch.motion.model_dump()] for c, ch in chars.items()}, "a": a, "n": b - a}
     h.update(json.dumps(look, sort_keys=True).encode())
     for v in (cam.eye, cam.look, cam.fov, cam.focus):
@@ -44,11 +44,11 @@ def shot_key(scene: Scene, chars: dict[str, Character], bake, cam: Camera, a: in
     return h.hexdigest()[:24]
 
 
-def _paint_job(scene, chars, bake, cam, a, b, size, clip, stop: str) -> None:
-    render2d.render_shot(scene, chars, bake, cam, a, b, size, clip, cancelled=lambda: Path(stop).exists())
+def _paint_job(scene, chars, bake, cam, a, b, size, clip, stop: str, look: str) -> None:
+    render2d.render_shot(scene, chars, bake, cam, a, b, size, clip, cancelled=lambda: Path(stop).exists(), look=look)
 
 
-def render_2d(items: list[dict], scene, chars, bake, size, work: Path, ctl) -> None:
+def render_2d(items: list[dict], scene, chars, bake, size, work: Path, ctl, look: str = "cartoon") -> None:
     """Paints several shots at once, one process per shot, within the memory and cores that are free."""
     if not items:
         return
@@ -60,7 +60,7 @@ def render_2d(items: list[dict], scene, chars, bake, size, work: Path, ctl) -> N
     n = max(1, min(len(items), (os.cpu_count() or 2) - 1, 6, spare))
     pool = ProcessPoolExecutor(n, mp_context=multiprocessing.get_context("spawn"))
     try:
-        todo = {pool.submit(_paint_job, scene, chars, lean, i["cam"], i["a"], i["b"], size, i["clip"], str(stop)): i for i in items}
+        todo = {pool.submit(_paint_job, scene, chars, lean, i["cam"], i["a"], i["b"], size, i["clip"], str(stop), look): i for i in items}
         while todo:
             done, _ = wait(todo, timeout=.4, return_when=FIRST_COMPLETED)
             if ctl.cancelled():
@@ -86,7 +86,7 @@ def render_3d(items: list[dict], scene: Scene, chars, bake, size, mode: str, opt
         cp = work / f"{it['shot'].id}.camera.npz"
         np.savez(cp, **vars(it["cam"]))
         shots.append({"id": it["shot"].id, "start": it["a"], "camera": str(cp), "out": str(it["frames"]), "frames": list(range(it["a"], it["b"]))})
-    job = {"mode": mode, "size": list(size), "samples": opts["samples"], "engine": opts["renderer"], "scene": scene.model_dump(), "characters": [c.model_dump() for c in chars.values()],
+    job = {"mode": mode, "size": list(size), "samples": opts["samples"], "mood": opts.get("mood", "neutral"), "engine": opts["renderer"], "scene": scene.model_dump(), "characters": [c.model_dump() for c in chars.values()],
            "bake": str(work / "bake.npz"), "shots": shots, "save_blend": str(save_blend) if save_blend else None, "device": "cpu" if _gpu_trouble else settings.blender_device}
     try:
         info = _blender(job, items, work, ctl)
@@ -157,19 +157,10 @@ def _blender(job: dict, items: list[dict], work: Path, ctl) -> dict:
     return info
 
 
-def bloom(rgb: np.ndarray, k: int = 0) -> np.ndarray:
-    """Soft glow around bright areas for the cinematic mode."""
-    import cv2
-    small = cv2.resize(rgb, None, fx=.25, fy=.25, interpolation=cv2.INTER_AREA).astype(np.float32)
-    glow = cv2.GaussianBlur(np.maximum(small - 170, 0) * 1.4, (0, 0), small.shape[0] / 28)
-    glow = cv2.resize(glow, (rgb.shape[1], rgb.shape[0]), interpolation=cv2.INTER_LINEAR)
-    x = rgb.astype(np.float32)
-    return (255 - (255 - x) * (1 - np.clip(glow, 0, 255) / 255 * .55)).clip(0, 255).astype(np.uint8)
-
-
 def finish_3d(item: dict, size, fps: float, mode: str) -> None:
+    from . import filmlook
     fs = [item["frames"] / f"{i:06d}.png" for i in range(item["a"], item["b"])]
-    edit.encode_frames(fs, item["clip"], size, fps, bloom if mode == "cinematic" else None)
+    edit.encode_frames(fs, item["clip"], size, fps, filmlook.finish(item["opts"].get("mood", "neutral")) if mode == "cinematic" else None)
 
 
 def drop_frames(item: dict, frames: list[int] | None) -> None:

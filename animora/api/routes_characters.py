@@ -18,6 +18,7 @@ Slot = Literal["front", "side", "back"]
 
 class Name(Strict):
     name: str = Field(min_length=1, max_length=40)
+    description: str = Field("", max_length=400)
 
 
 class Lock(Strict):
@@ -28,6 +29,7 @@ class Test(Strict):
     character: Character
     text: str = Field(min_length=1, max_length=300)
     emotion: Emotion = "neutral"
+    delivery: Literal["", "whisper", "shout", "cry", "laugh", "breathless", "growl"] = ""
     language: Lang = "en"
 
 
@@ -35,6 +37,7 @@ class Draw(Strict):
     character: Character
     expression: Emotion = "happy"
     view: Literal["front", "side", "back", "three"] = "three"
+    look: Literal["cartoon", "anime"] = "cartoon"
 
 
 def folder(cid: str):
@@ -51,7 +54,8 @@ def create(b: Name):
     have = store.list_characters()
     if any(c.name.lower() == b.name.strip().lower() for c in have):
         raise Bad(f"There is already a character called {b.name.strip()}.")
-    c = design(b.name.strip(), len(have), have[-6:])
+    c = design(b.name.strip(), len(have), have[-6:], f"{b.name.strip()} is {b.description}" if b.description else "")
+    c.description = b.description.strip() or c.description
     c = Character.model_validate(c.model_dump())
     store.save_character(c)
     return c.model_dump()
@@ -83,7 +87,7 @@ def remove(cid: Cid):
 @r.post("/characters/draw")
 def draw(b: Draw):
     """Draws a design that may not be saved yet, so sliders show their effect at once."""
-    return Response(board.portrait(b.character, b.expression, b.view), media_type="image/jpeg")
+    return Response(board.portrait(b.character, b.expression, b.view, b.look), media_type="image/jpeg")
 
 
 @r.post("/characters/{cid}/references/{slot}")
@@ -130,6 +134,6 @@ def preview(b: Test):
     for f in old:
         for g in d.glob(f.name.split(".")[0] + "*"):
             g.unlink(missing_ok=True)
-    beat = Beat(id="preview", kind="line", character=b.character.id, text=b.text, emotion=b.emotion, translations={b.language: b.text})
+    beat = Beat(id="preview", kind="line", character=b.character.id, text=b.text, emotion=b.emotion, delivery=b.delivery, translations={b.language: b.text})
     wav = voice.synthesise([beat], {b.character.id: b.character}, b.language, d, d)["preview"]
     return Response(wav.read_bytes(), media_type="audio/wav")

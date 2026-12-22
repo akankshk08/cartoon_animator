@@ -1,6 +1,7 @@
 import { h, fill, words } from '../lib/dom.js';
 import { get, post, upload } from '../lib/api.js';
 import { ask, button, check, field, pick, select, slider, toast } from '../lib/ui.js';
+import { follow } from '../lib/draft.js';
 import { adopt, edit, flush, nameOf, now } from '../lib/state.js';
 
 const HELP = `Title: The Lost Kite
@@ -36,23 +37,25 @@ export default async function story(go) {
   get('/capabilities').then(({ writers: w }) => {
     let engine = 'outline', minutes = 1;
     const idea = h('textarea', { rows: 3, maxlength: 4000, placeholder: 'A small bear finds a lantern that is afraid of the dark.' });
-    const note = h('p.faint', {}, w[0].note);
-    fill(writers, field('Your idea', idea), select('Writer', w.map((x) => [x.id, x.ready ? x.name : `${x.name}, not ready`]), engine, (v) => { engine = v; fill(note, w.find((x) => x.id === v).note); }), note, slider('Length', minutes, [.5, 5, .5], (v) => { minutes = v; }, { show: (v) => `about ${v} min` }),
+    const note = h('p.faint', {}, w[0].note), wait = h('div.stack.tight');
+    fill(writers, field('Your idea', idea), select('Writer', w.map((x) => [x.id, x.ready ? x.name : `${x.name}, not ready`]), engine, (v) => { engine = v; fill(note, w.find((x) => x.id === v).note); }), note, slider('Length', minutes, [.5, 10, .5], (v) => { minutes = v; }, { show: (v) => `about ${v} min` }),
       button('Write a draft', async () => {
         if (idea.value.trim().length < 3) { toast('Describe the idea in a sentence first.', { bad: true }); idea.focus(); return; }
         if (area.value.trim() && !await ask('Replace the text in the editor?', 'The draft replaces what is in the editor now. Scenes change only when you press Build scenes.', 'Replace text')) return;
-        const d = await post(`${base}/story/generate`, { idea: idea.value, engine, minutes });
+        await flush();
+        const d = await follow(`${base}/story`, await post(`${base}/story/generate`, { idea: idea.value, engine, minutes }), wait);
+        if (!d) return;
         area.value = d.text; toast('Draft written. Edit it, then build the scenes.');
-      }, { cls: 'go' }), h('p.faint', {}, 'Drafts can contain mistakes. Read them before you build.'));
+      }, { cls: 'go' }), wait, h('p.faint', {}, 'Everybody in the cast gets a part, however many there are. An episode also continues what its series remembers.'), h('p.faint', {}, 'Drafts can contain mistakes. Read them before you build.'));
   }).catch((e) => fill(writers, h('p.soft', {}, e.message)));
   offers();
-  const series = h('div.fields', { hidden: p.format !== 'episode' }, field('Series', h('input', { value: p.series, maxlength: 120, onchange: (e) => edit((q) => { q.series = e.target.value; }) })), field('Season', h('input', { type: 'number', min: 1, max: 99, value: p.season, onchange: (e) => edit((q) => { q.season = Number(e.target.value) || 1; }) })), field('Episode', h('input', { type: 'number', min: 1, max: 999, value: p.episode, onchange: (e) => edit((q) => { q.episode = Number(e.target.value) || 1; }) })));
+  const series = h('div.fields', { hidden: p.format !== 'episode' }, field('Series', h('input', { value: p.series, maxlength: 120, onchange: (e) => edit((q) => { q.series = e.target.value; }) })), field('Season', h('input', { type: 'number', min: 1, max: 99, value: p.season, onchange: (e) => edit((q) => { q.season = Number(e.target.value) || 1; }) })), field('Episode', h('input', { type: 'number', min: 1, max: 999, value: p.episode, onchange: (e) => edit((q) => { q.episode = Number(e.target.value) || 1; }) })), button('Remember this episode', async () => { await flush(); const m = await post(`${base}/remember`); toast(`Kept. Later episodes know: ${m.summary.slice(0, 90)}…`); }, { cls: 'small', title: 'Finished films of an episode are remembered by themselves' }), h('a.btn.quiet.small', { href: '/series' }, 'Series and season plan'));
   return h('div.stack.big', {}, h('div.row.end', {}, h('h1', {}, 'Story'), h('div.row', {}, button('Open a file', () => pick('.txt,.md,.markdown,.fountain,.pdf,.docx,.json', async (f) => {
     await flush();
     const d = await upload(`${base}/story/import`, f);
     if (d.project) { adopt(d); toast('The structured project was loaded.'); dispatchEvent(new Event('animora:refresh')); } else { area.value = d.text; toast('Text loaded. Press Build scenes when it looks right.'); }
   }), { title: 'TXT, Markdown, PDF, DOCX or JSON' }), button('Build scenes', build, { cls: 'go' }))),
-  h('div.two', {}, h('div.stack', {}, area, h('p.faint', {}, 'Write lines as "Name (feeling): words" and actions as "[Name runs to Name]". Standard screenplay layout works too.'), news, scenes(go)),
+  h('div.two', {}, h('div.stack', {}, area, h('p.faint', {}, 'Write lines as "Name (feeling): words", also "(whispering)", "(shouting)" or "(crying)", and actions as "[Name runs to Name]". Standard screenplay layout works too.'), news, scenes(go)),
     h('div.stack', {}, h('section.sheet.stack', {}, h('h2', {}, 'Film'), field('Title', h('input', { value: p.title, maxlength: 120, onchange: (e) => { if (e.target.value.trim()) edit((q) => { q.title = e.target.value.trim(); }); else e.target.value = now.project.title; } })),
       select('Format', [['standalone', 'Single film'], ['short_film', 'Short film'], ['episode', 'Episode in a series']], p.format, (v) => { edit((q) => { q.format = v; }); series.hidden = v !== 'episode'; }), series,
       check('Lock dialogue: spoken words can never be changed by suggestions', p.dialogue_locked, (v) => edit((q) => { q.dialogue_locked = v; }))),

@@ -48,6 +48,28 @@ Bobo: Trees love kites!
   }
   ok(n > 0, `suggestions can be accepted (${n} offered)`);
 
+  await g.getByPlaceholder('A small bear finds').fill('A goat wants the moon');
+  await g.getByRole('button', { name: 'Write a draft' }).click();
+  await g.getByRole('button', { name: 'Replace text' }).click();
+  await g.waitForFunction(() => /goat/i.test(document.querySelector('.script').value));
+  ok(true, 'a draft is written in the background');
+
+  await open('/series');
+  await g.getByLabel('Name of the series').fill('Kite Hill');
+  await g.getByRole('button', { name: 'New series' }).click();
+  await g.getByLabel('What is always true').fill('Kites can talk.');
+  await g.getByRole('button', { name: 'Save series' }).click();
+  await g.getByText('Saved.').first().waitFor();
+  ok(true, 'a series can be described'); await snap('series');
+
+  await open('/characters');
+  await g.getByLabel('New character').fill('Raja');
+  await g.getByLabel('What they are').fill('an old tiger');
+  await g.getByRole('button', { name: 'Design' }).click();
+  await g.getByLabel('Skeleton').waitFor();
+  ok(await g.getByLabel('Skeleton').inputValue() === 'quadruped' && await g.getByLabel('Markings').first().inputValue() === 'stripes', 'a tiger gets four legs and stripes');
+  await g.waitForTimeout(800); await snap('tiger');
+
   await open(film + '/scenes');
   await g.getByLabel('Weather').selectOption('clear');
   await g.getByLabel('Asha. Use the arrow keys to move.').focus();
@@ -80,6 +102,7 @@ Bobo: Trees love kites!
   await snap('camera');
 
   await open(film + '/render');
+  await g.getByLabel('Drawing').selectOption('anime');
   await g.getByRole('button', { name: 'Preview', exact: true }).click();
   await g.locator('main .bar').first().waitFor();
   await snap('rendering');
@@ -99,8 +122,8 @@ Bobo: Trees love kites!
   await snap('export');
 
   await g.setViewportSize({ width: 390, height: 800 });
-  for (const p of ['/', '/new', '/story', '/cast', '/scenes', '/camera', '/dialogue', '/sound', '/render', '/report', '/export', '/characters', '/system', '/about']) {
-    await open(['/', '/new', '/characters', '/system', '/about'].includes(p) ? p : film + p);
+  for (const p of ['/', '/new', '/story', '/cast', '/scenes', '/camera', '/dialogue', '/sound', '/render', '/report', '/export', '/characters', '/series', '/system', '/about']) {
+    await open(['/', '/new', '/characters', '/series', '/system', '/about'].includes(p) ? p : film + p);
     const over = await g.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     if (over > 0) ok(false, `${p} is ${over} px too wide for a phone`);
     if (p === '/scenes') await snap('phone');

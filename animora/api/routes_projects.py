@@ -6,7 +6,7 @@ from pydantic import Field
 from .. import consistency, demo, store
 from ..audio import voice
 from ..schemas import ID, Lang, Mode, Project, Strict, new_id
-from ..story import build, importers, screenplay, suggest, textout, writer
+from ..story import build, desk, importers, screenplay, series, suggest, textout, writer
 from . import board, uploads
 from .errors import Bad
 
@@ -35,14 +35,14 @@ class Text(Strict):
 
 class Idea(Strict):
     idea: str = Field(min_length=3, max_length=4000)
-    engine: Literal["outline", "ollama", "claude"] = "outline"
-    minutes: float = Field(1, ge=.3, le=5)
+    engine: Literal["outline", "ollama", "local", "claude"] = "outline"
+    minutes: float = Field(1, ge=.3, le=12)
 
 
 class Translate(Strict):
     lines: list[Annotated[str, Field(max_length=600)]] = Field(min_length=1, max_length=60)
     language: Lang
-    engine: Literal["ollama", "claude"] = "ollama"
+    engine: Literal["ollama", "local", "claude"] = "ollama"
 
 
 class Answer(Strict):
@@ -64,7 +64,8 @@ def index(limit: Annotated[int, Query(ge=1, le=60)] = 24, before: float | None =
 @r.post("", status_code=201)
 def create(b: NewProject):
     p = Project(title=b.title.strip() or "Untitled", mode=b.mode, format=b.format, audience=b.audience, story_mode=b.story_mode, dialogue_locked=b.story_mode == "manual")
-    p.output.language, p.output.music = b.language, "gentle" if b.mode == "cinematic" else "playful"
+    p.output.language, p.output.music = b.language, "auto"
+    p.output.quality = "high"
     store.save_project(p)
     return full(p.id)
 
@@ -165,11 +166,28 @@ def import_story(pid: Pid, file: Annotated[UploadFile, File()]):
     return full(pid)
 
 
-@r.post("/{pid}/story/generate")
+@r.post("/{pid}/story/generate", status_code=202)
 def generate(pid: Pid, b: Idea):
+    """Starts a draft. It is only text: scenes change when the user builds them from it."""
     p, _ = store.get_project(pid)
-    names = [c.name for c in store.cast(p).values()]
-    return {"text": writer.write(b.idea, names, b.minutes, p.audience, b.engine)}
+    cast = list(store.cast(p).values())
+    names = [c.name for c in cast]
+    people = {c.name: ". ".join(x for x in (c.description, c.personality, c.motivation and f"Wants: {c.motivation}", *(f"To {o.name}: {c.relationships[o.id]}" for o in cast if c.relationships.get(o.id))) if x) for c in cast}
+    past = series.before(store.series_named(p.series)[0], p.season, p.episode, pid) if p.format == "episode" and p.series.strip() else ""
+    return desk.start(pid, lambda tell: {"text": writer.write(b.idea, names, b.minutes, p.audience, b.engine, people, past, tell)})
+
+
+@r.get("/{pid}/story/drafts/{did}")
+def draft(pid: Pid, did: Annotated[str, P(pattern=ID)]):
+    d = desk.look(pid, did)
+    if not d:
+        raise store.NotFound("That draft no longer exists.")
+    return d
+
+
+@r.delete("/{pid}/story/drafts/{did}", status_code=204)
+def drop_draft(pid: Pid, did: Annotated[str, P(pattern=ID)]):
+    desk.drop(pid, did)
 
 
 @r.post("/{pid}/story/translate")
@@ -267,6 +285,16 @@ def still(pid: Pid, key: Annotated[str, P(pattern=r"^[0-9a-f]{24}$")]):
 @r.get("/{pid}/consistency")
 def consistent(pid: Pid):
     return {"findings": consistency.check(pid)}
+
+
+@r.post("/{pid}/remember")
+def remember(pid: Pid):
+    """Keeps this episode in the memory of its series, so that later episodes can build on it."""
+    p, _ = store.get_project(pid)
+    m = store.remember_episode(p)
+    if not m:
+        raise Bad("Set the format to an episode and give the series a name first.")
+    return m.model_dump()
 
 
 @r.get("/{pid}/brief.md")

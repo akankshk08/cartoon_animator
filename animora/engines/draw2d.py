@@ -46,8 +46,8 @@ def blob(pts, closed=True) -> skia.Path:
 class Ink:
     """Light direction, palette tint and line weight for one shot."""
 
-    def __init__(self, shade, light_dir=(-.45, -.8), light="#FFFFFF", tint=0.0):
-        self.shade, self.dir, self.light, self.tint = shade, light_dir, light, tint
+    def __init__(self, shade, light_dir=(-.45, -.8), light="#FFFFFF", tint=0.0, look="cartoon"):
+        self.shade, self.dir, self.light, self.tint, self.anime = shade, light_dir, light, tint, look == "anime"
 
     def c(self, h):
         return mix(h, self.light, self.tint) if self.tint else rgb(h)
@@ -286,6 +286,15 @@ def ears(cv, hv, a, pal, ik, w, dg, front):
             form(cv, path, "#F1E3C0" if horn else pal.fur, ik, w, R * .22)
 
 
+def brow(cv, hv, a, pal, ik, w, R, s, get, lid):
+    tilt = get("brow_tilt")
+    bh = .47 + .16 * get("brow_h") + (get("asym") * .20 if s > 0 else 0) + (.04 if lid > 1 else 0)
+    i0, i1 = hv.at(s * .16, bh - tilt * .15), hv.at(s * .66, bh + tilt * .10)
+    m0 = hv.at(s * .42, bh + .10 - .02 * tilt)
+    if min(i0[2], i1[2]) > -.05:
+        cv.drawPath(blob([i0[:2], m0[:2], i1[:2]], False), ink(mix(ik.line(pal.fur), pal.nose, .3), max(w * 1.7, R * .070 * a.brow) * (.6 if ik.anime else 1)))
+
+
 def draw_head(cv, hv: HeadView, a, pal, ik, w, f, dg):
     R, get = hv.R, lambda key: float(f[FI[key]])
     turn = math.remainder(hv.turn, 2 * math.pi)
@@ -325,6 +334,11 @@ def draw_head(cv, hv: HeadView, a, pal, ik, w, f, dg):
             continue
         fx = max(.32, z) ** .8
         rx, ry = R * .245 * fx, R * .32 * (1 + .12 * max(0, lid - 1))
+        if ik.anime:
+            from .anime2d import eye as anime_eye
+            anime_eye(cv, ik, x, y, rx, ry, gaze=(math.sin(turn) * .45 + get("gaze_x"), get("gaze_y")), iris=pal.iris, lid=lid, tilt=get("brow_tilt"), smile=get("smile"), pupil=get("pupil"), w=w, skin=pal.fur, inner=-s)
+            brow(cv, hv, a, pal, ik, w, R, s, get, lid)
+            continue
         eye = blob(ellipse_pts(x, y, rx, ry, hv.roll))
         cv.drawPath(eye, fill("#FFFFFF"))
         cv.save()
@@ -350,12 +364,7 @@ def draw_head(cv, hv: HeadView, a, pal, ik, w, f, dg):
             cv.drawPath(low, ink(ik.line(pal.fur), w * .8))
         cv.restore()
         cv.drawPath(eye, ink(ik.line(pal.fur), w))
-        # brows
-        bh = .47 + .16 * get("brow_h") + (get("asym") * .20 if s > 0 else 0) + (.04 if lid > 1 else 0)
-        i0, i1 = hv.at(s * .16, bh - tilt * .15), hv.at(s * .66, bh + tilt * .10)
-        m0 = hv.at(s * .42, bh + .10 - .02 * tilt)
-        if min(i0[2], i1[2]) > -.05:
-            cv.drawPath(blob([i0[:2], m0[:2], i1[:2]], False), ink(mix(ik.line(pal.fur), pal.nose, .3), max(w * 1.7, R * .070 * a.brow)))
+        brow(cv, hv, a, pal, ik, w, R, s, get, lid)
     if a.glasses:
         for s in (-1, 1):
             x, y, z = hv.at(s * .40, .08, 1.04)

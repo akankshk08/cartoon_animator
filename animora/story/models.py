@@ -50,7 +50,7 @@ class Ollama:
 
     def ask(self, system: str, user: str, schema: dict | None = None, limit: int = 2500, heat: float = .8) -> str:
         body = {"model": settings.ollama_model, "stream": False, "think": False, "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
-                "options": {"temperature": heat, "num_predict": limit, "num_ctx": 8192}, "keep_alive": "60s"}
+                "options": {"temperature": heat, "repeat_penalty": 1.08, "num_predict": limit, "num_ctx": 8192}, "keep_alive": "60s"}
         if schema:
             body["format"] = schema
         try:
@@ -78,7 +78,7 @@ class LocalServer:
         names = [x.get("id", "") for x in (_get(f"{settings.llm_url}/v1/models") or {}).get("data", [])]
         if not names:
             raise WriterError("The local model server is not running. Start it, or use the built-in outline writer.")
-        body = {"model": settings.llm_model or names[0], "max_tokens": limit, "temperature": heat, "messages": [{"role": "system", "content": system}, {"role": "user", "content": user + "\n/no_think"}]}
+        body = {"model": settings.llm_model or names[0], "max_tokens": limit, "temperature": heat, "frequency_penalty": .3, "messages": [{"role": "system", "content": system}, {"role": "user", "content": user + "\n/no_think"}]}
         ways = [{}] if not schema else [{"response_format": {"type": "json_schema", "json_schema": {"name": "answer", "strict": True, "schema": schema}}}, {"response_format": {"type": "json_object", "schema": schema}}, {}]
         for n, extra in enumerate(ways):               # servers spell "answer in this shape" differently
             try:

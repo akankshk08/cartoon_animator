@@ -137,12 +137,18 @@ def check_frames(shot, path, cam, bake, a: int, b: int, chars, size, expect: int
             p = hd + np.array([math.cos(y0) * d.head * .72, math.sin(y0) * d.head * .72, d.head * .74])
             if (p - hd) @ (cam.eye[k] - hd) <= 0:
                 continue
-            xy, z = cam.project(p[None], k)
-            if any(covers(cam, k, o.joints[a + k], Dims(chars[q]).head, xy[0], z[0]) for q, o in bake.actors.items() if q != c):
-                continue                                       # somebody stands in front
-            s = hue_at(F[k], xy[0, 0] * H + W / 2, xy[0, 1] * H + H / 2, 1)
-            if s and s[1] > .15:
-                off.append(abs((s[0] - want[0] + .5) % 1 - .5) * 360)
+            # horns, hair, markings and light spots also live on a head: a drift is when no point near the forehead has the right colour
+            side = np.array([-math.sin(y0), math.cos(y0), 0]) * d.head * .4
+            got = []
+            for q0 in (p, p + side, p - side, p - [0, 0, d.head * .3], hd + [0, 0, d.head * .3]):
+                xy, z = cam.project(q0[None], k)
+                if any(covers(cam, k, o.joints[a + k], Dims(chars[q]).head, xy[0], z[0]) for q, o in bake.actors.items() if q != c):
+                    continue                                   # somebody stands in front
+                s = hue_at(F[k], xy[0, 0] * H + W / 2, xy[0, 1] * H + H / 2, 1)
+                if s and s[1] > .15:
+                    got.append(abs((s[0] - want[0] + .5) % 1 - .5) * 360)
+            if len(got) >= 2:
+                off.append(min(got))
         if len(off) >= 3:
             hues[chars[c].name] = round(float(np.median(off)), 1)
             if np.median(off) > 42:

@@ -52,7 +52,7 @@ class Marks:
     def resolve(self, who: str, target: str | None, gap: float = .62) -> tuple[float, float]:
         xy = parse_xy(target)
         if xy:
-            return xy
+            return self.clear(who, xy)
         if target not in self.pos:
             return self.pos[who]
         tx, ty = self.pos[target]
@@ -66,6 +66,24 @@ class Marks:
             return (x, y)
         return (tx - (tx - x) / d * stop, ty - (ty - y) / d * stop)
 
+
+    def clear(self, who: str, at: tuple[float, float]) -> tuple[float, float]:
+        """The nearest free place: nobody stops inside somebody else."""
+        x, y = at
+        for _ in range(3):
+            moved = False
+            for c in self.chars:
+                if c == who:
+                    continue
+                ox, oy = self.pos[c]
+                wide = self._room(who) + self._room(c) + .12
+                deep = (self.dims[who].girth + self.dims[c].girth) * 1.15 + .1
+                if abs(x - ox) < wide and abs(y - oy) < deep:
+                    side = (x - ox) or (ox - self.pos[who][0]) or 1.0
+                    x, moved = ox + math.copysign(wide, side), True
+            if not moved:
+                break
+        return (x, y)
 
     def carried(self, who: str) -> str | None:
         return next((p for p, h in self.holder.items() if h == who), None)

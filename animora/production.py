@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 import numpy as np
 import psutil
-from . import hardware, licences
+from . import hardware, licences, quality
 from .audio import dsp, lipsync, mixer, voice
 from .config import settings
 from .engines import camera, correct, critic, director, edit, qa, shots as shotlib
@@ -147,7 +147,7 @@ def mix_audio(p: Project, built: list[dict], total: float, reactions, stems: Pat
 def plan_shots(scene, sc, bk, ranges, size, p: Project, cache: Path, corrections, problems) -> list[dict]:
     """Camera moves for each shot, checked before a single frame is rendered."""
     items, ov = [], edit.overlap_frames(p.output.fps)
-    opts = {"samples": p.output.samples, "renderer": p.output.renderer}
+    opts = {"look": p.output.look} if p.mode == "2d" else {"samples": p.output.samples, "renderer": p.output.renderer, **({"mood": scene.plan.emotion} if p.mode == "cinematic" else {})}
     for k, (sh, a, b) in enumerate(ranges):
         if k and sh.transition != "cut" and a - items[-1]["a"] > ov * 2:
             a -= ov                                   # starts early, so the two pictures can overlap
@@ -166,7 +166,7 @@ def render_scene(s: dict, items, size, p: Project, work: Path, corrections, prob
     for att in range(settings.max_retries + 1):
         fresh = [i for i in todo if not i["clip"].exists()]
         if p.mode == "2d":
-            shotlib.render_2d(fresh, s["scene"], s["chars"], s["bake"], size, work / s["scene"].id, ctl)
+            shotlib.render_2d(fresh, s["scene"], s["chars"], s["bake"], size, work / s["scene"].id, ctl, p.output.look)
         elif fresh:
             opts = fresh[0]["opts"]
             info = shotlib.render_3d(fresh, s["scene"], s["chars"], s["bake"], size, p.mode, opts, work / s["scene"].id, ctl)
@@ -260,6 +260,7 @@ def produce(p: Project, chars: dict[str, Character], folder: Path, out: Path, ct
     """Makes the film. Raises ProductionError, Cancelled or an engine error; everything finished so far stays cached."""
     ctl = ctl or Control()
     p = p.model_copy(deep=True)
+    p.output = quality.apply(p.output, p.mode)
     rights = licences.film_report(p, chars)
     if p.output.commercial and rights["blockers"]:
         raise ProductionError("Commercial export is blocked. " + " ".join(f"{b}." for b in rights["blockers"]))
@@ -305,7 +306,7 @@ def produce(p: Project, chars: dict[str, Character], folder: Path, out: Path, ct
             edit.subtitles(subs, srt)
         parts, joins, durs = assemble(built, p, work)
         film = out / "film.mp4"
-        edit.final(parts, joins, durs, work / "mix.wav", film, p.mode, p.output.fps, srt, p.output.subtitles == "burned")
+        edit.final(parts, joins, durs, work / "mix.wav", film, p.mode, p.output.fps, srt, p.output.subtitles == "burned", quality.crf(p.output))
         best = max((i for s in built for i in s["items"]), key=lambda i: (i["shot"].type in ("two_shot", "medium"), i["b"] - i["a"]))
         t_best = next(s["t0"] for s in built if best in s["items"]) + (best["a"] + best["b"]) / 2 / p.output.fps
         edit.thumbnail(film, t_best, out / "thumbnail.jpg")
@@ -330,7 +331,7 @@ def summarise(p, built, problems, corrections, metrics, levels, lines, times, pe
     warnings, craft = [x for x in problems if x["level"] != "error"], critic.review(built, p.output.fps)
     done = [c for c in corrections if c.get("solved", True)]
     return {"film": p.title, "mode": p.mode, "made": datetime.now(timezone.utc).isoformat(timespec="seconds"), "status": "passed" if not errors else "needs_review",
-            "duration_s": round(total, 2), "native_resolution": list(p.output.size), "upscaled": False, "fps": p.output.fps, "language": p.output.language, "bytes": film.stat().st_size,
+            "duration_s": round(total, 2), "native_resolution": list(p.output.size), "upscaled": False, "fps": p.output.fps, "quality": p.output.quality, "language": p.output.language, "bytes": film.stat().st_size,
             "technical": {"errors": errors, "warnings": warnings, "audio": levels, "shots": metrics["shots"], "motion": metrics["motion"], "speech": speech},
             "corrections": corrections, "correction_count": len(done),
             "timeline": [{"scene": s["scene"].id, "title": s["scene"].title, "start": round(s["t0"], 3), "shots": [{"id": i["shot"].id, "type": i["shot"].type, "move": i["shot"].move, "start": round(s["t0"] + i["a"] / p.output.fps, 3), "end": round(s["t0"] + i["b"] / p.output.fps, 3)} for i in s["items"]]} for s in built],
@@ -363,7 +364,7 @@ def still(p: Project, chars: dict[str, Character], folder: Path, shot_id: str, c
     if p.mode == "2d":
         import cv2
         W, H = p.output.size
-        cv2.imwrite(str(path), shotlib.render2d.paint(s["scene"], s["chars"], s["bake"], one, i, 0, W, H, {})[:, :, ::-1])
+        cv2.imwrite(str(path), shotlib.render2d.paint(s["scene"], s["chars"], s["bake"], one, i, 0, W, H, {}, p.output.look)[:, :, ::-1])
         return path
     tmp = folder / "work" / f"still_{it['key']}"
     item = {**it, "a": i, "b": i + 1, "cam": one, "frames": tmp}

@@ -1,13 +1,14 @@
 """Jobs, finished films, licences and the state of this computer."""
 from __future__ import annotations
 import json, os, re, shutil, subprocess, sys
-from typing import Annotated, Literal
+from typing import Annotated, Literal, get_args
 from fastapi import APIRouter, Path as P, Query, Request
 from fastapi.responses import FileResponse
 from pydantic import Field
-from .. import __version__, hardware, jobs, licences, store
+from .. import __version__, hardware, jobs, licences, quality, schemas, store
 from ..config import settings
 from ..engines import comfy, edit, shots
+from ..engines.rigs import SPECIES
 from ..schemas import ID, Strict
 from ..story import writer
 from .errors import Bad
@@ -42,6 +43,16 @@ def system():
 @r.get("/capabilities")
 def capabilities():
     return {"capabilities": hardware.capabilities(), "writers": writer.engines()}
+
+
+@r.get("/options")
+def options():
+    """Every choice the screens offer, straight from the data model, so that the two can never differ."""
+    look = schemas.Appearance.model_fields
+    pick = lambda f: list(get_args(f.annotation))
+    return {**{k: list(get_args(getattr(schemas, t))) for k, t in (("emotions", "Emotion"), ("verbs", "Verb"), ("shots", "ShotType"), ("moves", "Move"), ("locations", "Location"), ("times", "TimeOfDay"), ("weathers", "Weather"), ("props", "PropKind"), ("rigs", "Rig"))},
+            "deliveries": pick(schemas.Beat.model_fields["delivery"]), "music": pick(schemas.Output.model_fields["music"]), "appearance": {k: pick(look[k]) for k in ("build", "snout", "pattern", "hair", "ears", "topper", "clothing", "tail")},
+            "species": sorted(SPECIES), "presets": quality.public()}
 
 
 @r.get("/licences")
@@ -89,6 +100,11 @@ def job(jid: Pid):
 @r.post("/jobs/{jid}/cancel")
 def cancel(jid: Pid):
     return jobs.cancel(jid)
+
+
+@r.post("/jobs/{jid}/pause")
+def pause(jid: Pid):
+    return jobs.pause(jid)
 
 
 @r.post("/jobs/{jid}/resume")

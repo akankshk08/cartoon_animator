@@ -3,6 +3,8 @@ import { h, fill, words } from '../lib/dom.js';
 import { del, post, put, upload } from '../lib/api.js';
 import { ask, button, check, field, oops, pick, play, select, slider, text, toast } from '../lib/ui.js';
 
+import { DELIVERY, named } from '../lib/options.js';
+
 const FEEL = ['neutral', 'happy', 'sad', 'angry', 'afraid', 'surprised', 'sarcastic', 'confused', 'excited', 'laughing'];
 const ACCENT = { a: 'American', b: 'British', h: 'Indian' };
 export const voiceName = (v) => v.startsWith('kn_') ? words(v.slice(3)) : `${words(v.slice(3))}, ${ACCENT[v[0]] || ''} ${v[1] === 'f' ? 'female' : 'male'}`.replace('  ', ' ');
@@ -30,23 +32,32 @@ const LANGS = { en: 'English', hi: 'Hindi', kn: 'Kannada' };
 const TEST = { en: 'Hello! What a lovely day to drop a mango.', hi: 'नमस्ते! आज का दिन बहुत अच्छा है।', kn: 'ನಮಸ್ಕಾರ! ಇಂದು ತುಂಬಾ ಒಳ್ಳೆಯ ದಿನ.' };
 export function voicePanel(c, voices, save, language = 'en') {
   const v = c.voice, off = c.locked;
-  let lang = voices.languages[language]?.ready ? language : 'en', mood = 'neutral';
+  let lang = voices.languages[language]?.ready ? language : 'en', mood = 'neutral', how = '';
   const line = h('input', { value: TEST[lang], maxlength: 300 });
   const pickers = Object.keys(TEST).map((k) => select(`${LANGS[k]} voice`, voices.voices[k].map((x) => [x, voiceName(x)]), v.voices[k] ?? (v.voices.en?.[1] === 'm' ? 'kn_male' : 'kn_female'), (x) => { v.voices[k] = x; save(); }, { disabled: off }));
   const s = (name, key, range, show) => slider(name, v[key], range, (x) => { v[key] = x; save(); }, { show, disabled: off });
   const pct = (x) => `${Math.round(x * 100)}%`;
-  return h('div.stack', {}, h('div.fields', {}, pickers), h('div.fields', {}, s('Pitch', 'pitch', [-8, 8, .1], (x) => `${x > 0 ? '+' : ''}${x}`), s('Speed', 'speed', [.6, 1.6, .02], pct), s('Energy', 'energy', [.4, 1.6, .05], pct), s('Expressiveness', 'expressiveness', [0, 2, .1], pct), s('Pause after a line', 'pause', [0, 1.5, .05], (x) => `${x} s`)),
-    h('div.row', {}, h('div.grow', {}, field('Test line', line)), select('Feeling', FEEL.map((x) => [x, words(x)]), mood, (x) => { mood = x; }), select('Language', Object.keys(TEST).filter((k) => voices.languages[k].ready).map((k) => [k, LANGS[k]]), lang, (x) => { lang = x; line.value = TEST[x]; })),
-    h('div.row', {}, button('Play test line', async () => play(await post('/voice/preview', { character: c, text: line.value, emotion: mood, language: lang }, 'blob')), { cls: 'go' })),
-    h('p.faint', {}, 'Feelings change pace, pitch and loudness. The voice model has no direct control for acting, laughter or whispering. For those, upload a recorded performance on the Dialogue page.'));
+  return h('div.stack', {}, h('div.fields', {}, pickers), h('div.fields', {}, s('Pitch', 'pitch', [-8, 8, .1], (x) => `${x > 0 ? '+' : ''}${x}`), slider('Throat size', v.formant ?? v.pitch * .8, [-8, 8, .1], (x) => { v.formant = x; save(); }, { show: (x) => (x > .3 ? `smaller, +${x.toFixed(1)}` : x < -.3 ? `larger, ${x.toFixed(1)}` : 'as recorded'), disabled: off }), s('Speed', 'speed', [.6, 1.6, .02], pct), s('Energy', 'energy', [.4, 1.6, .05], pct), s('Expressiveness', 'expressiveness', [0, 2, .1], pct), s('Pause after a line', 'pause', [0, 1.5, .05], (x) => `${x} s`)),
+    h('div.row', {}, h('div.grow', {}, field('Test line', line)), select('Feeling', FEEL.map((x) => [x, words(x)]), mood, (x) => { mood = x; }), select('Said', Object.entries(DELIVERY), how, (x) => { how = x; }), select('Language', Object.keys(TEST).filter((k) => voices.languages[k].ready).map((k) => [k, LANGS[k]]), lang, (x) => { lang = x; line.value = TEST[x]; })),
+    h('div.row', {}, button('Play test line', async () => play(await post('/voice/preview', { character: c, text: line.value, emotion: mood, delivery: how, language: lang }, 'blob')), { cls: 'go' })),
+    h('details', {}, h('summary', {}, 'Pronunciation'), says(c, save)),
+    h('p.faint', {}, 'Feelings change melody, pace, breath and the sound of the voice itself. The voices are generated, so a great actor is still better: for the most important lines, upload a recorded performance on the Dialogue page.'));
 }
 
-export function designer(c, all, voices, { reload, gone }) {
+// Words this character says in a special way: "Mysuru" can be spelled "My soo roo" for the voice only. Subtitles keep the right spelling.
+function says(c, save) {
+  const box = h('div.stack.tight'), word = h('input', { maxlength: 60, placeholder: 'Word in the script' }), sound = h('input', { maxlength: 120, placeholder: 'Say it like this' });
+  const draw = () => fill(box, Object.entries(c.pronounce).map(([k, v]) => h('div.row', {}, h('span', {}, `${k}: ${v}`), !c.locked && button('Remove', () => { delete c.pronounce[k]; save(); draw(); }, { cls: 'quiet small' }))),
+    !c.locked && h('div.row', {}, h('div.grow', {}, word), h('div.grow', {}, sound), button('Add', () => { if (!word.value.trim() || !sound.value.trim()) return; c.pronounce[word.value.trim()] = sound.value.trim(); word.value = sound.value = ''; save(); draw(); }, { cls: 'small' })));
+  draw();
+  return box;
+}
+
+export function designer(c, all, voices, o, { reload, gone }) {
   const off = c.locked, a = c.appearance, pic = portrait(c);
   const save = saver(c, () => pic.redraw());
   const s = (name, key, range, show) => slider(name, a[key], range, (v) => { a[key] = v; save(); }, { show, disabled: off });
   const pct = (v) => `${Math.round(v * 100)}%`;
-  const opt = (name, key, list) => select(name, list.map((x) => [x, words(x)]), a[key], (v) => { a[key] = v; save(); }, { disabled: off });
   const colour = (name, key) => field(name, h('input', { type: 'color', value: a.palette[key].toLowerCase(), disabled: off, onchange: (e) => { a.palette[key] = e.target.value.toUpperCase(); save(); } }));
   const t = (name, key, opts) => text(name, c[key], (v) => { c[key] = v; save(); }, { disabled: off, area: true, rows: 2, ...opts });
   let view = 'three', mood = 'happy';
@@ -61,9 +72,11 @@ export function designer(c, all, voices, { reload, gone }) {
       }), { cls: 'small' }), has && button('Remove', async () => { await del(`/characters/${c.id}/references/${slot}`); reload(); }, { cls: 'quiet small' })));
   }));
   return h('div.two.person', {}, h('div.stack.big', {},
-    h('section.stack', {}, h('h2', {}, 'Shape'), h('div.fields', {}, s('Height', 'height', [.5, 2.4, .02], (v) => `${v.toFixed(2)} m`), s('Head', 'head', [.14, .32, .005], pct), s('Body width', 'girth', [.09, .3, .005], pct), s('Legs', 'legs', [.14, .42, .01], pct), s('Limb thickness', 'limb', [.02, .09, .002], pct), s('Eyebrows', 'brow', [.4, 2.2, .1], pct)),
-      h('div.fields', {}, opt('Ears', 'ears', ['long', 'round', 'pointed', 'horns', 'none']), opt('On the head', 'topper', ['sprout', 'tuft', 'cap', 'none']), opt('Clothing', 'clothing', ['scarf', 'vest', 'none']), opt('Tail', 'tail', ['puff', 'long', 'none'])), check('Glasses', a.glasses, (v) => { a.glasses = v; save(); }, { disabled: off })),
-    h('section.stack', {}, h('h2', {}, 'Colour'), h('div.fields', {}, colour('Body', 'fur'), colour('Belly', 'belly'), colour('Clothing', 'accent'), colour('Nose', 'nose'), colour('Eyes', 'iris'))),
+    h('section.stack', {}, h('h2', {}, 'Shape'), h('div.fields', {}, s('Height', 'height', [.3, 3.2, .02], (v) => `${v.toFixed(2)} m`), s('Head', 'head', [.06, .34, .005], pct), s('Body width', 'girth', [.03, .32, .005], pct), s('Legs', 'legs', [0, .6, .01], pct), s('Limb thickness', 'limb', [.01, .1, .002], pct), s('Eyebrows', 'brow', [.4, 2.2, .1], pct)),
+      h('div.fields', {}, select('Skeleton', o.rigs.map((x) => [x, { toon: 'Storybook figure', quadruped: 'Four-legged animal', biped: 'Animal on two legs', human: 'Human', snake: 'Snake', dinosaur: 'Dinosaur', bird: 'Bird', dragon: 'Dragon' }[x] ?? words(x)]), a.rig, (v) => { a.rig = v; save(); }, { disabled: off }),
+        ...[['Body', 'build'], ['Snout', 'snout'], ['Markings', 'pattern'], ['Hair or mane', 'hair'], ['Ears', 'ears'], ['On the head', 'topper'], ['Clothing', 'clothing'], ['Tail', 'tail']].map(([n, k]) => select(n, named(o.appearance[k]), a[k], (v) => { a[k] = v; save(); }, { disabled: off })),
+        a.length > 0 && s('Body length', 'length', [0, 6, .05], (v) => (v ? v.toFixed(2) : 'usual'))), check('Glasses', a.glasses, (v) => { a.glasses = v; save(); }, { disabled: off })),
+    h('section.stack', {}, h('h2', {}, 'Colour'), h('div.fields', {}, colour('Body', 'fur'), colour('Belly', 'belly'), colour('Clothing', 'accent'), colour('Nose', 'nose'), colour('Eyes', 'iris'), colour('Markings, hair, mane', 'pattern'), colour('Trousers or skirt', 'cloth2'))),
     h('section.stack', {}, h('h2', {}, 'Movement'), h('div.fields', {}, ...[['Bounce', 'bounce', [0, 2, .05]], ['Weight', 'weight', [.4, 2, .05]], ['Exaggeration', 'exaggeration', [.3, 2, .05]]].map(([n, k, r]) => slider(n, c.motion[k], r, (v) => { c.motion[k] = v; save(); }, { show: pct, disabled: off })))),
     h('section.stack', {}, h('h2', {}, 'Voice'), voicePanel(c, voices, save)),
     h('section.stack', {}, h('h2', {}, 'Who they are'), t('Description', 'description', { max: 2000 }), t('Personality', 'personality', { max: 1000 }), t('What they want', 'motivation', { max: 1000 }),

@@ -1,10 +1,10 @@
 import { h, s as svg, fill, words } from '../lib/dom.js';
 import { ask, button, check, empty, field, select, text } from '../lib/ui.js';
+import { options } from '../lib/options.js';
 import { edit, nameOf, newId, now, person } from '../lib/state.js';
 
-const VERBS = ['walk', 'run', 'jump', 'sit', 'stand', 'fall', 'turn', 'climb', 'grab', 'hold', 'throw', 'toss_up', 'drop', 'push', 'pull', 'dance', 'wave', 'point', 'shrug', 'laugh', 'gasp', 'nod', 'shake_head', 'look', 'give', 'cheer', 'facepalm'];
-const FEEL = ['neutral', 'happy', 'sad', 'angry', 'afraid', 'surprised', 'sarcastic', 'confused', 'excited', 'laughing'];
-const AIM = new Set(['walk', 'run', 'jump', 'fall', 'turn', 'climb', 'grab', 'throw', 'toss_up', 'push', 'pull', 'point', 'look', 'give']);
+const AIM = new Set(['walk', 'run', 'jump', 'fall', 'turn', 'climb', 'grab', 'throw', 'toss_up', 'push', 'pull', 'point', 'look', 'give', 'chase', 'sneak', 'eat', 'fly', 'punch', 'hug', 'high_five', 'sniff', 'roar']);
+const TO = new Set(['push', 'pull', 'throw', 'give']);
 const opt = (l) => l.map((x) => [x, words(x)]);
 const isXY = (t) => /^-?[\d.]+,-?[\d.]+$/.test(t || '');
 
@@ -28,7 +28,7 @@ function stage(sc, changed) {
 }
 
 export default async function scenes() {
-  const box = h('div.stack.big');
+  const box = h('div.stack.big'), o = await options(), VERBS = o.verbs, FEEL = o.emotions;
   let id = new URLSearchParams(location.search).get('s');
   const touch = () => edit();
   function beat(sc, b, i) {
@@ -38,8 +38,8 @@ export default async function scenes() {
     const place = isXY(b.target) && field('Metres right of centre', h('input', { type: 'number', step: .1, min: -7, max: 7, value: parseFloat(b.target), onchange: (e) => { b.target = `${Number(e.target.value) || 0},${b.target.split(',')[1]}`; touch(); } }));
     return h('li.beat', { class: b.kind }, h('span.num.faint', {}, i + 1), h('div.stack.tight', {}, h('div.beat-main', {},
       b.kind !== 'pause' && select('', people, b.character, (v) => { b.character = v; touch(); }, { name: 'Who' }),
-      b.kind === 'line' ? h('p', {}, b.text) : b.kind === 'action' ? [select('', opt(VERBS), b.verb, (v) => { b.verb = v; if (!AIM.has(v)) b.target = null; b.outcome = ['toss_up', 'throw'].includes(v) ? b.outcome || 'catch' : ''; touch(); draw(); }, { name: 'Action' }),
-        AIM.has(b.verb) && select('', aims, isXY(b.target) ? 'xy' : b.target || '', (v) => { b.target = v === 'xy' ? '2,0' : v || null; touch(); draw(); }, { name: 'Toward' }), b.verb === 'toss_up' && select('', [['catch', 'Catches it'], ['bonk', 'It lands on the head'], ['slip', 'It slips away']], b.outcome || 'catch', (v) => { b.outcome = v; if (v !== 'catch' && !isXY(b.target)) b.target = '2.5,0'; touch(); draw(); }, { name: 'Outcome' })] : h('p.soft', {}, 'Pause')),
+      b.kind === 'line' ? h('p', {}, b.text) : b.kind === 'action' ? [select('', opt(VERBS), b.verb, (v) => { b.verb = v; if (!AIM.has(v)) b.target = null; if (!TO.has(v)) b.to = null; b.outcome = ['toss_up', 'throw'].includes(v) ? b.outcome || 'catch' : ''; touch(); draw(); }, { name: 'Action' }),
+        AIM.has(b.verb) && select('', aims, isXY(b.target) ? 'xy' : b.target || '', (v) => { b.target = v === 'xy' ? '2,0' : v || null; touch(); draw(); }, { name: 'Toward' }), b.verb === 'toss_up' && select('', [['catch', 'Catches it'], ['bonk', 'It lands on the head'], ['slip', 'It slips away']], b.outcome || 'catch', (v) => { b.outcome = v; if (v !== 'catch' && !isXY(b.target)) b.target = '2.5,0'; touch(); draw(); }, { name: 'Outcome' }), TO.has(b.verb) && select('', [['', b.verb === 'give' || b.verb === 'throw' ? 'to nobody' : 'the usual distance'], ...people.filter(([c]) => c !== b.character).map(([c, n]) => [c, `to ${n}`]), ...(isXY(b.to) ? [[b.to, 'to a place']] : [])], b.to || '', (v) => { b.to = v || null; touch(); }, { name: 'Where to' })] : h('p.soft', {}, 'Pause')),
     h('details', {}, h('summary.faint', {}, `Timing${b.with_previous ? ': together with the one before' : b.duration ? `: ${b.duration} s` : ''}`), h('div.fields', {}, place,
       b.kind !== 'line' && field('Seconds (empty = automatic)', h('input', { type: 'number', step: .1, min: .1, max: 30, value: b.duration ?? '', onchange: (e) => { const v = Number(e.target.value); b.duration = v ? Math.max(.1, Math.min(30, v)) : null; touch(); } })),
       field('Start later by', h('input', { type: 'number', step: .1, min: -5, max: 10, value: b.offset, onchange: (e) => { b.offset = Math.max(-5, Math.min(10, Number(e.target.value) || 0)); touch(); } })), b.kind !== 'line' && select('Feeling', opt(FEEL), b.emotion, (v) => { b.emotion = v; touch(); }), i > 0 && check('Starts together with the one before', b.with_previous, (v) => { b.with_previous = v; touch(); draw(); })))),
@@ -54,14 +54,14 @@ export default async function scenes() {
     const who = p.characters[0];
     const line = h('input', { maxlength: 600, placeholder: 'New line' });
     let speaker = who;
-    const put = (b) => { sc.beats.push({ id: newId('b'), kind: 'action', character: null, text: '', translations: {}, emotion: 'neutral', recording: null, verb: null, target: null, outcome: '', duration: null, with_previous: false, offset: 0, ...b }); touch(); draw(); };
+    const put = (b) => { sc.beats.push({ id: newId('b'), kind: 'action', character: null, text: '', translations: {}, emotion: 'neutral', delivery: '', recording: null, verb: null, target: null, to: null, outcome: '', reason: '', duration: null, with_previous: false, offset: 0, ...b }); touch(); draw(); };
     fill(box, h('div.row.end', {}, h('h1', {}, 'Scenes'), h('div.row', {}, p.scenes.length > 1 && select('', p.scenes.map((x, i) => [x.id, `${i + 1}. ${x.title}`]), sc.id, (v) => { id = v; draw(); }, { name: 'Scene' }), button('Add scene', add), p.scenes.length > 1 && button('Remove scene', async () => { if (await ask(`Remove ${sc.title}?`, 'Its lines, actions and shots leave the film.', 'Remove', true)) { p.scenes = p.scenes.filter((x) => x !== sc); touch(); draw(); } }, { cls: 'quiet' }))),
-      h('div.fields.wide', {}, text('Title', sc.title, (v) => { sc.title = v || 'Scene'; touch(); }, { max: 120 }), select('Place', opt(['meadow', 'pond', 'forest', 'street', 'room', 'beach']), sc.location, set('location')), select('Time', opt(['morning', 'day', 'sunset', 'night']), sc.time, set('time')), select('Weather', opt(['clear', 'windy', 'rain', 'snow']), sc.weather, set('weather'))),
+      h('div.fields.wide', {}, text('Title', sc.title, (v) => { sc.title = v || 'Scene'; touch(); }, { max: 120 }), select('Place', opt(o.locations), sc.location, set('location')), select('Time', opt(o.times), sc.time, set('time')), select('Weather', opt(o.weathers), sc.weather, set('weather'))),
       h('section.stack.tight', {}, h('h2', {}, 'Where everyone starts'), stage(sc, touch)),
       h('div.two', {}, h('section.stack', {}, h('h2', {}, 'What happens'), sc.beats.length ? h('ol.beats', {}, sc.beats.map((b, i) => beat(sc, b, i))) : h('p.soft', {}, 'Nothing yet. Add a line or an action below.'),
         who ? h('div.sheet.stack', {}, h('div.row', {}, select('', p.characters.map((c) => [c, nameOf(c)]), who, (v) => { speaker = v; }, { name: 'Who' }), h('div.grow', {}, line)), h('div.row', {}, button('Add line', () => { if (line.value.trim()) put({ kind: 'line', character: speaker, text: line.value.trim() }); else line.focus(); }), button('Add action', () => put({ character: speaker, verb: 'wave' })), button('Add pause', () => put({ kind: 'pause', duration: .8 })))) : h('p.note', {}, 'Add somebody to the cast first.')),
-      h('section.sheet.stack', {}, h('h2', {}, 'Props'), sc.props.map((o) => h('div.stack.tight.prop', {}, h('div.fields', {}, select('Kind', opt(['mango', 'ball', 'box', 'book', 'lantern']), o.kind, (v) => { o.kind = v; touch(); draw(); }), select('Held by', [['', 'Nobody'], ...p.characters.map((c) => [c, nameOf(c)])], o.held_by || '', (v) => { o.held_by = v || null; if (!v && !o.at) o.at = [1.5, -.15]; touch(); draw(); }), field('Colour', h('input', { type: 'color', value: o.colour.toLowerCase(), onchange: (e) => { o.colour = e.target.value; touch(); draw(); } })), field('Size (cm)', h('input', { type: 'number', min: 8, max: 160, value: Math.round(o.size * 200), onchange: (e) => { o.size = Math.max(.04, Math.min(.8, Number(e.target.value) / 200)); touch(); } }))),
-        button('Remove prop', () => { sc.props = sc.props.filter((x) => x !== o); sc.beats.forEach((b) => { if (b.target === o.id) b.target = null; }); touch(); draw(); }, { cls: 'quiet small' }))), button('Add prop', () => { sc.props.push({ id: newId('prop'), kind: 'ball', size: .16, colour: '#E8484F', at: [1.5, -.15], held_by: null }); touch(); draw(); }))));
+      h('section.sheet.stack', {}, h('h2', {}, 'Props'), sc.props.map((q) => h('div.stack.tight.prop', {}, h('div.fields', {}, select('Kind', opt(o.props), q.kind, (v) => { q.kind = v; touch(); draw(); }), select('Held by', [['', 'Nobody'], ...p.characters.map((c) => [c, nameOf(c)])], q.held_by || '', (v) => { q.held_by = v || null; if (!v && !q.at) q.at = [1.5, -.15]; touch(); draw(); }), field('Colour', h('input', { type: 'color', value: q.colour.toLowerCase(), onchange: (e) => { q.colour = e.target.value; touch(); draw(); } })), field('Size (cm)', h('input', { type: 'number', min: 8, max: 160, value: Math.round(q.size * 200), onchange: (e) => { q.size = Math.max(.04, Math.min(.8, Number(e.target.value) / 200)); touch(); } }))),
+        button('Remove prop', () => { sc.props = sc.props.filter((x) => x !== q); sc.beats.forEach((b) => { if (b.target === q.id) b.target = null; }); touch(); draw(); }, { cls: 'quiet small' }))), button('Add prop', () => { sc.props.push({ id: newId('prop'), kind: 'ball', size: .16, colour: '#E8484F', at: [1.5, -.15], held_by: null }); touch(); draw(); }))));
   }
   draw();
   return box;

@@ -38,7 +38,7 @@ def hosts() -> set[str]:
 
 
 def bucket(path: str) -> str:
-    if path.endswith(("/story/generate", "/story/translate")):
+    if path.endswith(("/story/generate", "/story/translate", "/plan")):
         return "write_story"
     return "heavy" if path.endswith(("/jobs", "/voice/preview", "/frames", "/story/import")) or "/references/" in path or "/recordings/" in path else "write"
 

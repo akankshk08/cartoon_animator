@@ -106,11 +106,13 @@ class Brush:
         """Two hard tones: the shape again, moved toward the light, over its shadow colour."""
         cv, s = self.cv, r * self.k
         dark = mix(tuple(a * b for a, b in zip(c, (.80, .74, .84))), self.ik.shade, .19)
+        if self.ik.anime:                                                      # cooler, clearer shadow
+            dark = mix(tuple(a * b for a, b in zip(c, (.70, .66, .84))), "#5A4FA0", .14)
         cv.drawPath(q, fill(dark))
         cv.save()
         cv.clipPath(q, skia.ClipOp.kIntersect, True)
         m = skia.Path(q)
-        m.offset(self.ik.dir[0] * s * .42, self.ik.dir[1] * s * .30)
+        m.offset(self.ik.dir[0] * s * (.50 if self.ik.anime else .42), self.ik.dir[1] * s * (.36 if self.ik.anime else .30))
         cv.drawPath(m, fill(c))
         # the light edge must reach the outline on the lit side
         cv.restore()
@@ -152,7 +154,7 @@ def draw_creature(cv, ch, act, i, cam, ci, ik: Ink, H, cam_yaw):
     head, hp = head_parts(ch, act, i)
     _, z0 = lens(act.joints[i, J["chest"]])
     k = .5 / math.tan(math.radians(cam.fov[ci]) / 2) / max(.2, float(z0[0])) * H
-    w = max(1.0, min(H * .0052, k * d.H * .0080))
+    w = max(1.0, min(H * .0052, k * d.H * .0080)) * (.70 if ik.anime else 1)
     br = Brush(cv, ik, w, k, pal)
     shape = lambda p: (p, mark_path(p, lens) if isinstance(p, A.Mark) else patch_path(p, lens) if isinstance(p, A.Patch) else silhouette(p, lens))
     groups: dict[str, list] = {}
@@ -276,12 +278,19 @@ def eyes(br, h, lens, k, under=False):
     for s in (1, -1):
         p, n, size = h.eye(s)
         see = float((h.B @ n) @ lens.toward)
-        if see < .10:
+        if see < (.34 if a.snout == "serpent" else .10):
             continue
         (x, y), _ = (v[0] for v in lens(p))
         fx = max(.34, min(1, see * 1.15)) ** .8
         rx, ry = R * .245 * fx * size, R * .32 * size * (1 + .12 * max(0, lid - 1))
         rot = -roll * lr
+        inner = -1 if x > lens(h.on(0, 0))[0][0, 0] else 1                      # page direction of the nose
+        if ik.anime:
+            from .anime2d import eye as anime_eye
+            anime_eye(cv, ik, x, y, rx, ry, gaze=(float(h.B[:, 0] @ right) * .45 - get("gaze_x") * lr, get("gaze_y")), iris=br.pal["iris"], lid=lid, tilt=tilt, smile=get("smile"), pupil=get("pupil"), w=w, skin=skin, inner=inner,
+                      slit=a.snout in ("serpent", "jaw") or a.species in ("cat", "fox"), lash=br.pal["pattern"] if a.rig == "human" else "#1A1026", soft=a.snout in ("serpent", "jaw", "beak"), human=a.rig == "human")
+            brow(br, h, lens, a, n, size, s, tilt, get, skin, w, R)
+            continue
         from .draw2d import ellipse_pts
         eye = blob(ellipse_pts(x, y, rx, ry, rot))
         slit = a.snout in ("serpent", "jaw") or a.species in ("cat", "fox")
@@ -296,7 +305,6 @@ def eyes(br, h, lens, k, under=False):
         cv.drawOval(skia.Rect.MakeXYWH(gx - E * (.055 if slit else .108) * pr, gy - E * (.150 if slit else .108) * pr, E * (.11 if slit else .216) * pr, E * (.30 if slit else .216) * pr), fill("#16101E"))
         cv.drawCircle(gx - E * .055, gy - E * .075, E * .048, fill("#FFFFFF"))
         cv.drawCircle(gx + E * .050, gy + E * .060, E * .022, fill("#FFFFFF", .85))
-        inner = -1 if x > lens(h.on(0, 0))[0][0, 0] else 1                      # page direction of the nose
         if lid < .97:
             top = y - ry * 1.15 + ry * 2.2 * (1 - max(0, lid)) * .98
             sl = -tilt * inner * R * .10
@@ -313,13 +321,17 @@ def eyes(br, h, lens, k, under=False):
         if a.rig == "human" or a.clothing == "dress":                           # an upper lash line
             t = ellipse_pts(x, y, rx, ry, rot, 24)
             cv.drawPath(blob([q for q in t if q[1] < y - ry * .25] or t[:2], False), ink(ik.line(br.pal["pattern"]), w * 1.8))
-        # brow: a stroke above the eye that follows the skull
-        lon, lat = math.atan2(n[1], n[0]), math.asin(n[2])
-        up_by = (.36 * size + .10) + .16 * get("brow_h") + (get("asym") * .20 if s < 0 else 0)
-        sp = .27 * size + .02
-        q = [lens(h.on(lon - s * sp, lat + up_by - tilt * .15, 1.04))[0][0], lens(h.on(lon, lat + up_by + .08, 1.05))[0][0], lens(h.on(lon + s * sp, lat + up_by + tilt * .10, 1.04))[0][0]]
-        hairy = br.pal["pattern"] if a.hair != "none" else br.pal["nose"]
-        cv.drawPath(blob(q, False), ink(mix(ik.line(skin), hairy, .45), max(w * 1.5, R * (.050 if a.rig == "human" else .068) * a.brow)))
+        brow(br, h, lens, a, n, size, s, tilt, get, skin, w, R)
+
+
+def brow(br, h, lens, a, n, size, s, tilt, get, skin, w, R):
+    """A stroke above the eye that follows the skull."""
+    lon, lat = math.atan2(n[1], n[0]), math.asin(n[2])
+    up_by = (.36 * size + .10) + .16 * get("brow_h") + (get("asym") * .20 if s < 0 else 0)
+    sp = .27 * size + .02
+    q = [lens(h.on(lon - s * sp, lat + up_by - tilt * .15, 1.04))[0][0], lens(h.on(lon, lat + up_by + .08, 1.05))[0][0], lens(h.on(lon + s * sp, lat + up_by + tilt * .10, 1.04))[0][0]]
+    hairy = br.pal["pattern"] if a.hair != "none" else br.pal["nose"]
+    br.cv.drawPath(blob(q, False), ink(mix(br.ik.line(skin), hairy, .45), max(w * 1.5, R * (.050 if a.rig == "human" else .068) * a.brow) * (.62 if br.ik.anime else 1)))
 
 
 def mouth(br, h, lens):

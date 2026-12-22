@@ -6,7 +6,7 @@ import { now, open, onSave } from './lib/state.js';
 const view = (f, name = 'default') => async (...a) => (await import(`./views/${f}.js`))[name](...a);
 const STEPS = [['story', 'Story'], ['cast', 'Cast'], ['dialogue', 'Dialogue'], ['scenes', 'Scenes'], ['board', 'Storyboard'], ['camera', 'Camera'], ['sound', 'Sound'], ['render', 'Render'], ['report', 'Quality report'], ['export', 'Export']];
 const PAGES = { story: view('story'), cast: view('cast'), dialogue: view('dialogue'), scenes: view('scenes'), board: view('board'), camera: view('camera'), sound: view('sound'), render: view('render'), report: view('report'), export: view('export') };
-const TOP = [['/', 'Films'], ['/characters', 'Characters'], ['/queue', 'Queue'], ['/system', 'This computer'], ['/about', 'Licences and privacy']];
+const TOP = [['/', 'Films'], ['/characters', 'Characters'], ['/series', 'Series'], ['/queue', 'Queue'], ['/system', 'This computer'], ['/about', 'Licences and privacy']];
 const main = document.getElementById('main'), rail = document.getElementById('rail'), top = document.getElementById('top');
 let leave = null, turn = 0;
 
@@ -18,7 +18,7 @@ function header(path) {
   fill(top, h('a.brand', { href: '/', 'aria-label': 'Animora Studio, all films' }, h('img', { src: '/static/icon.svg', alt: '' }), h('span', {}, 'Animora Studio')),
     h('nav.topnav', { 'aria-label': 'Studio' }, TOP.map(([p, t]) => link(p, t, p === '/' ? path === '/' || path.startsWith('/film') : path.startsWith(p), p === '/queue' ? busy : null))));
 }
-const MODE = { '2d': '2D Cartoon', '3d': '3D Cartoon', cinematic: 'Cinematic' };
+const MODE = { '2d': '2D Cartoon and Anime', '3d': '3D Cartoon', cinematic: 'Cinematic' };
 const saved = h('div.foot', { role: 'status' }, 'Saved');
 onSave((x) => fill(saved, x));
 function side(id, page) {
@@ -46,6 +46,8 @@ async function show() {
       el = await PAGES[page](go);
     } else if (path === '/characters') el = await view('characters')(go);
     else if (/^\/characters\/[a-z0-9_-]{1,48}$/.test(path)) el = await view('characters', 'one')(path.split('/')[2], go);
+    else if (path === '/series') el = await view('series')(go);
+    else if (/^\/series\/[a-z0-9_-]{1,48}$/.test(path)) el = await view('series', 'one')(path.split('/')[2]);
     else if (path === '/queue') el = await view('queue')(go);
     else if (path === '/system') el = await view('system')(go);
     else if (path === '/about') el = await view('about')(go);

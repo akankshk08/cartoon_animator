@@ -2,9 +2,9 @@ import { h, fill, words } from '../lib/dom.js';
 import { get, post } from '../lib/api.js';
 import { ask, button, empty, load, oops, select, slider, toast } from '../lib/ui.js';
 import { edit, flush, nameOf, newId, now } from '../lib/state.js';
+import { options } from '../lib/options.js';
 import { frameUrl } from './board.js';
 
-const TYPES = ['establishing', 'wide', 'medium', 'two_shot', 'close_up', 'extreme_close_up', 'over_shoulder'], MOVES = ['static', 'push_in', 'pull_out', 'pan', 'tilt', 'track', 'crane_up', 'orbit', 'rack_focus', 'shake'];
 const opt = (l) => l.map((x) => [x, words(x)]);
 const said = (b) => (b.kind === 'line' ? `${nameOf(b.character)}: ${b.text.slice(0, 40)}` : b.kind === 'action' ? `${nameOf(b.character)} ${words(b.verb).toLowerCase()}` : 'Pause');
 
@@ -12,7 +12,7 @@ export default async function camera(go) {
   const p = now.project, box = h('div');
   let id = new URLSearchParams(location.search).get('shot'), at = .5, timer = null, gone = false;
   if (!p.scenes.some((s) => s.beats.length)) return h('div.stack.big', {}, h('h1', {}, 'Camera'), empty('No shots yet', 'Build scenes from your story first.', h('a.btn.go', { href: `/film/${p.id}/story` }, 'Go to Story')));
-  const caps = get('/capabilities');
+  const caps = get('/capabilities'), o = await options();
   async function draw() {
     await flush();
     const d = await get(`/projects/${p.id}/storyboard`);
@@ -44,8 +44,8 @@ export default async function camera(go) {
     }).catch(() => {});
     return h('div.two.cam', {}, h('div.stack', {}, pic, scrub, h('div.reel', {}, all.map((s, i) => h('button.thumb', { 'aria-current': s.shot.id === id ? 'true' : null, disabled: !s.seconds, title: s.seconds ? s.shot.note : 'Too short to show, so the film stays on the shot before', onclick: () => { id = s.shot.id; at = .5; again(); } }, s.seconds ? h('img', { src: frameUrl(s.shot.id, d.key, .5, 240), alt: '' }) : null, h('span', {}, `${i + 1}. ${words(s.shot.type)}`)))), still),
       h('div.stack', {}, h('div.sheet.stack', {}, h('h2', {}, `Shot ${all.indexOf(cur) + 1}: ${words(x.type)}`), h('p.faint', {}, `${cur.seconds.toFixed(1)} seconds. ${x.note}`),
-        select('Frame', opt(TYPES), x.type, set('type')), select('On', p.characters.map((c) => [c, nameOf(c)]), x.subject, set('subject')), select('Move', opt(MOVES), x.move, set('move')), select('Height', [['eye', 'Eye level'], ['low', 'Low'], ['high', 'High']], x.height, set('height')),
-        slider('Angle', x.azimuth, [-75, 75, 1], set('azimuth'), { show: (v) => `${v}°` }), slider('Background blur', x.depth_of_field, [0, 1, .05], set('depth_of_field'), { show: (v) => `${Math.round(v * 100)}%` }), select('Comes in with a', [['cut', 'Cut'], ['dissolve', 'Dissolve'], ['fade', 'Fade through black']], x.transition, set('transition')), select('Starts at', scene.beats.map((b) => [b.id, said(b)]), x.start_beat, set('start_beat'))),
+        select('Frame', opt(o.shots), x.type, set('type')), select('On', p.characters.map((c) => [c, nameOf(c)]), x.subject, set('subject')), select('Move', opt(o.moves), x.move, set('move')), select('Height', [['eye', 'Eye level'], ['low', 'Low'], ['high', 'High']], x.height, set('height')),
+        slider('Angle', x.azimuth, [-75, 75, 1], set('azimuth'), { show: (v) => `${v}°` }), slider('Lens', x.lens ?? 0, [0, 60, 1], (v) => set('lens')(v < 8 ? null : v), { show: (v) => (v < 8 ? 'automatic' : `${v}° wide`) }), slider('Background blur', x.depth_of_field, [0, 1, .05], set('depth_of_field'), { show: (v) => `${Math.round(v * 100)}%` }), select('Comes in with a', [['cut', 'Cut'], ['dissolve', 'Dissolve'], ['fade', 'Fade through black']], x.transition, set('transition')), select('Starts at', scene.beats.map((b) => [b.id, said(b)]), x.start_beat, set('start_beat'))),
       h('div.row', {}, button('Render a finished frame', async () => { await flush(); wait(await post(`/projects/${p.id}/jobs`, { kind: 'still', shot: id })).catch(oops); }), button('Split shot', () => {
         const used = new Set(all.map((s) => s.shot.start_beat)), order = scene.beats.map((b) => b.id), next = order.slice(order.indexOf(x.start_beat) + 1).find((b) => !used.has(b));
         if (!next) { toast('There is no later line or action left to start a new shot on.', { bad: true }); return; }

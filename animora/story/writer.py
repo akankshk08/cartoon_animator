@@ -3,7 +3,7 @@
 Without a model there is a built-in outline writer, which fills a comedy structure and says so.
 """
 from __future__ import annotations
-import json, random, re
+import difflib, json, random, re
 from typing import get_args
 from ..schemas import Location, TimeOfDay
 from .models import MODELS, WriterError, ask_json
@@ -35,61 +35,70 @@ def outline_schema(names: list[str], scenes: int) -> dict:
             "goal": text, "trouble": text, "turn": text}}}}}
 
 
-def scene_schema(who: list[str], beats: int) -> dict:
-    things = list(THINGS)
-    text = {"type": "string"}
-    beat = {"who": {"enum": who}, "does": {"enum": ["nothing", *DO]}, "to_whom": {"enum": who + ["nobody"]}, "thing": {"enum": things + ["none"]}, "feeling": {"enum": FEEL}, "says": text}
-    return {"type": "object", "additionalProperties": False, "required": ["beats"], "properties": {"beats": {"type": "array", "minItems": max(4, beats - 3), "maxItems": beats + 3, "items": {"type": "object", "additionalProperties": False, "required": list(beat), "properties": beat}}}}
+EXAMPLE = """[Nim sneaks to the box]
+Nim (excited): Nobody looks inside a box on a Tuesday.
+[Oro trips and falls]
+Oro (whispering): I am not here. Keep going.
+Nim (sarcastic): You are lying on my foot.
+[Oro grabs the box]
+Oro: Correction. I am lying on a clue."""
 
 
-def tidy(beats: list, who: list[str]) -> list[dict]:
-    """One moment can hold a movement and a line. Splits them, movement first, and drops what is empty or impossible."""
-    out = []
-    for b in beats:
-        if not isinstance(b, dict) or b.get("who") not in who:
+def key(text: str) -> str:
+    return re.sub(r"\W+", " ", text.replace("’", "'").lower().replace("i am", "i'm")).strip()
+
+
+SPOKEN = {key(m) for m in re.findall(r"^\w+[^:\n]*: (.+)$", EXAMPLE, re.M)}
+
+
+def copied(text: str, said: set[str]) -> bool:
+    """The same words as an earlier line, or nearly. The lines of the example count as used, because small models like to borrow them."""
+    k = key(text)
+    return k in said or any(len(k) > 12 and difflib.SequenceMatcher(None, k, x).ratio() > .72 for x in SPOKEN)
+
+
+def rules(who: list[str]) -> str:
+    """How a scene is written down, with everything a character can do."""
+    can = "; ".join(f.format(w="Nim", o="Oro", t="box", x="Oro") for f in DO.values())
+    return (f"Write it as a screenplay in exactly this form (Nim and Oro are only an example; do not use them):\n{EXAMPLE}\n\nRules of the form:\n- One line is either [Name does one thing] or Name (feeling): words. Nothing else: no headings, notes or stage directions.\n"
+            f"- Only these characters: {', '.join(who)}.\n- Feelings: {', '.join(FEEL[1:])}, or whispering, shouting, crying.\n- Actions the studio can animate, with any character or thing in them: {can}.\n- Things that exist: {', '.join(THINGS)}.")
+
+
+def read(text: str, who: list[str]) -> tuple[list[dict], list[str]]:
+    """The model's scene as moments the studio understands, and the lines that it cannot show."""
+    from .screenplay import parse
+    out, lost = [], []
+    for row in text.splitlines():
+        row = re.sub(r"[*_#]|^\s*[-\d.]+\s+", "", row).strip()
+        if not row or re.match(r"^(scene|title|end|the end|fade|cut)\b", row, re.I):
             continue
-        if b.get("does") in DO:
-            out.append({"who": b["who"], "does": b["does"], "to_whom": b.get("to_whom", "nobody"), "thing": b.get("thing", "none")})
-        if (b.get("says") or "").strip(" .-"):
-            out.append({"who": b["who"], "feeling": b.get("feeling") if b.get("feeling") in FEEL else "neutral", "says": b["says"].strip()})
-    return out
-
-
-def action_text(b: dict, who: list[str], used: list[str]) -> str | None:
-    w, o, t = b["who"], b.get("to_whom", "nobody"), b.get("thing", "none")
-    form = DO.get(b.get("does", ""))
-    if not form or w not in who:
-        return None
-    if o == w or o not in who:
-        o = None
-    if "{t}" in form and t not in THINGS:
-        t = used[-1] if used else None
-        if t is None:
-            return None
-    if "{o}" in form and not o:
-        if b["does"] in ("walks to", "runs to", "sneaks to") and t in THINGS:
-            o = f"the {t}"
-        elif len(who) > 1:
-            o = next(x for x in who if x != w)
+        if m := re.match(r"^([^:\[\](]{1,40}?)\s*(?:\(([^)]*)\))?\s*:\s*(.+)$", row):
+            name = next((n for n in who if n.lower() == m[1].strip().lower()), None)
+            says = re.sub(r"\s+", " ", re.sub(r"\[[^\]]*\]|\([^)]*\)", "", m[3])).strip().strip('"“”').strip()
+            if name and says.strip(" .-"):
+                out.append({"who": name, "how": plain(m[2] or "").lower(), "says": says})
+            elif not name:
+                lost.append(row)
+            continue
+        act = row.strip("[]() .")
+        d = parse(f"SCENE 1: here\n[{act}]", who)
+        got = d.scenes[0]["beats"] if d.scenes else []
+        if d.skipped or not got or not all(b["who"] in who for b in got):
+            lost.append(act)
         else:
-            return None
-    x = o or (f"the {t}" if t in THINGS else next((n for n in who if n != w), None))
-    if "{x}" in form and not x:
-        return None
-    if t in THINGS and "{t}" in form:
-        used.append(t)
-    return "[" + form.format(w=w, o=o, t=t, x=x) + "]"
+            out.append({"who": got[0]["who"], "does": " ".join(str(b.get("verb")) for b in got), "act": re.sub(r"[\[\]\n]", "", act)})
+    return out, lost
 
 
-def scene_text(n: int, s: dict, beats: list[dict]) -> str:
-    who, used, out = s["who"], [], [f"SCENE {n}: {plain(s['title'])} ({s['place']}, {s['time']})"]
+def scene_text(n: int, s: dict, beats: list[dict], said: set[str]) -> str:
+    """Said twice or done twice in a row is a slip of the model, so the second one goes."""
+    out, seen = [f"SCENE {n}: {plain(s['title'])} ({s['place']}, {s['time']})"], set(said)
     for b in beats:
-        if "says" in b:
-            words = re.sub(r"\s+", " ", re.sub(r"[\[\]*_]|\([^)]*\)", "", b["says"])).strip().strip('"“”')
-            if words and b["who"] in who:
-                out.append(f"{b['who']} ({b['feeling']}): {words}" if b["feeling"] != "neutral" else f"{b['who']}: {words}")
-        elif (a := action_text(b, who, used)) and a != out[-1]:
-            out.append(a)
+        k = key(b.get("says", ""))
+        row = f"[{b['act']}]" if "act" in b else f"{b['who']} ({b['how']}): {b['says']}" if b["how"] and b["how"] != "neutral" else f"{b['who']}: {b['says']}"
+        if row != out[-1] and not (k and copied(k, seen)):
+            out.append(row)
+        seen.add(k)
     return "\n".join(out)
 
 
@@ -97,18 +106,20 @@ def plain(t: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"[()\[\]:\n]", " ", t)).strip()[:70]
 
 
-def faults(beats: list[dict], who: list[str], said: set[str]) -> list[str]:
+def faults(beats: list[dict], who: list[str], said: set[str], lost: list[str] = ()) -> list[str]:
     """What an editor would send back."""
     out, lines = [], [b for b in beats if "says" in b]
     acts = [b for b in beats if "does" in b]
+    if lost:
+        out.append(f"The studio cannot show these lines. Use only the listed characters and actions, or leave them out: {[x[:60] for x in list(lost)[:6]]}")
     if silent := [n for n in who if n not in {b["who"] for b in beats}]:
         out.append(f"{', '.join(silent)} does nothing in this scene. Give everybody a part.")
     if long := [b["says"][:50] for b in lines if len(b["says"].split()) > 16]:
         out.append(f"These lines are too long to speak well: {long}")
     seen: set[str] = set(said)
     for b in lines:
-        k = re.sub(r"\W+", " ", b["says"].lower()).strip()
-        if k in seen:
+        k = key(b["says"])
+        if copied(k, seen):
             out.append(f"This line was already used: {b['says'][:60]!r}")
         seen.add(k)
     if len(lines) < max(3, len(beats) / 3):
@@ -157,18 +168,18 @@ def write(idea: str, names: list[str], minutes: float, audience: str, engine: st
         s["who"] = [n for n in dict.fromkeys(s.get("who", [])) if n in names] or names[:2]
         tell(f"Writing scene {i + 1} of {scenes}", .15 + .8 * i / scenes)
         job = (f"The film: {bible}\n" + (f"The last scene ended like this:\n{tail}\n" if tail else "") + f"Write scene {i + 1} of {scenes}: {json.dumps(s, ensure_ascii=False)}\n"
-               f"About {beats} moments. In each one somebody does something, says something in quotation-free speech, or both; use \"nothing\" or an empty text for the other. Most moments have a spoken line, and characters answer each other. Every action follows from what just happened. A thing must be picked up before it is thrown, given or eaten." + (" This is the ending: the hard choice, the pay-off of the planted thing, and a last picture that makes us smile." if i == scenes - 1 else " Stop at the moment of greatest trouble."))
-        got = ask_json(engine, system, job, scene_schema(s["who"], beats), 2600, .8).get("beats", [])
-        got = tidy(got, s["who"])
-        wrong = faults(got, s["who"], said)
+               f"Between {beats - 2} and {beats + 3} lines. Characters answer each other and every line follows from the one before. A thing must be picked up before it is thrown, given or eaten." + (" This is the ending: the hard choice, the pay-off of the planted thing, and a last picture that makes us smile." if i == scenes - 1 else " Stop at the moment of greatest trouble."))
+        model = MODELS[engine]
+        got, lost = read(model.ask(system, f"{job}\n\n{rules(s['who'])}", None, 70 * beats, .8), s["who"])
+        wrong = faults(got, s["who"], said, lost)
         if wrong:                                       # one round of notes, as an editor would give; the better draft wins
             tell(f"Improving scene {i + 1} of {scenes}", .15 + .8 * (i + .6) / scenes)
-            again = ask_json(engine, system, f"{job}\nYour first draft: {json.dumps(got, ensure_ascii=False)}\nNotes from the editor:\n- " + "\n- ".join(wrong) + "\nWrite the whole scene again with these notes solved.", scene_schema(s["who"], beats), 2600, .7).get("beats", [])
-            again = tidy(again, s["who"])
-            if again and len(faults(again, s["who"], said)) <= len(wrong):
+            draft = scene_text(i + 1, s, got, set())
+            again, left = read(model.ask(system, f"{job}\n\n{rules(s['who'])}\n\nYour first draft:\n{draft}\n\nNotes from the editor:\n- " + "\n- ".join(wrong) + "\n\nWrite the whole scene again with these notes solved.", None, 70 * beats, .7), s["who"])
+            if again and len(faults(again, s["who"], said, left)) <= len(wrong):
                 got = again
-        said |= {re.sub(r"\W+", " ", b["says"].lower()).strip() for b in got if "says" in b}
-        parts.append(scene_text(i + 1, s, got))
+        parts.append(scene_text(i + 1, s, got, said))
+        said |= {key(b["says"]) for b in got if "says" in b}
         tail = "\n".join(parts[-1].splitlines()[-4:])
     text = f"Title: {plain(plan['title'])}\n\n" + "\n\n".join(parts) + "\n"
     if text.count(":") < 3:

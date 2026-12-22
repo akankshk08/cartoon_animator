@@ -66,6 +66,12 @@ def capabilities() -> list[dict]:
     names = [t["name"] for t in (tags or {}).get("models", [])]
     add("ollama", "Local story model (Ollama)", "working" if any(n.startswith(settings.ollama_model.split(":")[0]) for n in names) else "optional",
         (f"Running with {', '.join(names[:3])}" if names else "Running, but no model is installed") if tags is not None else "Not running. The built-in outline writer is used instead.", "Story writing")
+    from .story.models import MODELS
+    ok, why = MODELS["local"].ready()
+    add("llm", "Local story model (LM Studio, llama-server)", "working" if ok else "optional", why, "Story writing")
+    from .audio import speech_server
+    ok, why = speech_server.ready()
+    add("speech", "Local speech server", "experimental" if ok else "optional", why, "Extra voices")
     comfy = _http(f"{settings.comfy_url}/system_stats")
     add("comfyui", "ComfyUI", "experimental" if comfy else "optional", "Connected" if comfy else "Not running. Only needed for optional generative shots.", "Optional generative shots")
     mem = m["memory_gb"]

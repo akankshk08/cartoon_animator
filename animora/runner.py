@@ -2,7 +2,7 @@
 from __future__ import annotations
 import json, sys, time, traceback
 from datetime import datetime
-from . import production, store
+from . import production, quality, store
 from .engines.comfy import ComfyError
 from .engines.edit import EditError
 from .engines.shots import Cancelled
@@ -21,7 +21,7 @@ class DbControl(production.Control):
         if force or time.time() - self.last > .5:
             self.last = time.time()
             with store.db() as c:
-                c.execute("UPDATE jobs SET stage=CASE WHEN cancel=1 THEN 'Stopping' ELSE ? END, fraction=?, eta=?, log=? WHERE id=?", (self.name, round(min(1, frac), 4), eta, json.dumps(self.lines[-80:], ensure_ascii=False), self.jid))
+                c.execute("UPDATE jobs SET stage=CASE cancel WHEN 1 THEN 'Stopping' WHEN 2 THEN 'Pausing' ELSE ? END, fraction=?, eta=?, log=? WHERE id=?", (self.name, round(min(1, frac), 4), eta, json.dumps(self.lines[-80:], ensure_ascii=False), self.jid))
 
     def log(self, text):
         self.lines.append(f"{datetime.now():%H:%M:%S}  {text}")
@@ -61,10 +61,10 @@ def main(jid: str) -> int:
     chars = {c["id"]: Character.model_validate(c) for c in snap["characters"]}
     ctl, folder = DbControl(jid), store.folder(r["project_id"])
     if r["kind"] == "preview":
-        p.output.height, p.output.samples = 360, 4
+        p.output.quality = "preview"
         p.output.commercial = False                      # a preview is for the user's own eyes
     if r["kind"] in ("still", "take"):
-        p.output.samples = max(p.output.samples, 16)
+        p.output = quality.for_still(p.output, p.mode)
     if opts.get("scene"):
         p.scenes = [s for s in p.scenes if s.id == opts["scene"]] or p.scenes
     name = f"{datetime.now():%Y%m%d-%H%M%S}-{jid[-4:]}"
@@ -89,11 +89,15 @@ def main(jid: str) -> int:
         with store.db() as c:
             rid = new_id("film")
             c.execute("INSERT INTO renders (id,project_id,job_id,kind,folder,status,summary,created_at) VALUES (?,?,?,?,?,?,?,?)", (rid, r["project_id"], jid, r["kind"], name, rep["status"], json.dumps(store.summary(rep)), time.time()))
+        if r["kind"] == "film" and not opts.get("scene") and store.remember_episode(p, chars):
+            ctl.log(f"Kept in the memory of the series {p.series}")
         ctl.log("Finished" if rep["status"] == "passed" else "Finished, but some checks still fail. See the quality report.")
         finish("done", "Finished" if rep["status"] == "passed" else "Finished, needs review", {"render": rid, "status": rep["status"]})
         return 0
     except (Cancelled, InterruptedError):
-        finish("cancelled", "Cancelled")
+        with store.db() as c:
+            paused = c.execute("SELECT cancel FROM jobs WHERE id=?", (jid,)).fetchone()["cancel"] == 2
+        finish(*(("interrupted", "Paused") if paused else ("cancelled", "Cancelled")))
     except (production.ProductionError, EditError, ComfyError) as e:
         finish("failed", "Stopped", error=str(e))
     except Exception as e:

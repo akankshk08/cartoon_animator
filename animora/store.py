@@ -206,6 +206,17 @@ def save_series(s: Series, revision: int) -> int:
         return revision + 1
 
 
+def remember_episode(p: Project, chars: dict | None = None):
+    """Keeps what happened in an episode. Returns None for films outside a series."""
+    from .story import series
+    if p.format != "episode" or not p.series.strip() or not p.scenes:
+        return None
+    s, rev = series_named(p.series)
+    m = series.remember(p, chars or cast(p))
+    save_series(series.keep(s, m), rev)
+    return m
+
+
 # ---- suggestions ----
 def replace_suggestions(pid: str, items: list[dict]) -> None:
     with db() as c:
