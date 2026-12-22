@@ -15,6 +15,8 @@ story text -> `story/` (parse, build, suggest) -> `Project` in `schemas.py` -> `
 `story/series.py` remembers episodes, `story/desk.py` writes drafts in the background. `engines/rigs.py` lists species and skeletons; `anatomy*.py` builds bodies for 2D and 3D; `import3d.py` (Blender process) and `puppet2d.py` move the user's own model or drawing with the same bake.
 `engines/correct.py` cures faults by changing the plan (spot, path, timing, camera), `engines/critic.py` scores craft apart from technical checks, `quality.py` holds the three presets.
 
+2D bodies: `engines/figure2d.py` (shapes) and `figure_ink.py` (outline, face); `cloth.py` skirts, `contact.py` hugs, `pursuit.py` chases. `engines/staging.py` checks that the decisive moment of an action is visible; missing ones are named in the report. `story/accidents.py` and `story/gaps.py` only make offers. `python scripts/acting2d.py` draws and measures fixed test clips against an older copy; see `docs/ACTING.md` before changing 2D bodies or acting.
+
 ## Rules
 - Never change the user's words, or a locked character. Suggestions apply only after the user accepts them.
 - Never show a result that did not come from a real render. Failed checks are reported, never hidden, and tests are never weakened.

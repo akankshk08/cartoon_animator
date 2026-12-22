@@ -34,6 +34,10 @@ The new films were watched, not only measured. The first version of the 3D film 
 
 The faults in movement, framing and measuring have tests in `tests/test_faces.py`, with other scenes than those in the film.
 
+## Changed after a design review of the films
+
+A review found faults in drawing and acting that all checks had passed: stacked body parts, a chase with one runner, one trip played as two falls, a log that looked like a wheel, pushes and hugs hidden from the camera. What changed, with numbers from before and after, is in [drawing and acting](ACTING.md). The craft score calls the number of different actions what it is, variety, not acting; and a missing action can no longer hide behind a good average.
+
 ## Validated, and how
 
 See the table in [status](STATUS.md). In short: automated tests on Windows, Mac and Linux at every push, a browser test from an empty story to a downloaded film, and four new films of about a minute from plain screenplays.

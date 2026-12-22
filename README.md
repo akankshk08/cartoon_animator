@@ -40,6 +40,7 @@ Milo: No. It is a very small cat.
 | [Status and limits](docs/STATUS.md) | What is proven, what is not, what it cannot do |
 | [Report on version 2](docs/REPORT_V2.md) | What was built, validated, and what stays experimental |
 | [Version 1 audit](docs/AUDIT_V2.md) | What was wrong in version 1 and what changed |
+| [Drawing and acting](docs/ACTING.md) | What the design review changed, how it is measured, what is still open |
 | [Engines and hardware](docs/ENGINES.md) | Which engines work on which computer, and why some are left out |
 | [Benchmarks](docs/BENCHMARKS.md) | Measured render times, memory and quality of the demo films |
 | [Lip sync](docs/LIPSYNC.md) | Measured per language |

@@ -10,6 +10,7 @@
 | Faults are found and repaired | Tests damage finished work on purpose, block the camera, and send people into each other. The plan is changed, not only rendered again. What cannot be repaired is reported |
 | Your own models and drawings | Tests read a rigged person as GLB, FBX and BLEND, match the bones, render a real frame and look for the model in it. The same for a drawing in layers |
 | Films survive a stop | A test cancels, resumes and closes the studio in the middle of a render, and the film still finishes |
+| Actions of the script are really seen | The decisive moment of each push, hug, handover, fall, chase, catch and roar is checked against body masks, and the masks against real pictures ([drawing and acting](ACTING.md)). A hidden action is named with its shot and the film is "not ready" |
 | Words are kept | Tests compare dialogue letter by letter, in English, Hindi and Kannada |
 | Screens work | A browser test goes from a new story to a downloaded film |
 | Installs on Windows, Mac (Apple chip) and Linux | Every push runs the real installer and all tests on GitHub's machines ([workflow](../.github/workflows/ci.yml)) |
@@ -34,7 +35,7 @@
 - **Generated voices act, but a person acts better.** Breath, tremble, sobs, whisper, shout and rough voices are added to a neutral voice. For the most important lines, record somebody.
 - **Kannada voices are few: one female, one male**, and they read only Kannada letters.
 - **Ten places, fourteen props and 39 actions.** Directions beyond these are listed as skipped, so you can reword them.
-- **Physics is calculated for animation** (weight, gravity, friction, contact, collisions). There is no cloth, water or crowd simulation.
+- **Physics is calculated for animation** (weight, gravity, friction, contact, collisions). Skirts have a simple cloth movement; there is no full cloth, water or crowd simulation.
 - **Music and effects come from the studio's own synthesiser.** They follow the story, but are simpler than recorded music. Use the stems to replace the music.
 - **3D is slow without a graphics chip**: hours for a minute of film.
 - **Checks measure faults and craft, not taste.** A film that passes every check can still have a weak joke. "Ready" always means ready for a person to watch.
