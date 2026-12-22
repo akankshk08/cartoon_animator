@@ -1,0 +1,28 @@
+{
+ "voice_and_animation_s": 0.3,
+ "render_and_inspect_s": 4096.2,
+ "sound_s": 2.5,
+ "edit_s": 14.8,
+ "final_inspection_s": 1.5,
+ "total_s": 4115.3,
+ "peak_memory_gb": 1.08,
+ "frames": 717,
+ "shots_from_cache": 0,
+ "frames_rendered_3d": 717,
+ "seconds_per_frame_3d": 5.57,
+ "device": "CPU",
+ "samples": 6,
+ "machine": {
+  "system": "Linux",
+  "version": "6.18.44-fc-v4990",
+  "chip": "x86_64",
+  "arch": "x86_64",
+  "cores": 4,
+  "memory_gb": 15.7,
+  "memory_free_gb": 14.6,
+  "disk_free_gb": 53.0,
+  "accelerator": "none (processor only)",
+  "apple_silicon": false,
+  "python": "3.13.18"
+ }
+}

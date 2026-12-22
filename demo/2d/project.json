@@ -1,0 +1,691 @@
+{
+ "project": {
+  "id": "demo_2d",
+  "title": "The Last Mango",
+  "format": "standalone",
+  "series": "",
+  "season": 1,
+  "episode": 1,
+  "audience": "family",
+  "mode": "2d",
+  "story_mode": "manual",
+  "story": "Title: The Last Mango\n\nSCENE 1: Breakfast on the hill (meadow, morning, clear)\n[Zuzu walks to Grumbo]\nZuzu (excited): Grumbo! Is that the last mango?\nGrumbo (sarcastic): No. It is a very small, very orange cat.\n[Zuzu gasps]\nZuzu (excited): It's beautiful!\nGrumbo (sarcastic): Watch. Grumbo never drops breakfast.\n[Grumbo tosses the mango up; it lands on the head]\nZuzu (surprised): The cat is escaping!\n[Zuzu runs to the right]\n[Grumbo runs to the right]\nGrumbo (angry): Come back, breakfast!\n\nSCENE 2: Down by the pond (pond, sunset, windy)\n[Grumbo runs to the left]\n[Zuzu runs to the left]\n[Grumbo falls]\n[Zuzu runs to the mango]\n[Zuzu grabs the mango]\nZuzu (happy): Got it! Want half?\nGrumbo (happy): Half a cat? I would be honoured.\n[Zuzu laughs]\n[Grumbo laughs]\n",
+  "dialogue_locked": true,
+  "characters": [
+   "zuzu",
+   "grumbo"
+  ],
+  "scenes": [
+   {
+    "id": "hill",
+    "title": "Breakfast on the hill",
+    "location": "meadow",
+    "time": "morning",
+    "weather": "clear",
+    "marks": {
+     "zuzu": [
+      -3.6,
+      0.1
+     ],
+     "grumbo": [
+      0.55,
+      0.0
+     ]
+    },
+    "props": [
+     {
+      "id": "mango",
+      "kind": "mango",
+      "size": 0.125,
+      "colour": "#F6A21E",
+      "at": null,
+      "held_by": "grumbo"
+     }
+    ],
+    "beats": [
+     {
+      "id": "b1",
+      "kind": "action",
+      "character": "zuzu",
+      "text": "",
+      "translations": {},
+      "emotion": "happy",
+      "recording": null,
+      "verb": "walk",
+      "target": "grumbo",
+      "outcome": "",
+      "duration": null,
+      "with_previous": false,
+      "offset": 0.0
+     },
+     {
+      "id": "b2",
+      "kind": "line",
+      "character": "zuzu",
+      "text": "Grumbo! Is that the last mango?",
+      "translations": {},
+      "emotion": "excited",
+      "recording": null,
+      "verb": null,
+      "target": null,
+      "outcome": "",
+      "duration": null,
+      "with_previous": false,
+      "offset": 0.0
+     },
+     {
+      "id": "b3",
+      "kind": "line",
+      "character": "grumbo",
+      "text": "No. It is a very small, very orange cat.",
+      "translations": {},
+      "emotion": "sarcastic",
+      "recording": null,
+      "verb": null,
+      "target": null,
+      "outcome": "",
+      "duration": null,
+      "with_previous": false,
+      "offset": 0.0
+     },
+     {
+      "id": "b4",
+      "kind": "action",
+      "character": "zuzu",
+      "text": "",
+      "translations": {},
+      "emotion": "surprised",
+      "recording": null,
+      "verb": "gasp",
+      "target": null,
+      "outcome": "",
+      "duration": 0.9,
+      "with_previous": false,
+      "offset": 0.0
+     },
+     {
+      "id": "b5",
+      "kind": "line",
+      "character": "zuzu",
+      "text": "It's beautiful!",
+      "translations": {},
+      "emotion": "excited",
+      "recording": null,
+      "verb": null,
+      "target": null,
+      "outcome": "",
+      "duration": null,
+      "with_previous": false,
+      "offset": 0.0
+     },
+     {
+      "id": "b6",
+      "kind": "line",
+      "character": "grumbo",
+      "text": "Watch. Grumbo never drops breakfast.",
+      "translations": {},
+      "emotion": "sarcastic",
+      "recording": null,
+      "verb": null,
+      "target": null,
+      "outcome": "",
+      "duration": null,
+      "with_previous": false,
+      "offset": 0.0
+     },
+     {
+      "id": "b7",
+      "kind": "action",
+      "character": "grumbo",
+      "text": "",
+      "translations": {},
+      "emotion": "surprised",
+      "recording": null,
+      "verb": "toss_up",
+      "target": "6.2,-0.1",
+      "outcome": "bonk",
+      "duration": 2.0,
+      "with_previous": false,
+      "offset": 0.0
+     },
+     {
+      "id": "b8",
+      "kind": "line",
+      "character": "zuzu",
+      "text": "The cat is escaping!",
+      "translations": {},
+      "emotion": "surprised",
+      "recording": null,
+      "verb": null,
+      "target": null,
+      "outcome": "",
+      "duration": null,
+      "with_previous": true,
+      "offset": 1.75
+     },
+     {
+      "id": "b9",
+      "kind": "action",
+      "character": "zuzu",
+      "text": "",
+      "translations": {},
+      "emotion": "excited",
+      "recording": null,
+      "verb": "run",
+      "target": "5.0,0.35",
+      "outcome": "",
+      "duration": null,
+      "with_previous": true,
+      "offset": 0.35
+     },
+     {
+      "id": "b10",
+      "kind": "action",
+      "character": "grumbo",
+      "text": "",
+      "translations": {},
+      "emotion": "angry",
+      "recording": null,
+      "verb": "run",
+      "target": "3.9,-0.1",
+      "outcome": "",
+      "duration": null,
+      "with_previous": true,
+      "offset": 0.4
+     },
+     {
+      "id": "b11",
+      "kind": "line",
+      "character": "grumbo",
+      "text": "Come back, breakfast!",
+      "translations": {},
+      "emotion": "angry",
+      "recording": null,
+      "verb": null,
+      "target": null,
+      "outcome": "",
+      "duration": null,
+      "with_previous": true,
+      "offset": 0.1
+     }
+    ],
+    "shots": [
+     {
+      "id": "hill_s1",
+      "start_beat": "b1",
+      "type": "establishing",
+      "subject": "zuzu",
+      "move": "push_in",
+      "azimuth": 0,
+      "height": "eye",
+      "depth_of_field": 0.0,
+      "transition": "dissolve",
+      "note": "Opening: where we are and who is here"
+     },
+     {
+      "id": "hill_s2",
+      "start_beat": "b2",
+      "type": "medium",
+      "subject": "zuzu",
+      "move": "static",
+      "azimuth": 18.0,
+      "height": "eye",
+      "depth_of_field": 0.0,
+      "transition": "cut",
+      "note": "Single on the speaker"
+     },
+     {
+      "id": "hill_s3",
+      "start_beat": "b3",
+      "type": "medium",
+      "subject": "grumbo",
+      "move": "push_in",
+      "azimuth": -18.0,
+      "height": "eye",
+      "depth_of_field": 0.0,
+      "transition": "cut",
+      "note": "Single on the speaker"
+     },
+     {
+      "id": "hill_s4",
+      "start_beat": "b4",
+      "type": "close_up",
+      "subject": "zuzu",
+      "move": "static",
+      "azimuth": 16.0,
+      "height": "eye",
+      "depth_of_field": 0.0,
+      "transition": "cut",
+      "note": "Reaction"
+     },
+     {
+      "id": "hill_s5",
+      "start_beat": "b5",
+      "type": "close_up",
+      "subject": "zuzu",
+      "move": "push_in",
+      "azimuth": 14.0,
+      "height": "eye",
+      "depth_of_field": 0.0,
+      "transition": "cut",
+      "note": "Short, strong line: read the face"
+     },
+     {
+      "id": "hill_s6",
+      "start_beat": "b6",
+      "type": "two_shot",
+      "subject": "grumbo",
+      "move": "static",
+      "azimuth": 6.0,
+      "height": "eye",
+      "depth_of_field": 0.0,
+      "transition": "cut",
+      "note": "Re-establish who is standing where"
+     },
+     {
+      "id": "hill_s7",
+      "start_beat": "b7",
+      "type": "two_shot",
+      "subject": "grumbo",
+      "move": "static",
+      "azimuth": 0,
+      "height": "eye",
+      "depth_of_field": 0.0,
+      "transition": "cut",
+      "note": "Full action in one clear frame"
+     },
+     {
+      "id": "hill_s8",
+      "start_beat": "b9",
+      "type": "wide",
+      "subject": "zuzu",
+      "move": "track",
+      "azimuth": 0,
+      "height": "eye",
+      "depth_of_field": 0.0,
+      "transition": "cut",
+      "note": "Follow the chase from the side"
+     }
+    ]
+   },
+   {
+    "id": "pond",
+    "title": "Down by the pond",
+    "location": "pond",
+    "time": "sunset",
+    "weather": "windy",
+    "marks": {
+     "zuzu": [
+      -3.4,
+      0.35
+     ],
+     "grumbo": [
+      -2.5,
+      -0.15
+     ]
+    },
+    "props": [
+     {
+      "id": "mango2",
+      "kind": "mango",
+      "size": 0.125,
+      "colour": "#F6A21E",
+      "at": [
+       1.15,
+       0.0
+      ],
+      "held_by": null
+     }
+    ],
+    "beats": [
+     {
+      "id": "c1",
+      "kind": "action",
+      "character": "grumbo",
+      "text": "",
+      "translations": {},
+      "emotion": "angry",
+      "recording": null,
+      "verb": "run",
+      "target": "-0.75,-0.1",
+      "outcome": "",
+      "duration": null,
+      "with_previous": false,
+      "offset": 0.0
+     },
+     {
+      "id": "c2",
+      "kind": "action",
+      "character": "zuzu",
+      "text": "",
+      "translations": {},
+      "emotion": "excited",
+      "recording": null,
+      "verb": "run",
+      "target": "-1.75,0.3",
+      "outcome": "",
+      "duration": null,
+      "with_previous": true,
+      "offset": 0.15
+     },
+     {
+      "id": "c3",
+      "kind": "action",
+      "character": "grumbo",
+      "text": "",
+      "translations": {},
+      "emotion": "afraid",
+      "recording": null,
+      "verb": "fall",
+      "target": "0.0,-0.35",
+      "outcome": "",
+      "duration": 2.1,
+      "with_previous": false,
+      "offset": -0.4
+     },
+     {
+      "id": "c4",
+      "kind": "action",
+      "character": "zuzu",
+      "text": "",
+      "translations": {},
+      "emotion": "excited",
+      "recording": null,
+      "verb": "run",
+      "target": "mango2",
+      "outcome": "",
+      "duration": null,
+      "with_previous": true,
+      "offset": 0.7
+     },
+     {
+      "id": "c5",
+      "kind": "action",
+      "character": "zuzu",
+      "text": "",
+      "translations": {},
+      "emotion": "happy",
+      "recording": null,
+      "verb": "grab",
+      "target": "mango2",
+      "outcome": "",
+      "duration": null,
+      "with_previous": false,
+      "offset": 0.0
+     },
+     {
+      "id": "c6",
+      "kind": "line",
+      "character": "zuzu",
+      "text": "Got it! Want half?",
+      "translations": {},
+      "emotion": "happy",
+      "recording": null,
+      "verb": null,
+      "target": null,
+      "outcome": "",
+      "duration": null,
+      "with_previous": false,
+      "offset": 0.0
+     },
+     {
+      "id": "c7",
+      "kind": "line",
+      "character": "grumbo",
+      "text": "Half a cat? I would be honoured.",
+      "translations": {},
+      "emotion": "happy",
+      "recording": null,
+      "verb": null,
+      "target": null,
+      "outcome": "",
+      "duration": null,
+      "with_previous": false,
+      "offset": 0.0
+     },
+     {
+      "id": "c8",
+      "kind": "action",
+      "character": "zuzu",
+      "text": "",
+      "translations": {},
+      "emotion": "laughing",
+      "recording": null,
+      "verb": "laugh",
+      "target": null,
+      "outcome": "",
+      "duration": 1.9,
+      "with_previous": false,
+      "offset": 0.0
+     },
+     {
+      "id": "c9",
+      "kind": "action",
+      "character": "grumbo",
+      "text": "",
+      "translations": {},
+      "emotion": "laughing",
+      "recording": null,
+      "verb": "laugh",
+      "target": null,
+      "outcome": "",
+      "duration": 1.8,
+      "with_previous": true,
+      "offset": 0.25
+     }
+    ],
+    "shots": [
+     {
+      "id": "pond_s1",
+      "start_beat": "c1",
+      "type": "wide",
+      "subject": "grumbo",
+      "move": "track",
+      "azimuth": 0,
+      "height": "eye",
+      "depth_of_field": 0.0,
+      "transition": "dissolve",
+      "note": "Opening: where we are and who is here"
+     },
+     {
+      "id": "pond_s2",
+      "start_beat": "c2",
+      "type": "wide",
+      "subject": "zuzu",
+      "move": "track",
+      "azimuth": 0,
+      "height": "eye",
+      "depth_of_field": 0.0,
+      "transition": "cut",
+      "note": "Follow the chase from the side"
+     },
+     {
+      "id": "pond_s3",
+      "start_beat": "c3",
+      "type": "wide",
+      "subject": "grumbo",
+      "move": "track",
+      "azimuth": 0,
+      "height": "eye",
+      "depth_of_field": 0.0,
+      "transition": "cut",
+      "note": "Give the fall room, so the whole body reads"
+     },
+     {
+      "id": "pond_s4",
+      "start_beat": "c5",
+      "type": "medium",
+      "subject": "zuzu",
+      "move": "static",
+      "azimuth": -10.0,
+      "height": "eye",
+      "depth_of_field": 0.0,
+      "transition": "cut",
+      "note": "Show the hands doing it"
+     },
+     {
+      "id": "pond_s5",
+      "start_beat": "c6",
+      "type": "medium",
+      "subject": "zuzu",
+      "move": "static",
+      "azimuth": -18.0,
+      "height": "eye",
+      "depth_of_field": 0.0,
+      "transition": "cut",
+      "note": "Single on the speaker"
+     },
+     {
+      "id": "pond_s6",
+      "start_beat": "c7",
+      "type": "medium",
+      "subject": "grumbo",
+      "move": "static",
+      "azimuth": 18.0,
+      "height": "eye",
+      "depth_of_field": 0.0,
+      "transition": "cut",
+      "note": "Single on the speaker"
+     },
+     {
+      "id": "pond_s7",
+      "start_beat": "c8",
+      "type": "two_shot",
+      "subject": "zuzu",
+      "move": "pull_out",
+      "azimuth": 0.0,
+      "height": "eye",
+      "depth_of_field": 0.0,
+      "transition": "cut",
+      "note": "Reaction"
+     }
+    ]
+   }
+  ],
+  "output": {
+   "aspect": "16:9",
+   "height": 1080,
+   "fps": 24,
+   "language": "en",
+   "subtitles": "soft",
+   "music": "playful",
+   "mix": {
+    "dialogue": 1.0,
+    "vocal": 1.0,
+    "music": 1.0,
+    "foley": 1.0,
+    "cartoon": 1.0,
+    "ambience": 1.0
+   },
+   "commercial": true,
+   "renderer": "cycles",
+   "samples": 16
+  }
+ },
+ "characters": [
+  {
+   "id": "zuzu",
+   "name": "Zuzu",
+   "description": "A small, round, tangerine creature with long floppy ears and a green sprout on top.",
+   "personality": "Bouncy, honest, easily amazed.",
+   "motivation": "Wants to share everything, especially snacks.",
+   "relationships": {
+    "grumbo": "best friend, and the only one who laughs at the jokes"
+   },
+   "appearance": {
+    "height": 0.98,
+    "head": 0.245,
+    "girth": 0.165,
+    "legs": 0.2,
+    "limb": 0.04,
+    "ears": "long",
+    "topper": "sprout",
+    "clothing": "scarf",
+    "glasses": false,
+    "tail": "puff",
+    "brow": 0.8,
+    "palette": {
+     "fur": "#F58A3C",
+     "belly": "#FFE4B5",
+     "accent": "#1FA59A",
+     "nose": "#5B2A2A",
+     "iris": "#2E8B57"
+    }
+   },
+   "voice": {
+    "engine": "kokoro",
+    "voices": {
+     "en": "af_bella",
+     "hi": "hf_alpha",
+     "kn": "kn_female"
+    },
+    "pitch": 3.6,
+    "speed": 0.9,
+    "energy": 1.1,
+    "expressiveness": 1.3,
+    "pause": 0.18
+   },
+   "motion": {
+    "bounce": 1.35,
+    "weight": 0.75,
+    "exaggeration": 1.25
+   },
+   "references": [],
+   "source": "Original character designed for Animora Studio",
+   "rights_confirmed": true,
+   "locked": true
+  },
+  {
+   "id": "grumbo",
+   "name": "Grumbo",
+   "description": "A big, pear-shaped, violet-blue grump with stubby horns, heavy eyebrows and a mustard vest.",
+   "personality": "Dry, dramatic, secretly soft.",
+   "motivation": "Wants one quiet breakfast.",
+   "relationships": {
+    "zuzu": "a menace, and also his favourite person"
+   },
+   "appearance": {
+    "height": 1.55,
+    "head": 0.185,
+    "girth": 0.205,
+    "legs": 0.19,
+    "limb": 0.046,
+    "ears": "horns",
+    "topper": "tuft",
+    "clothing": "vest",
+    "glasses": false,
+    "tail": "none",
+    "brow": 1.9,
+    "palette": {
+     "fur": "#6C6FC9",
+     "belly": "#C9C8F2",
+     "accent": "#E0A526",
+     "nose": "#2D2A55",
+     "iris": "#8A5A20"
+    }
+   },
+   "voice": {
+    "engine": "kokoro",
+    "voices": {
+     "en": "am_fenrir",
+     "hi": "hm_omega",
+     "kn": "kn_male"
+    },
+    "pitch": -3.4,
+    "speed": 0.88,
+    "energy": 1.0,
+    "expressiveness": 1.0,
+    "pause": 0.18
+   },
+   "motion": {
+    "bounce": 0.9,
+    "weight": 1.35,
+    "exaggeration": 1.05
+   },
+   "references": [],
+   "source": "Original character designed for Animora Studio",
+   "rights_confirmed": true,
+   "locked": true
+  }
+ ]
+}
