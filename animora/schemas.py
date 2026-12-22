@@ -8,12 +8,15 @@ Mode = Literal["2d", "3d", "cinematic"]
 Lang = Literal["en", "hi", "kn"]
 Emotion = Literal["neutral", "happy", "sad", "angry", "afraid", "surprised", "sarcastic", "confused", "excited", "laughing"]
 Verb = Literal["walk", "run", "jump", "sit", "stand", "fall", "turn", "climb", "grab", "hold", "throw", "toss_up", "drop",
-               "push", "pull", "dance", "wave", "point", "shrug", "laugh", "gasp", "nod", "shake_head", "look", "give", "cheer", "facepalm"]
-ShotType = Literal["establishing", "wide", "medium", "close_up", "extreme_close_up", "over_shoulder", "two_shot"]
-Move = Literal["static", "push_in", "pull_out", "pan", "tilt", "track", "crane_up", "orbit", "rack_focus", "shake"]
-Location = Literal["meadow", "pond", "forest", "street", "room", "beach"]
+               "push", "pull", "dance", "wave", "point", "shrug", "laugh", "gasp", "nod", "shake_head", "look", "give", "cheer", "facepalm",
+               "chase", "sneak", "stumble", "eat", "roar", "fly", "punch", "dodge", "hug", "high_five", "sniff", "cry"]
+ShotType = Literal["establishing", "wide", "medium", "close_up", "extreme_close_up", "over_shoulder", "two_shot", "reaction", "insert"]
+Move = Literal["static", "push_in", "pull_out", "pan", "tilt", "track", "crane_up", "orbit", "rack_focus", "shake", "dolly", "crane_down"]
+Location = Literal["meadow", "pond", "forest", "street", "room", "beach", "cave", "ruins", "snowfield", "school"]
 TimeOfDay = Literal["morning", "day", "sunset", "night"]
 Weather = Literal["clear", "windy", "rain", "snow"]
+Rig = Literal["toon", "human", "biped", "quadruped", "snake", "dinosaur", "bird", "dragon"]
+PropKind = Literal["mango", "ball", "box", "book", "lantern", "rock", "log", "barrel", "apple", "chest", "egg", "scroll", "stick", "gem"]
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 ID = r"^[a-z0-9_-]{1,48}$"
 
@@ -32,6 +35,8 @@ class Palette(Strict):
     accent: str = "#2F9C95"
     nose: str = "#4A2B2B"
     iris: str = "#3B7A57"
+    pattern: str = Field("#4A2E22", description="stripes, spots, mane or hair")
+    cloth2: str = Field("#46506E", description="trousers, skirt or second cloth")
 
     @field_validator("*")
     @classmethod
@@ -42,16 +47,23 @@ class Palette(Strict):
 
 
 class Appearance(Strict):
-    height: float = Field(1.0, ge=0.5, le=2.4)
-    head: float = Field(0.23, ge=0.14, le=0.32, description="head radius / height")
-    girth: float = Field(0.17, ge=0.09, le=0.30, description="body radius / height")
-    legs: float = Field(0.24, ge=0.14, le=0.42, description="leg length / height")
-    limb: float = Field(0.045, ge=0.02, le=0.09, description="limb radius / height")
-    ears: Literal["long", "round", "pointed", "horns", "none"] = "long"
+    rig: Rig = Field("toon", description="skeleton family; each has its own anatomy, gaits and way of holding things")
+    species: str = Field("", max_length=40)
+    build: Literal["slim", "athletic", "barrel", "pear", "round"] = "athletic"
+    length: float = Field(0, ge=0, le=6, description="body length / height for animals; 0 = usual for the species")
+    snout: Literal["button", "short", "long", "pig", "jaw", "serpent", "beak", "human"] = "button"
+    pattern: Literal["none", "stripes", "spots", "bands", "scales"] = "none"
+    hair: Literal["none", "mane", "crest", "short", "long", "spiky", "bun", "curly"] = "none"
+    height: float = Field(1.0, ge=0.3, le=3.2)
+    head: float = Field(0.23, ge=0.06, le=0.34, description="head radius / height")
+    girth: float = Field(0.17, ge=0.03, le=0.32, description="body radius / height")
+    legs: float = Field(0.24, ge=0.0, le=0.60, description="leg length / height")
+    limb: float = Field(0.045, ge=0.01, le=0.10, description="limb radius / height")
+    ears: Literal["long", "round", "pointed", "horns", "flop", "human", "none"] = "long"
     topper: Literal["sprout", "tuft", "cap", "none"] = "none"
-    clothing: Literal["scarf", "vest", "none"] = "none"
+    clothing: Literal["scarf", "vest", "shirt", "dress", "cape", "none"] = "none"
     glasses: bool = False
-    tail: Literal["puff", "long", "none"] = "none"
+    tail: Literal["puff", "long", "tuft", "brush", "curl", "heavy", "none"] = "none"
     brow: float = Field(1.0, ge=0.4, le=2.2)
     palette: Palette = Palette()
 
@@ -72,6 +84,16 @@ class MotionStyle(Strict):
     exaggeration: float = Field(1.0, ge=0.3, le=2)
 
 
+class Model(Strict):
+    """A rigged or static model the user supplied. Licence and author are required before commercial export."""
+    file: str = Field(max_length=200)
+    licence: str = Field("", max_length=200)
+    author: str = Field("", max_length=200)
+    bones: dict[str, str] = Field({}, description="studio joint -> bone name in the file")
+    scale: float = Field(1.0, gt=0, le=1000)
+    turn: float = Field(0, ge=-360, le=360, description="degrees, when the model does not face forward")
+
+
 class Character(Strict):
     id: str = Field(default_factory=lambda: new_id("char"), pattern=ID)
     name: str = Field(min_length=1, max_length=40)
@@ -83,6 +105,8 @@ class Character(Strict):
     voice: Voice = Voice()
     motion: MotionStyle = MotionStyle()
     references: list[str] = []
+    model: Model | None = None
+    pronounce: dict[str, str] = Field({}, description="word -> how this character should say it")
     source: str = Field("original", max_length=200, description="who made this design; used by the licence report")
     rights_confirmed: bool = False
     locked: bool = False
@@ -98,8 +122,9 @@ class Character(Strict):
 
 class Prop(Strict):
     id: str = Field(pattern=ID)
-    kind: Literal["mango", "ball", "box", "book", "lantern"] = "ball"
-    size: float = Field(0.13, ge=0.04, le=0.8, description="radius in metres")
+    kind: PropKind = "ball"
+    size: float = Field(0.13, ge=0.04, le=1.2, description="radius in metres")
+    mass: float | None = Field(None, gt=0, le=2000, description="kilograms; empty = from kind and size")
     colour: str = "#F6A21E"
     at: tuple[float, float] | None = None
     held_by: str | None = None
@@ -125,7 +150,9 @@ class Beat(Strict):
     # action
     verb: Verb | None = None
     target: str | None = Field(None, max_length=48, description="character id, prop id or 'x,y' in metres")
+    to: str | None = Field(None, max_length=48, description="where a pushed, pulled or thrown object ends up: 'x,y' in metres, or a character")
     outcome: Literal["", "catch", "bonk", "slip"] = ""
+    reason: str = Field("", max_length=300, description="why the character does this; written by the director, shown in the plan")
     # timing
     duration: float | None = Field(None, ge=0.1, le=30)
     with_previous: bool = False
@@ -145,12 +172,25 @@ class Shot(Strict):
     start_beat: str
     type: ShotType = "medium"
     subject: str | None = None
+    group: list[str] = Field([], max_length=12, description="who must be in frame; empty = everybody near the subject")
+    lens: float | None = Field(None, ge=8, le=80, description="vertical angle of view in degrees; empty = usual for the shot type")
     move: Move = "static"
     azimuth: float = Field(0, ge=-75, le=75, description="degrees around the subject; the 180-degree line is never crossed")
     height: Literal["eye", "low", "high"] = "eye"
     depth_of_field: float = Field(0.0, ge=0, le=1)
     transition: Literal["cut", "dissolve", "fade"] = "cut"
     note: str = Field("", max_length=300)
+
+
+class ScenePlan(Strict):
+    """The director's plan. Made automatically, editable, and used by camera, lighting, sound and quality checks."""
+    purpose: str = Field("", max_length=400)
+    objectives: dict[str, str] = Field({}, description="character id -> what they want in this scene")
+    emotion: Emotion = "neutral"
+    tension: list[float] = Field([], max_length=200, description="0..1 per beat")
+    lighting: str = Field("", max_length=200)
+    music: Literal["", "playful", "gentle", "tense", "epic", "wonder", "sad", "triumph"] = ""
+    transition: str = Field("", max_length=80)
 
 
 class Scene(Strict):
@@ -163,6 +203,8 @@ class Scene(Strict):
     props: list[Prop] = []
     beats: list[Beat] = []
     shots: list[Shot] = []
+    plan: ScenePlan = ScenePlan()
+    storyline: str = Field("", max_length=80)
 
 
 class Mix(Strict):
@@ -181,9 +223,12 @@ class Output(Strict):
     fps: Literal[24, 25, 30] = 24
     language: Lang = "en"
     subtitles: Literal["off", "soft", "burned"] = "soft"
-    music: Literal["playful", "gentle", "tense", "epic", "none"] = "playful"
+    music: Literal["playful", "gentle", "tense", "epic", "wonder", "sad", "triumph", "auto", "none"] = "playful"
     mix: Mix = Mix()
     commercial: bool = True
+    quality: Literal["preview", "high", "pro", "custom"] = Field("custom", description="preset; see quality.py")
+    look: Literal["cartoon", "anime"] = Field("cartoon", description="2D drawing style")
+    physics: Literal["cartoon", "grounded"] = "cartoon"
     renderer: Literal["cycles", "eevee"] = Field("cycles", description="3D modes: cycles = best light, eevee = much faster on a Mac GPU")
     samples: int = Field(16, ge=4, le=256, description="Cycles samples for 3D modes")
 

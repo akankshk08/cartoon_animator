@@ -2,26 +2,8 @@
 from __future__ import annotations
 import re, unicodedata
 from dataclasses import dataclass, field
+from .words import FEELINGS, PLACES, THINGS, TIMES, VERBS, WEATHERS
 
-PLACES = {
-    "pond": r"pond|lake|river|stream|creek|kere|तालाब|झील|नदी|ಕೆರೆ|ನದಿ", "forest": r"forest|woods?|jungle|जंगल|वन|ಕಾಡು|ಅರಣ್ಯ",
-    "street": r"street|road|city|town|village|market|alley|shop|सड़क|गली|बाज़ार|गाँव|ಬೀದಿ|ರಸ್ತೆ|ಮಾರುಕಟ್ಟೆ|ಹಳ್ಳಿ",
-    "room": r"room|house|home|kitchen|bedroom|office|school|class(?:room)?|indoors?|hall|घर|कमरा|रसोई|स्कूल|ಮನೆ|ಕೋಣೆ|ಅಡುಗೆಮನೆ|ಶಾಲೆ",
-    "beach": r"beach|sea|ocean|shore|समुद्र|ಸಮುದ್ರ|ಕಡಲ", "meadow": r"meadow|field|hill|garden|park|farm|grass|lawn|मैदान|बगीचा|पहाड़ी|ತೋಟ|ಬೆಟ್ಟ|ಹೊಲ|ಮೈದಾನ"}
-TIMES = {"morning": r"morning|dawn|sunrise|सुबह|ಬೆಳಿಗ್ಗೆ|ಮುಂಜಾನೆ", "sunset": r"sunset|evening|dusk|शाम|ಸಂಜೆ", "night": r"night|midnight|रात|ರಾತ್ರಿ", "day": r"day|noon|afternoon|दिन|दोपहर|ಹಗಲು|ಮಧ್ಯಾಹ್ನ"}
-WEATHERS = {"rain": r"rain\w*|storm\w*|बारिश|ಮಳೆ", "snow": r"snow\w*|बर्फ|ಹಿಮ", "windy": r"wind\w*|breez\w*|हवा|ಗಾಳಿ"}
-FEELINGS = {"laughing": r"laugh\w*|giggl\w*|chuckl\w*|हंस\w*|ನಗು\w*", "sarcastic": r"sarcas\w*|dry\w*|deadpan|ironic\w*|smirk\w*", "excited": r"excite\w*|thrill\w*|shout\w*|cheer\w*|उत्साह\w*|ಉತ್ಸಾಹ\w*",
-            "happy": r"happ\w*|glad\w*|smil\w*|joy\w*|warm\w*|proud\w*|खुश\w*|ಸಂತೋಷ\w*|ಖುಷಿ\w*", "sad": r"sad\w*|cry\w*|tear\w*|disappoint\w*|quiet\w*|उदास|दुखी|ದುಃಖ\w*|ಬೇಸರ\w*",
-            "angry": r"ang(?:ry|er|rily)|furious\w*|annoy\w*|yell\w*|grump\w*|irritat\w*|गुस्स\w*|ಕೋಪ\w*", "afraid": r"afraid|scare\w*|fear\w*|nervous\w*|terrif\w*|whisper\w*|डर\w*|ಭಯ\w*|ಹೆದರ\w*",
-            "surprised": r"surpris\w*|shock\w*|amaz\w*|gasp\w*|astonish\w*|हैरान|ಆಶ್ಚರ್ಯ\w*", "confused": r"confus\w*|puzzl\w*|unsure|uncertain\w*|ಗೊಂದಲ\w*"}
-# order matters: the first match in a clause wins
-VERBS = [("toss_up", r"toss\w* .*\bup\b|juggl\w*|toss\w* .*\bair\b"), ("throw", r"throw\w*|toss\w*|hurl\w*|flings?"), ("shake_head", r"shak\w* (?:\w+ )?head"), ("facepalm", r"facepalm\w*|covers? (?:\w+ )?face|slaps? (?:\w+ )?forehead"),
-         ("run", r"runs?|running|races?|dash\w*|sprint\w*|chas\w*|hurr\w*|rush\w*|flees?"), ("jump", r"jump\w*|hops?|leaps?|bounc\w*"), ("fall", r"falls?|trips?|tumbl\w*|slips?|collaps\w*"),
-         ("climb", r"climb\w*"), ("push", r"push\w*|shov\w*"), ("pull", r"pull\w*|drag\w*|tugs?"), ("grab", r"grab\w*|picks? (?:\w+ )*up|picks|catch\w*|takes?|snatch\w*|lifts?"),
-         ("give", r"gives?|hands? (?=\w+ )|offers?"), ("drop", r"drops?"), ("dance", r"danc\w*"), ("sit", r"sits?|sitting"), ("stand", r"stands?(?: up)?|gets? up"), ("wave", r"waves?|waving"),
-         ("point", r"points?|pointing"), ("shrug", r"shrug\w*"), ("laugh", r"laugh\w*|giggl\w*|chuckl\w*"), ("gasp", r"gasp\w*|startl\w*"), ("cheer", r"cheer\w*|celebrat\w*"), ("nod", r"nods?|nodding|smiles?"),
-         ("walk", r"walk\w*|strolls?|steps?|goes|comes|approach\w*|enters?|arriv\w*|wander\w*|tiptoe\w*|leaves|exits?"), ("turn", r"turns?"), ("look", r"looks?|stares?|glances?|watch\w*|sees|notices?")]
-THINGS = {"mango": r"mango\w*|fruit|apple|orange", "ball": r"ball", "box": r"box|crate|parcel|gift|chest", "book": r"book|diary|map", "lantern": r"lantern|lamp|torch"}
 HEAD = re.compile(r"^\s*(?:#{1,3}\s+|(?:SCENE|दृश्य|ದೃಶ್ಯ)\b\s*\d*\s*[:.\-–—]?\s*|(?=(?:INT|EXT|INT/EXT|I/E)[. ]))(.*)$", re.I)
 LINE = re.compile(r"^\s*\**([^\W\d_][^:()\[\]\n*]{0,38}?)\**\s*(?:\(([^)]{1,60})\))?\s*\**[:：]\**\s*(.+)$")
 CUE = re.compile(r"^\s*([A-Z][A-Z0-9 .'\-]{1,30}?)\s*(?:\((?:V\.?O\.?|O\.?S\.?|CONT'?D|[^)]{1,40})\))?\s*$")
@@ -37,6 +19,7 @@ class Draft:
     scenes: list[dict] = field(default_factory=list)
     skipped: list[str] = field(default_factory=list)      # directions that no animation covers, shown to the user
     notes: list[str] = field(default_factory=list)
+    text: str = ""                                        # as written; the character designer looks here for "Leo the lion"
 
 
 def find(table: dict[str, str], text: str) -> str | None:
@@ -75,9 +58,8 @@ def clauses(text: str) -> list[str]:
 def actions(text: str, names: list[str], scene: dict, draft: Draft) -> None:
     """Finds who does what to whom in a stage direction."""
     rx = re.compile(r"(?<!\w)(" + "|".join(sorted(map(re.escape, names), key=len, reverse=True)) + r")(?!\w)", re.I) if names else None
-    who, found = None, False
-    parts = clauses(text)
-    for c in parts:
+    who, found, team = None, False, []
+    for c in clauses(text):
         said = [next(n for n in names if n.lower() == m.lower()) for m in rx.findall(c)] if rx else []
         verb = next(((v, m) for v, r in VERBS if (m := re.search(rf"\b(?:{r})\b", c, re.I))), None)
         if verb is None:
@@ -86,22 +68,31 @@ def actions(text: str, names: list[str], scene: dict, draft: Draft) -> None:
         v, m = verb
         before = [n for n in said if c.lower().find(n.lower()) < m.start()]
         doers = before or ([who] if who else said[:1])
-        if not doers and re.search(r"\b(they|both|everyone|all)\b", c, re.I):
-            doers = names[:2]
-        if re.search(r"\b(both|they|everyone)\b", c, re.I) and len(names) > 1:
-            doers = names[:2]
+        lead = c[:m.start()]
+        if re.search(r"\b(everyone|everybody|all|the (?:friends|group|team|others|animals))\b", lead, re.I):
+            doers = ["*"]                                    # all who are in this scene; known once the scene has been read
+        elif not before and re.search(r"\b(they|both|together)\b", lead, re.I):
+            doers = team or ["*"]
+        if len(said) > 1:
+            team = said
         if not doers:
             continue
         who, rest = doers[0], c[m.start():]
         others = [n for n in said if n not in doers]
         thing = find(THINGS, rest)
-        target = others[0] if others else None
+        target, to = others[0] if others else None, None
+        side = re.search(r"\b(left|right|away|off|out|leaves|exits?|flees?|enters?|in|into|comes|arriv\w*|back)\b", rest)
+        way = {"left": "<", "right": ">", "away": "off", "off": "off", "out": "off", "leaves": "off", "exits": "off", "exit": "off", "flees": "off", "flee": "off"}.get(side[1].lower(), "in") if side else "on"
         if thing:
             scene["props"].setdefault(thing, None)
-            if v in ("grab", "drop", "throw", "toss_up", "push", "pull", "run", "walk", "look", "point") or not target:
+            if v in ("grab", "drop", "throw", "toss_up", "push", "pull", "run", "walk", "sneak", "eat", "sniff", "jump", "look", "point") or not target:
                 target = "@" + thing
-        if v in ("walk", "run") and not target:
-            target = "-3.4,0" if re.search(r"\bleft\b", rest) else "3.4,0" if re.search(r"\b(right|away|off|leaves|exits?|flees?)\b", rest) else "0,0" if re.search(r"\b(enters?|in|comes|arriv\w*)\b", rest) else "1.8,0"
+        if v in ("push", "pull", "throw"):
+            to = others[0] if others and re.search(r"\b(to|toward|towards|at|near|onto|over to)\b", rest) else way if side and way in "<>" else None
+        if v in ("walk", "run", "sneak", "chase", "fly", "dodge") and not target:
+            target = way                                     # build.py turns this into a place, knowing who stands where
+        if v in ("hug", "high_five", "punch", "chase") and not others and len(doers) == 1 and len(names) == 2:
+            target = next(n for n in names if n != doers[0]) if doers[0] != "*" else None
         if v in ("throw", "drop", "toss_up", "give") and thing:
             scene["props"][thing] = scene["props"][thing] or who
         if v == "drop" and scene["beats"] and scene["beats"][-1].get("outcome") == "bonk":
@@ -111,9 +102,14 @@ def actions(text: str, names: list[str], scene: dict, draft: Draft) -> None:
                 continue
             thing = next(iter(scene["props"]))
         if v == "toss_up":
-            target = "2.8,0"
+            target = None
+        if v == "eat" and not thing:
+            scene["props"].setdefault("apple", None)
+            target = "@apple"
+        if thing and (size := re.search(r"\b(huge|giant|enormous|massive|heavy|big|large|small|tiny|little)\b(?=[^,.]{0,20}$|[^,.]{0,24}" + THINGS[thing].join(("(?:", ")")) + ")", rest, re.I)):
+            scene.setdefault("sizes", {})[thing] = {"huge": 1.6, "giant": 1.7, "enormous": 1.7, "massive": 1.6, "heavy": 1.2, "big": 1.3, "large": 1.3}.get(size[1].lower(), .7)
         for i, d in enumerate(doers):
-            scene["beats"].append({"kind": "action", "who": d, "verb": v, "target": others[0] if v in ("throw", "give") and others else target, "emotion": emotion(c), "with_previous": i > 0,
+            scene["beats"].append({"kind": "action", "who": d, "verb": v, "target": others[0] if v in ("throw", "give") and others else target, "to": to, "emotion": emotion(c), "with_previous": i > 0,
                                    "outcome": "bonk" if v == "toss_up" and re.search(r"\b(miss\w*|drops?|loses?|head|bonk\w*)\b", text, re.I) else "catch" if v in ("toss_up", "throw") else ""})
         found = True
     if not found and text.strip():
@@ -131,7 +127,7 @@ def cast(text: str, known: list[str]) -> list[str]:
         n = m and tidy(m[1])
         if not m and (c := CUE.match(row)) and not SKIP.match(row) and i + 1 < len(rows) and rows[i + 1].strip() and not CUE.match(rows[i + 1]):
             n = tidy(c[1])
-        if n and len(n.split()) <= 4 and n.lower() not in {x.lower() for x in out} and n.lower() not in ("note", "narration", "action", "scene", "setting"):
+        if n and len(n.split()) <= 4 and n.lower() not in {x.lower() for x in out} and n.lower() not in ("note", "narration", "action", "scene", "setting", "characters", "cast"):
             out.append(next((k for k in known if k.lower() == n.lower()), n))
     low = {x.lower() for x in out}
     return out + [k for k in known if k.lower() not in low and re.search(rf"(?<!\w){re.escape(k)}(?!\w)", text, re.I)]
@@ -209,7 +205,22 @@ def parse(text: str, known: list[str] = ()) -> Draft:
             continue
         actions(row, names, here(), d)
     d.scenes = [s for s in d.scenes if s["beats"]] or d.scenes[:1]
+    d.text = text
+    for s in d.scenes:
+        everyone(s, names)
     return d
+
+
+def everyone(scene: dict, names: list[str]) -> None:
+    """Turns "everyone" into one beat for each character who takes part in the scene."""
+    here = [n for n in names if any(n in (b.get("who"), b.get("target")) for b in scene["beats"])] or names
+    if len(here) < 2:
+        here = names
+    out = []
+    for b in scene["beats"]:
+        who = [n for n in here if n != b.get("target")] if b.get("who") == "*" else [b.get("who")]
+        out += [{**b, "who": n, **({"with_previous": b["with_previous"] or i > 0} if b["kind"] == "action" else {})} for i, n in enumerate(who)]
+    scene["beats"] = out
 
 
 def add_line(scene: dict, who: str, words: str, how: str | None, names, d: Draft) -> None:

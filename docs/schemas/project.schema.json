@@ -110,7 +110,19 @@
         "look",
         "give",
         "cheer",
-        "facepalm"
+        "facepalm",
+        "chase",
+        "sneak",
+        "stumble",
+        "eat",
+        "roar",
+        "fly",
+        "punch",
+        "dodge",
+        "hug",
+        "high_five",
+        "sniff",
+        "cry"
        ],
        "type": "string"
       },
@@ -135,6 +147,20 @@
      "description": "character id, prop id or 'x,y' in metres",
      "title": "Target"
     },
+    "to": {
+     "anyOf": [
+      {
+       "maxLength": 48,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "where a pushed, pulled or thrown object ends up: 'x,y' in metres, or a character",
+     "title": "To"
+    },
     "outcome": {
      "default": "",
      "enum": [
@@ -144,6 +170,13 @@
       "slip"
      ],
      "title": "Outcome",
+     "type": "string"
+    },
+    "reason": {
+     "default": "",
+     "description": "why the character does this; written by the director, shown in the plan",
+     "maxLength": 300,
+     "title": "Reason",
      "type": "string"
     },
     "duration": {
@@ -291,6 +324,10 @@
       "gentle",
       "tense",
       "epic",
+      "wonder",
+      "sad",
+      "triumph",
+      "auto",
       "none"
      ],
      "title": "Music",
@@ -311,6 +348,37 @@
      "default": true,
      "title": "Commercial",
      "type": "boolean"
+    },
+    "quality": {
+     "default": "custom",
+     "description": "preset; see quality.py",
+     "enum": [
+      "preview",
+      "high",
+      "pro",
+      "custom"
+     ],
+     "title": "Quality",
+     "type": "string"
+    },
+    "look": {
+     "default": "cartoon",
+     "description": "2D drawing style",
+     "enum": [
+      "cartoon",
+      "anime"
+     ],
+     "title": "Look",
+     "type": "string"
+    },
+    "physics": {
+     "default": "cartoon",
+     "enum": [
+      "cartoon",
+      "grounded"
+     ],
+     "title": "Physics",
+     "type": "string"
     },
     "renderer": {
      "default": "cycles",
@@ -349,7 +417,16 @@
       "ball",
       "box",
       "book",
-      "lantern"
+      "lantern",
+      "rock",
+      "log",
+      "barrel",
+      "apple",
+      "chest",
+      "egg",
+      "scroll",
+      "stick",
+      "gem"
      ],
      "title": "Kind",
      "type": "string"
@@ -357,10 +434,25 @@
     "size": {
      "default": 0.13,
      "description": "radius in metres",
-     "maximum": 0.8,
+     "maximum": 1.2,
      "minimum": 0.04,
      "title": "Size",
      "type": "number"
+    },
+    "mass": {
+     "anyOf": [
+      {
+       "exclusiveMinimum": 0,
+       "maximum": 2000,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "kilograms; empty = from kind and size",
+     "title": "Mass"
     },
     "colour": {
      "default": "#F6A21E",
@@ -430,7 +522,11 @@
       "forest",
       "street",
       "room",
-      "beach"
+      "beach",
+      "cave",
+      "ruins",
+      "snowfield",
+      "school"
      ],
      "title": "Location",
      "type": "string"
@@ -498,9 +594,104 @@
      },
      "title": "Shots",
      "type": "array"
+    },
+    "plan": {
+     "$ref": "#/$defs/ScenePlan",
+     "default": {
+      "purpose": "",
+      "objectives": {},
+      "emotion": "neutral",
+      "tension": [],
+      "lighting": "",
+      "music": "",
+      "transition": ""
+     }
+    },
+    "storyline": {
+     "default": "",
+     "maxLength": 80,
+     "title": "Storyline",
+     "type": "string"
     }
    },
    "title": "Scene",
+   "type": "object"
+  },
+  "ScenePlan": {
+   "additionalProperties": false,
+   "description": "The director's plan. Made automatically, editable, and used by camera, lighting, sound and quality checks.",
+   "properties": {
+    "purpose": {
+     "default": "",
+     "maxLength": 400,
+     "title": "Purpose",
+     "type": "string"
+    },
+    "objectives": {
+     "additionalProperties": {
+      "type": "string"
+     },
+     "default": {},
+     "description": "character id -> what they want in this scene",
+     "title": "Objectives",
+     "type": "object"
+    },
+    "emotion": {
+     "default": "neutral",
+     "enum": [
+      "neutral",
+      "happy",
+      "sad",
+      "angry",
+      "afraid",
+      "surprised",
+      "sarcastic",
+      "confused",
+      "excited",
+      "laughing"
+     ],
+     "title": "Emotion",
+     "type": "string"
+    },
+    "tension": {
+     "default": [],
+     "description": "0..1 per beat",
+     "items": {
+      "type": "number"
+     },
+     "maxItems": 200,
+     "title": "Tension",
+     "type": "array"
+    },
+    "lighting": {
+     "default": "",
+     "maxLength": 200,
+     "title": "Lighting",
+     "type": "string"
+    },
+    "music": {
+     "default": "",
+     "enum": [
+      "",
+      "playful",
+      "gentle",
+      "tense",
+      "epic",
+      "wonder",
+      "sad",
+      "triumph"
+     ],
+     "title": "Music",
+     "type": "string"
+    },
+    "transition": {
+     "default": "",
+     "maxLength": 80,
+     "title": "Transition",
+     "type": "string"
+    }
+   },
+   "title": "ScenePlan",
    "type": "object"
   },
   "Shot": {
@@ -524,7 +715,9 @@
       "close_up",
       "extreme_close_up",
       "over_shoulder",
-      "two_shot"
+      "two_shot",
+      "reaction",
+      "insert"
      ],
      "title": "Type",
      "type": "string"
@@ -541,6 +734,31 @@
      "default": null,
      "title": "Subject"
     },
+    "group": {
+     "default": [],
+     "description": "who must be in frame; empty = everybody near the subject",
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 12,
+     "title": "Group",
+     "type": "array"
+    },
+    "lens": {
+     "anyOf": [
+      {
+       "maximum": 80,
+       "minimum": 8,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "vertical angle of view in degrees; empty = usual for the shot type",
+     "title": "Lens"
+    },
     "move": {
      "default": "static",
      "enum": [
@@ -553,7 +771,9 @@
       "crane_up",
       "orbit",
       "rack_focus",
-      "shake"
+      "shake",
+      "dolly",
+      "crane_down"
      ],
      "title": "Move",
      "type": "string"
@@ -728,6 +948,9 @@
      "vocal": 1.0
     },
     "commercial": true,
+    "quality": "custom",
+    "look": "cartoon",
+    "physics": "cartoon",
     "renderer": "cycles",
     "samples": 16
    }

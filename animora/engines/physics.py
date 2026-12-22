@@ -1,0 +1,192 @@
+"""Weight, friction and contact. Two styles share one solver: 'grounded' uses believable numbers, 'cartoon' exaggerates
+effort, bounce and slide. Objects only move while something acts on them."""
+from __future__ import annotations
+import math
+from dataclasses import dataclass
+import numpy as np
+
+G = 9.81
+DENSITY = {"mango": 950, "ball": 35, "box": 90, "book": 600, "lantern": 300, "rock": 900, "log": 420, "barrel": 260, "apple": 850, "chest": 380, "egg": 900, "scroll": 200, "stick": 500, "gem": 2600}
+ROUND = {"mango", "ball", "apple", "egg", "rock", "log", "barrel"}          # these roll; the others slide
+TALL = {"box": 1.0, "book": .28, "chest": .75, "log": 1.0, "barrel": 1.25, "scroll": .25, "stick": .16}
+
+
+@dataclass(frozen=True)
+class Style:
+    slide: float          # friction coefficient for sliding objects
+    roll: float
+    bounce: float         # restitution
+    strain: float         # how much effort shows before a heavy object moves
+
+
+STYLES = {"cartoon": Style(.30, .05, .62, 1.0), "grounded": Style(.55, .10, .38, .55)}
+
+
+def mass(p) -> float:
+    if p.mass:
+        return p.mass
+    return DENSITY[p.kind] * 4.19 * p.size ** 3 * TALL.get(p.kind, 1.0)
+
+
+def strength(ch) -> float:
+    """Kilograms this character moves comfortably."""
+    return 38 * ch.motion.weight * ch.appearance.height ** 1.5
+
+
+@dataclass(frozen=True)
+class Contact:
+    """How a character meets an object it pushes or pulls."""
+    lean: float
+    drop: float
+    off: float            # root to object centre
+    height: float         # contact height
+
+
+def contact(d, p) -> Contact:
+    r, top = p.size, p.size * (1 + TALL.get(p.kind, 1.0))
+    if d.family == "quad":
+        z = min(max(r * .9, d.head * .8), top)
+        return Contact(.25, .10 * d.leg, d.half + (d.neck + d.head * .5) * .80 + d.mouth * .80 + r, z)
+    if d.family == "snake":
+        return Contact(.05, d.H * .30, d.H * .28 + d.mouth * .9 + r, min(max(r, d.head * .75), top))
+    if d.hands == "mouth":
+        return Contact(.35, .12 * d.leg, d.torso * math.sin(d.lean + .35) + d.mouth + r, min(top, max(r, d.head)))
+    z = min(top * .85, d.hip + d.torso * .55)
+    best = None
+    for lean in np.linspace(.22, 1.05, 12):                       # the least bending that lets the palms reach
+        for drop in np.linspace(0, .5 * d.leg, 6):
+            a = d.lean + lean * (1 - d.lean * .6)
+            sho = d.hip - drop + d.torso * .86 * math.cos(a)
+            gap = abs(sho - z)
+            if gap <= d.arm * .80:
+                cost = lean + drop / d.leg
+                if best is None or cost < best[0]:
+                    best = (cost, Contact(float(lean), float(drop), d.torso * .86 * math.sin(a) + math.sqrt((d.arm * .93) ** 2 - gap ** 2) + r, z))
+    return best[1] if best else Contact(1.05, .5 * d.leg, d.torso * .8 + d.arm * .45 + r, min(top, d.hip * .6))
+
+
+def flight(dist: float) -> float:
+    """Seconds a thrown object is in the air: longer throws are also thrown harder."""
+    return max(.5, dist / (4.2 + .45 * dist))
+
+
+def bend(d, dist: float, z: float) -> tuple[float, float]:
+    """The smallest lean and crouch that bring the hands to a point `dist` ahead at height z."""
+    best, close = None, None
+    for lean in np.linspace(.15, 1.25, 12):
+        for drop in np.linspace(0, .62 * d.leg, 8):
+            a = d.lean + lean * (1 - d.lean * .6)
+            gap = math.hypot(dist - d.torso * .86 * math.sin(a), d.hip - drop + d.torso * .86 * math.cos(a) - z)
+            cost = lean + .8 * drop / max(d.leg, 1e-6)
+            if gap <= d.arm * .98 and (best is None or cost < best[0]):
+                best = (cost, float(lean), float(drop))
+            if close is None or gap < close[0]:
+                close = (gap, float(lean), float(drop))
+    return (best or close)[1:]
+
+
+@dataclass(frozen=True)
+class Haul:
+    """The timeline of one push or pull, in seconds from the start of the beat."""
+    spot: tuple           # where the character stands to begin
+    dir: tuple            # unit travel direction of the object
+    c: Contact
+    load: float           # object mass / strength
+    t_walk: float
+    t_grip: float         # hands are on
+    t_move: float         # static friction breaks
+    t_end: float          # the character stops
+    total: float
+    start: tuple
+    dest: tuple           # where the object comes to rest
+    push_to: tuple        # where the object is when the hands let go
+    pull: bool
+
+    def progress(self, t):
+        """Share of the hauled distance covered at time t: builds up from rest, so force comes before motion."""
+        T = self.t_end - self.t_move
+        u = np.clip((np.asarray(t, float) - self.t_move) / T, 0, 1)
+        return u * u * (2.2 - 1.2 * u) if not self.pull else u * u * (3 - 2 * u)
+
+
+def haul(d, ch, p, who, obj, dest, verb: str, speed: float, style: str, need: float | None = None) -> Haul:
+    st, c = STYLES[style], contact(d, p)
+    v = np.array(dest, float) - np.array(obj, float)
+    D = float(np.linalg.norm(v))
+    if D < .3:
+        s = 1.0 if obj[0] >= who[0] else -1.0
+        v, D = np.array([s, 0.0]) * (1.5 if verb == "push" else -1.5), 1.5
+    n = v / D
+    dest = np.array(obj, float) + n * D
+    pull = verb == "pull"
+    spot = np.array(obj, float) + n * c.off * (1 if pull else -1)
+    load = float(np.clip(mass(p) / strength(ch), .02, 2.5))
+    mu = st.roll if p.kind in ROUND else st.slide
+    v_end = 1.2 * speed / (1 + .5 * load)
+    coast = 0.0 if pull or load > 1.2 else min(.35 * D, v_end ** 2 / (2 * mu * G))
+    hauled = D - coast
+    walk = math.dist(who, spot) / speed + .25 if math.dist(who, spot) > .12 else 0.0
+    # walking round the object rather than through it takes longer
+    if walk and abs(float(np.dot(np.array(spot) - who, [-n[1], n[0]]))) < p.size and np.dot(np.array(who) - obj, spot - np.array(obj)) < 0:
+        walk += 2.2 * p.size / speed
+    grip = walk + .34
+    move = grip + .12 + min(1.3, .55 * load) * st.strain
+    end = move + 1.2 * hauled / (speed / (1 + .5 * load))
+    if need and need > end - walk:
+        end = walk + need
+    return Haul(tuple(spot), tuple(n), c, load, walk, grip, move, end, end + .45, tuple(obj), tuple(dest), tuple(np.array(obj) + n * hauled), pull)
+
+
+def coast(h: Haul, fps: float) -> np.ndarray:
+    """Distance travelled after the hands let go, slowed by friction, frame by frame."""
+    left = math.dist(h.push_to, h.dest)
+    if left < 1e-3:
+        return np.zeros(1)
+    v0 = 2 * left / max(.25, 2 * left / 1.0 * .9)
+    T = 2 * left / v0
+    t = np.minimum(np.arange(int(T * fps) + 2) / fps, T)
+    return v0 * t - .5 * v0 / T * t * t
+
+
+def footprint(d, yaw: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Half the room a body takes along x and along y (depth), as it turns. Long animals need more than upright ones."""
+    c, s = np.abs(np.cos(yaw)), np.abs(np.sin(yaw))
+    long = {"quad": d.half + (d.neck + d.mouth) * .55, "snake": d.H * .42}.get(d.family, d.girth + d.torso * .7 * math.sin(d.lean))
+    wide = d.girth * 1.15 + d.limb
+    return np.maximum(long * c, wide * s) + d.limb, np.maximum(wide * c, long * s * .85) + d.limb
+
+
+def separate(tracks: dict, size: dict, moving: dict, fps: float, fixed: dict | None = None) -> dict[str, np.ndarray]:
+    """Sideways offsets (n,2) in depth that keep standing or passing bodies, and pushed objects, from sharing one place.
+    size: name -> (half x, half y); fixed: name -> (n,) 1 while that body must keep to its line (it is pushing something)."""
+    from .face import smooth
+    ids, fixed = list(tracks), fixed or {}
+    fix = {c: np.zeros_like(tracks[c]) for c in ids}
+    for turn in range(4):
+        worst = 0.0
+        for i, a in enumerate(ids):
+            for b in ids[i + 1:]:
+                fa, fb = (fixed.get(q, np.zeros(len(tracks[q]))) for q in (a, b))
+                v = tracks[b] + fix[b] - tracks[a] - fix[a]
+                gx, gy = size[a][0] + size[b][0] - np.abs(v[:, 0]), size[a][1] + size[b][1] - np.abs(v[:, 1])
+                deep = (gx > 0) & (gy > .01) & (fa * fb < 1)
+                if not deep.any():
+                    continue
+                worst = max(worst, float(gy[deep].max()))
+                edge = np.flatnonzero(np.diff(np.r_[0, deep.astype(int), 0]))
+                for s0, s1 in zip(edge[::2], edge[1::2]):        # each meeting: whoever is further back gives way backwards
+                    side = np.sign(np.median(v[s0:s1, 1])) or 1.0
+                    m = int(.5 * fps)
+                    w = np.zeros(len(v))
+                    need = gy + np.abs(v[:, 1]) - side * v[:, 1]
+                    w[s0:s1] = np.maximum(0, need[s0:s1])
+                    peak = np.array([w[max(0, k - m):k + m + 1].max() for k in range(len(w))]) if s1 - s0 < len(w) else w
+                    q = np.minimum(1.6, smooth(peak[:, None], fps * .30)[:, 0])
+                    base = .5 if moving[a] == moving[b] else .8 if moving[a] else .2
+                    wa = np.where(fa > 0, 0, np.where(fb > 0, 1, base))
+                    wa = smooth(wa.astype(float)[:, None], fps * .15)[:, 0]
+                    fix[a][:, 1] -= side * q * wa
+                    fix[b][:, 1] += side * q * (1 - wa)
+        if worst < .02:
+            break
+    return fix

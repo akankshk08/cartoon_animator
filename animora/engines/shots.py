@@ -11,7 +11,7 @@ from ..schemas import Character, Scene
 from . import edit, render2d
 from .camera import Camera
 
-RENDER_VERSION = 3          # raise when a renderer's look changes, so old cached shots are not reused
+RENDER_VERSION = 4          # raise when a renderer's look changes, so old cached shots are not reused
 
 
 # Seconds without a finished picture before the graphics chip is given up. The first one includes preparing the chip, once per computer.
@@ -36,7 +36,7 @@ def shot_key(scene: Scene, chars: dict[str, Character], bake, cam: Camera, a: in
         h.update(np.round(v, 5).tobytes())
     h.update(f"{cam.dof:.4f}{cam.aspect:.4f}".encode())
     for c in sorted(bake.actors):
-        for v in vars(bake.actors[c]).values():
+        for v in (q for q in vars(bake.actors[c]).values() if q is not None):
             h.update(np.round(np.asarray(v[a:b], float), 4).tobytes())
     for p in sorted(bake.props):
         h.update(np.round(np.asarray(bake.props[p]["pos"][a:b], float), 4).tobytes())

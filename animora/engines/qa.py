@@ -4,12 +4,8 @@ import colorsys, math, re
 import numpy as np
 from ..schemas import Character, Scene
 from . import edit
+from .qa_motion import check_bake, issue                                # noqa: F401  (part of this module's interface)
 from .skeleton import J, Dims
-
-
-def issue(code, level, where, detail, fix="flag"):
-    """level: error blocks success, warning is reported. fix names the automatic correction, or 'flag' for a person."""
-    return {"code": code, "level": level, "where": where, "detail": detail, "fix": fix}
 
 
 def check_script(scene: Scene, lines: dict, lang: str) -> list[dict]:
@@ -32,64 +28,6 @@ def check_script(scene: Scene, lines: dict, lang: str) -> list[dict]:
         if L["dur"] > .4 and not any(v not in "AX" for _, _, v in L.get("cues", [])):
             out.append(issue("lipsync_missing", "error", b.id, "The mouth never opens during this line"))
     return out
-
-
-def check_bake(scene: Scene, chars: dict[str, Character], bake) -> tuple[list[dict], dict]:
-    out, m = [], {}
-    fps = bake.fps
-    for c, a in bake.actors.items():
-        d, name = Dims(chars[c]), chars[c].name
-        P = a.joints
-        if not np.isfinite(P).all():
-            out.append(issue("invalid_pose", "error", scene.id, f"{name} has an undefined pose"))
-            continue
-        feet = P[:, [J["l_foot"], J["r_foot"]]]
-        pl = a.planted[1:] & a.planted[:-1]
-        step = np.linalg.norm(np.diff(feet[:, :, :2], axis=0), axis=2)
-        slide = float(step[pl].max()) if pl.any() else 0.0
-        low = float(P[:, :, 2].min())
-        both = pl.all(axis=1)
-        lift = float((feet[1:][:, :, 2].min(axis=1)[both] - d.foot).max()) if both.any() else 0.0
-        speed = np.linalg.norm(np.diff(P[:, J["hips"]], axis=0), axis=1) * fps
-        reach = float(a.reach_error.max())
-        arms = max(float(np.linalg.norm(P[:, J[s + "_hand"]] - P[:, J[s + "_sho"]], axis=1).max()) / d.arm for s in "lr")
-        turn = float(np.abs(np.diff(np.unwrap(a.head[:, 0]))).max() * fps)
-        m[name] = {"max_foot_slide_mm": round(slide * 1000, 1), "max_speed_m_s": round(float(speed.max()), 2), "max_reach_error_mm": round(reach * 1000), "max_arm_stretch": round(arms, 3)}
-        if slide > .02 * d.H:
-            out.append(issue("foot_slide", "warning", scene.id, f"{name}'s planted foot moves {slide * 1000:.0f} mm in one frame"))
-        if low < -.03:
-            out.append(issue("ground_penetration", "error", scene.id, f"{name} sinks {-low * 100:.0f} cm into the ground"))
-        if lift > .06 * d.H:
-            out.append(issue("floating", "warning", scene.id, f"{name} floats {lift * 100:.0f} cm above the ground while standing"))
-        if speed.max() > 11:
-            out.append(issue("teleport", "error", scene.id, f"{name} jumps position at {speed.argmax() / fps:.2f}s"))
-        if turn > 22:
-            out.append(issue("head_snap", "warning", scene.id, f"{name}'s head turns faster than looks natural"))
-        if reach > .10 * d.H:
-            out.append(issue("hand_misses_prop", "warning", scene.id, f"{name}'s hand is {reach * 100:.0f} cm away from the object it should hold"))
-    ids = list(bake.actors)
-    for i, a in enumerate(ids):
-        for b in ids[i + 1:]:
-            pa, pb = bake.actors[a].joints[:, J["hips"]], bake.actors[b].joints[:, J["hips"]]
-            need = (Dims(chars[a]).girth + Dims(chars[b]).girth) * .55
-            dist = np.linalg.norm(pa[:, :2] - pb[:, :2], axis=1)
-            hit = dist < need
-            m[f"{chars[a].name} / {chars[b].name}"] = {"closest_m": round(float(dist.min()), 2)}
-            for x, y in ((a, b), (b, a)):
-                hd, dd = bake.actors[x].joints[:, J["head"]], Dims(chars[x])
-                into = min(float(np.linalg.norm(bake.actors[y].joints[:, J[h + "_hand"]] - hd, axis=1).min()) for h in "lr")
-                if into < dd.head * .85:
-                    out.append(issue("hand_in_face", "warning", scene.id, f"{chars[y].name}'s hand goes into {chars[x].name}'s head"))
-            if hit.sum() > 2:
-                out.append(issue("bodies_overlap", "warning", scene.id, f"{chars[a].name} and {chars[b].name} pass through each other around {hit.argmax() / fps:.1f}s"))
-    for p in scene.props:
-        q = bake.props[p.id]["pos"]
-        v = np.linalg.norm(np.diff(q, axis=0), axis=1) * fps
-        if len(v) and v.max() > 14:
-            out.append(issue("prop_teleport", "error", scene.id, f"The {p.kind} jumps position at {v.argmax() / fps:.2f}s"))
-        if (q[:, 2] < p.size * .6).any():
-            out.append(issue("prop_penetration", "warning", scene.id, f"The {p.kind} sinks into the ground"))
-    return out, m
 
 
 def check_camera(shot, cam, bake, a: int, b: int, chars) -> list[dict]:

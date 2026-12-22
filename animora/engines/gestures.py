@@ -3,6 +3,7 @@ from __future__ import annotations
 import math
 
 REST = (.12, .30, -.86)
+RESTS = {"human": (.07, .20, -.92), "dinosaur": (.52, .20, -.42), "bird": (-.45, .16, -.50)}
 
 
 def env(u: float, a: float = .22, b: float = .25) -> float:
@@ -40,6 +41,30 @@ def gesture(verb: str, u: float, t: float, amp: float = 1.0, side: int = 0, ener
         b = t * 2 * math.pi * 2.0
         g.update(l=(.25, .55, .55 * s(b / 2)), r=(.25, .55, -.55 * s(b / 2)), side=.16 * s(b / 2), drop=.05 + .05 * math.cos(b),
                  roll=-.14 * s(b / 2), twist=.28 * s(b / 2))
+    elif verb == "roar":
+        k = min(1, u / .24)
+        g.update(l=(-.25, .75, -.20), r=(-.25, .75, -.20), lean=-.22 * (1 - k) + .20 * k, pitch=.12 - .34 * k + .05 * s(t * 40), drop=.05 * (1 - k), roll=.04 * s(t * 34))
+    elif verb == "punch":
+        k = min(1, max(0, (u - .30) / .22))
+        back = 1 - k
+        g.update(r=(-.45 * back + 1.02 * k, .30 * back, -.05 + .10 * k), l=(.35, .10, .10), lean=-.18 * back + .30 * k, twist=-.55 * back + .50 * k)
+    elif verb == "dodge":
+        g.update(l=(.30, .60, .15), r=(.30, .60, .15), lean=-.12)
+    elif verb == "hug":
+        g.update(l=(.82, -.10, .02), r=(.82, -.10, -.12), lean=.16, roll=.16, pitch=-.05)
+    elif verb == "high_five":
+        k = max(0, 1 - abs(u - .45) / .16)
+        g.update(r=(.62 + .22 * k, .05, .80), lean=.08 * k, twist=.20 * k)
+    elif verb == "sniff":
+        g.update(lean=.34, pitch=.30 + .07 * s(t * 19), drop=.05)
+    elif verb == "cry":
+        g.update(l=(.50, -.10, .40), r=(.50, -.10, .40), lean=.16 + .03 * s(t * 17), pitch=.30 + .05 * s(t * 17), drop=.03 + .012 * s(t * 17))
+    elif verb == "eat":
+        g.update(pitch=-.05 + .06 * s(t * 13), lean=.03)
+    elif verb == "sneak":
+        g.update(l=(.52, .16, -.12 + .06 * s(t * 5)), r=(.52, .16, -.12 - .06 * s(t * 5)))
+    elif verb == "stumble":
+        g.update(l=(.35, .85, .25 + .55 * s(t * 19)), r=(.35, .85, .25 - .55 * s(t * 19)))
     elif verb == "talk":
         # one hand leads, the other supports; size follows how loud the voice is
         a = (.45 + .55 * energy) * amp

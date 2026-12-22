@@ -3,42 +3,126 @@
   "Appearance": {
    "additionalProperties": false,
    "properties": {
+    "rig": {
+     "default": "toon",
+     "description": "skeleton family; each has its own anatomy, gaits and way of holding things",
+     "enum": [
+      "toon",
+      "human",
+      "biped",
+      "quadruped",
+      "snake",
+      "dinosaur",
+      "bird",
+      "dragon"
+     ],
+     "title": "Rig",
+     "type": "string"
+    },
+    "species": {
+     "default": "",
+     "maxLength": 40,
+     "title": "Species",
+     "type": "string"
+    },
+    "build": {
+     "default": "athletic",
+     "enum": [
+      "slim",
+      "athletic",
+      "barrel",
+      "pear",
+      "round"
+     ],
+     "title": "Build",
+     "type": "string"
+    },
+    "length": {
+     "default": 0,
+     "description": "body length / height for animals; 0 = usual for the species",
+     "maximum": 6,
+     "minimum": 0,
+     "title": "Length",
+     "type": "number"
+    },
+    "snout": {
+     "default": "button",
+     "enum": [
+      "button",
+      "short",
+      "long",
+      "pig",
+      "jaw",
+      "serpent",
+      "beak",
+      "human"
+     ],
+     "title": "Snout",
+     "type": "string"
+    },
+    "pattern": {
+     "default": "none",
+     "enum": [
+      "none",
+      "stripes",
+      "spots",
+      "bands",
+      "scales"
+     ],
+     "title": "Pattern",
+     "type": "string"
+    },
+    "hair": {
+     "default": "none",
+     "enum": [
+      "none",
+      "mane",
+      "crest",
+      "short",
+      "long",
+      "spiky",
+      "bun",
+      "curly"
+     ],
+     "title": "Hair",
+     "type": "string"
+    },
     "height": {
      "default": 1.0,
-     "maximum": 2.4,
-     "minimum": 0.5,
+     "maximum": 3.2,
+     "minimum": 0.3,
      "title": "Height",
      "type": "number"
     },
     "head": {
      "default": 0.23,
      "description": "head radius / height",
-     "maximum": 0.32,
-     "minimum": 0.14,
+     "maximum": 0.34,
+     "minimum": 0.06,
      "title": "Head",
      "type": "number"
     },
     "girth": {
      "default": 0.17,
      "description": "body radius / height",
-     "maximum": 0.3,
-     "minimum": 0.09,
+     "maximum": 0.32,
+     "minimum": 0.03,
      "title": "Girth",
      "type": "number"
     },
     "legs": {
      "default": 0.24,
      "description": "leg length / height",
-     "maximum": 0.42,
-     "minimum": 0.14,
+     "maximum": 0.6,
+     "minimum": 0.0,
      "title": "Legs",
      "type": "number"
     },
     "limb": {
      "default": 0.045,
      "description": "limb radius / height",
-     "maximum": 0.09,
-     "minimum": 0.02,
+     "maximum": 0.1,
+     "minimum": 0.01,
      "title": "Limb",
      "type": "number"
     },
@@ -49,6 +133,8 @@
       "round",
       "pointed",
       "horns",
+      "flop",
+      "human",
       "none"
      ],
      "title": "Ears",
@@ -70,6 +156,9 @@
      "enum": [
       "scarf",
       "vest",
+      "shirt",
+      "dress",
+      "cape",
       "none"
      ],
      "title": "Clothing",
@@ -85,6 +174,10 @@
      "enum": [
       "puff",
       "long",
+      "tuft",
+      "brush",
+      "curl",
+      "heavy",
       "none"
      ],
      "title": "Tail",
@@ -104,11 +197,65 @@
       "belly": "#FFE3B8",
       "accent": "#2F9C95",
       "nose": "#4A2B2B",
-      "iris": "#3B7A57"
+      "iris": "#3B7A57",
+      "pattern": "#4A2E22",
+      "cloth2": "#46506E"
      }
     }
    },
    "title": "Appearance",
+   "type": "object"
+  },
+  "Model": {
+   "additionalProperties": false,
+   "description": "A rigged or static model the user supplied. Licence and author are required before commercial export.",
+   "properties": {
+    "file": {
+     "maxLength": 200,
+     "title": "File",
+     "type": "string"
+    },
+    "licence": {
+     "default": "",
+     "maxLength": 200,
+     "title": "Licence",
+     "type": "string"
+    },
+    "author": {
+     "default": "",
+     "maxLength": 200,
+     "title": "Author",
+     "type": "string"
+    },
+    "bones": {
+     "additionalProperties": {
+      "type": "string"
+     },
+     "default": {},
+     "description": "studio joint -> bone name in the file",
+     "title": "Bones",
+     "type": "object"
+    },
+    "scale": {
+     "default": 1.0,
+     "exclusiveMinimum": 0,
+     "maximum": 1000,
+     "title": "Scale",
+     "type": "number"
+    },
+    "turn": {
+     "default": 0,
+     "description": "degrees, when the model does not face forward",
+     "maximum": 360,
+     "minimum": -360,
+     "title": "Turn",
+     "type": "number"
+    }
+   },
+   "required": [
+    "file"
+   ],
+   "title": "Model",
    "type": "object"
   },
   "MotionStyle": {
@@ -166,6 +313,18 @@
     "iris": {
      "default": "#3B7A57",
      "title": "Iris",
+     "type": "string"
+    },
+    "pattern": {
+     "default": "#4A2E22",
+     "description": "stripes, spots, mane or hair",
+     "title": "Pattern",
+     "type": "string"
+    },
+    "cloth2": {
+     "default": "#46506E",
+     "description": "trousers, skirt or second cloth",
+     "title": "Cloth2",
      "type": "string"
     }
    },
@@ -287,6 +446,13 @@
   "appearance": {
    "$ref": "#/$defs/Appearance",
    "default": {
+    "rig": "toon",
+    "species": "",
+    "build": "athletic",
+    "length": 0.0,
+    "snout": "button",
+    "pattern": "none",
+    "hair": "none",
     "height": 1.0,
     "head": 0.23,
     "girth": 0.17,
@@ -301,9 +467,11 @@
     "palette": {
      "accent": "#2F9C95",
      "belly": "#FFE3B8",
+     "cloth2": "#46506E",
      "fur": "#F28C38",
      "iris": "#3B7A57",
-     "nose": "#4A2B2B"
+     "nose": "#4A2B2B",
+     "pattern": "#4A2E22"
     }
    }
   },
@@ -338,6 +506,26 @@
    },
    "title": "References",
    "type": "array"
+  },
+  "model": {
+   "anyOf": [
+    {
+     "$ref": "#/$defs/Model"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null
+  },
+  "pronounce": {
+   "additionalProperties": {
+    "type": "string"
+   },
+   "default": {},
+   "description": "word -> how this character should say it",
+   "title": "Pronounce",
+   "type": "object"
   },
   "source": {
    "default": "original",
