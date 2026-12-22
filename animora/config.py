@@ -1,0 +1,78 @@
+"""Paths and settings. Everything can be overridden from the environment or .env (see config/env.example)."""
+from __future__ import annotations
+import os, shutil, sys
+from dataclasses import dataclass, field
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def _load_env() -> None:
+    f = ROOT / ".env"
+    if not f.exists():
+        return
+    for raw in f.read_text().splitlines():
+        line = raw.strip()
+        if line and not line.startswith("#") and "=" in line:
+            k, v = line.split("=", 1)
+            os.environ.setdefault(k.strip(), v.strip().strip('"'))
+
+
+_load_env()
+
+
+def _p(name: str, default: Path) -> Path:
+    return Path(os.environ.get(name) or default).expanduser().resolve()
+
+
+def _num(name: str, default: float) -> float:
+    raw = os.environ.get(name)
+    try:
+        return float(raw) if raw else default
+    except ValueError:
+        raise SystemExit(f"Setting {name} must be a number, got {raw!r}")
+
+
+@dataclass
+class Settings:
+    data: Path = field(default_factory=lambda: _p("ANIMORA_DATA", ROOT / "data"))
+    models: Path = field(default_factory=lambda: _p("ANIMORA_MODELS", ROOT / "models"))
+    port: int = field(default_factory=lambda: int(_num("ANIMORA_PORT", 8420)))
+    min_free_disk_gb: float = field(default_factory=lambda: _num("ANIMORA_MIN_FREE_DISK_GB", 5))
+    min_free_mem_gb: float = field(default_factory=lambda: _num("ANIMORA_MIN_FREE_MEM_GB", 2))
+    max_retries: int = field(default_factory=lambda: int(_num("ANIMORA_MAX_RETRIES", 2)))
+    ollama_url: str = field(default_factory=lambda: os.environ.get("ANIMORA_OLLAMA_URL", "http://127.0.0.1:11434"))
+    ollama_model: str = field(default_factory=lambda: os.environ.get("ANIMORA_OLLAMA_MODEL", "qwen3:4b"))
+    comfy_url: str = field(default_factory=lambda: os.environ.get("ANIMORA_COMFYUI_URL", "http://127.0.0.1:8188"))
+    lemo_path: str = field(default_factory=lambda: os.environ.get("ANIMORA_LEMO_PATH", ""))
+    blender_python: str = field(default_factory=lambda: os.environ.get("ANIMORA_BLENDER_PYTHON", ""))
+
+    def __post_init__(self) -> None:
+        for d in (self.data, self.data / "projects", self.data / "characters", self.models):
+            d.mkdir(parents=True, exist_ok=True)
+
+    @property
+    def ffmpeg(self) -> str:
+        return os.environ.get("ANIMORA_FFMPEG") or shutil.which("ffmpeg") or "ffmpeg"
+
+    @property
+    def ffprobe(self) -> str:
+        return os.environ.get("ANIMORA_FFPROBE") or shutil.which("ffprobe") or "ffprobe"
+
+    @property
+    def rhubarb(self) -> str | None:
+        env = os.environ.get("ANIMORA_RHUBARB")
+        if env and Path(env).exists():
+            return env
+        for c in sorted(self.models.glob("rhubarb/**/rhubarb")):
+            if c.is_file():
+                return str(c)
+        return shutil.which("rhubarb")
+
+    @property
+    def python3d(self) -> str:
+        """Interpreter that can `import bpy`. Defaults to the app's own environment."""
+        return self.blender_python or sys.executable
+
+
+settings = Settings()

@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.venv/
+__pycache__/
+.pytest_cache/
+data/
+models/
+vendor/
+*.log
+.DS_Store

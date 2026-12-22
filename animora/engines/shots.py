@@ -1,0 +1,153 @@
+"""Renders individual shots with a content-addressed cache, so an unchanged shot is never rendered twice."""
+from __future__ import annotations
+import hashlib, json, multiprocessing, os, shutil, subprocess, time
+from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
+from dataclasses import replace
+from pathlib import Path
+import numpy as np
+import psutil
+from ..config import ROOT, settings
+from ..schemas import Character, Scene
+from . import edit, render2d
+from .camera import Camera
+
+RENDER_VERSION = 3          # raise when a renderer's look changes, so old cached shots are not reused
+
+
+class Cancelled(Exception):
+    pass
+
+
+def shot_key(scene: Scene, chars: dict[str, Character], bake, cam: Camera, a: int, b: int, mode: str, size, opts: dict) -> str:
+    h = hashlib.sha256()
+    look = {"v": RENDER_VERSION, "mode": mode, "size": list(size), "fps": bake.fps, "opts": opts if mode != "2d" else {}, "set": [scene.location, scene.time, scene.weather],
+            "props": [p.model_dump() for p in scene.props], "chars": {c: [ch.appearance.model_dump(), ch.motion.model_dump()] for c, ch in chars.items()}, "a": a, "n": b - a}
+    h.update(json.dumps(look, sort_keys=True).encode())
+    for v in (cam.eye, cam.look, cam.fov, cam.focus):
+        h.update(np.round(v, 5).tobytes())
+    h.update(f"{cam.dof:.4f}{cam.aspect:.4f}".encode())
+    for c in sorted(bake.actors):
+        for v in vars(bake.actors[c]).values():
+            h.update(np.round(np.asarray(v[a:b], float), 4).tobytes())
+    for p in sorted(bake.props):
+        h.update(np.round(np.asarray(bake.props[p]["pos"][a:b], float), 4).tobytes())
+        h.update(np.round(np.asarray(bake.props[p]["roll"][a:b], float), 4).tobytes())
+    return h.hexdigest()[:24]
+
+
+def _paint_job(scene, chars, bake, cam, a, b, size, clip, stop: str) -> None:
+    render2d.render_shot(scene, chars, bake, cam, a, b, size, clip, cancelled=lambda: Path(stop).exists())
+
+
+def render_2d(items: list[dict], scene, chars, bake, size, work: Path, ctl) -> None:
+    """Paints several shots at once, one process per shot, within the memory and cores that are free."""
+    if not items:
+        return
+    work.mkdir(parents=True, exist_ok=True)
+    stop = work / "stop"
+    stop.unlink(missing_ok=True)
+    lean = replace(bake, timed=[])
+    spare = int(psutil.virtual_memory().available / 1024 ** 3 / .8)
+    n = max(1, min(len(items), (os.cpu_count() or 2) - 1, 6, spare))
+    pool = ProcessPoolExecutor(n, mp_context=multiprocessing.get_context("spawn"))
+    try:
+        todo = {pool.submit(_paint_job, scene, chars, lean, i["cam"], i["a"], i["b"], size, i["clip"], str(stop)): i for i in items}
+        while todo:
+            done, _ = wait(todo, timeout=.4, return_when=FIRST_COMPLETED)
+            if ctl.cancelled():
+                raise Cancelled()
+            for f in done:
+                f.result()
+                ctl.frames(todo.pop(f), 1)
+    except BaseException:
+        stop.touch()
+        raise
+    finally:
+        pool.shutdown(wait=True, cancel_futures=True)
+        stop.unlink(missing_ok=True)
+
+
+def render_3d(items: list[dict], scene: Scene, chars, bake, size, mode: str, opts: dict, work: Path, ctl, save_blend: Path | None = None) -> dict:
+    """One Blender process renders every missing frame of the given shots; finished frames survive a crash or a cancel."""
+    work.mkdir(parents=True, exist_ok=True)
+    bake.save(work / "bake.npz")
+    shots = []
+    for it in items:
+        it["frames"].mkdir(parents=True, exist_ok=True)
+        cp = work / f"{it['shot'].id}.camera.npz"
+        np.savez(cp, **vars(it["cam"]))
+        shots.append({"id": it["shot"].id, "start": it["a"], "camera": str(cp), "out": str(it["frames"]), "frames": list(range(it["a"], it["b"]))})
+    job = {"mode": mode, "size": list(size), "samples": opts["samples"], "engine": opts["renderer"], "scene": scene.model_dump(), "characters": [c.model_dump() for c in chars.values()],
+           "bake": str(work / "bake.npz"), "shots": shots, "save_blend": str(save_blend) if save_blend else None}
+    jp = work / "job.json"
+    jp.write_text(json.dumps(job), encoding="utf-8")
+    log = (work / "blender.log").open("w", encoding="utf-8")
+    proc = subprocess.Popen([settings.python3d, "-m", "animora.engines.worker3d", str(jp)], cwd=ROOT, stdout=subprocess.PIPE, stderr=log, text=True, encoding="utf-8", errors="replace")
+    info, secs, by_id = {"device": "?"}, [], {it["shot"].id: it for it in items}
+    done = {it["shot"].id: len(list(it["frames"].glob("[0-9]*.png"))) for it in items}
+    try:
+        for ln in proc.stdout:
+            if ctl.cancelled():
+                raise Cancelled()
+            if not ln.startswith("{"):
+                continue
+            r = json.loads(ln)
+            if "device" in r:
+                info.update(r)
+                ctl.log(f"Blender {r.get('blender', '')} is rendering on {r['device']}")
+            elif "frame" in r:
+                it = by_id[r["shot"]]
+                secs.append(r["seconds"])
+                done[r["shot"]] += 1
+                ctl.frames(it, done[r["shot"]] / (it["b"] - it["a"]))
+        code = proc.wait()
+    finally:
+        if proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(10)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+        log.close()
+    if code:
+        tail = (work / "blender.log").read_text(encoding="utf-8", errors="replace").strip()[-500:]
+        raise RuntimeError(f"Blender stopped unexpectedly: {tail or 'exit code ' + str(code)}")
+    info["frames"], info["seconds_per_frame"] = len(secs), round(float(np.mean(secs)), 2) if secs else None
+    return info
+
+
+def bloom(rgb: np.ndarray, k: int = 0) -> np.ndarray:
+    """Soft glow around bright areas for the cinematic mode."""
+    import cv2
+    small = cv2.resize(rgb, None, fx=.25, fy=.25, interpolation=cv2.INTER_AREA).astype(np.float32)
+    glow = cv2.GaussianBlur(np.maximum(small - 170, 0) * 1.4, (0, 0), small.shape[0] / 28)
+    glow = cv2.resize(glow, (rgb.shape[1], rgb.shape[0]), interpolation=cv2.INTER_LINEAR)
+    x = rgb.astype(np.float32)
+    return (255 - (255 - x) * (1 - np.clip(glow, 0, 255) / 255 * .55)).clip(0, 255).astype(np.uint8)
+
+
+def finish_3d(item: dict, size, fps: float, mode: str) -> None:
+    fs = [item["frames"] / f"{i:06d}.png" for i in range(item["a"], item["b"])]
+    edit.encode_frames(fs, item["clip"], size, fps, bloom if mode == "cinematic" else None)
+
+
+def drop_frames(item: dict, frames: list[int] | None) -> None:
+    """Forget a rendered shot, or only some of its frames, so that they are rendered again."""
+    item["clip"].unlink(missing_ok=True)
+    if item["frames"].exists():
+        if frames is None:
+            shutil.rmtree(item["frames"])
+        else:
+            for k in frames:
+                (item["frames"] / f"{item['a'] + k:06d}.png").unlink(missing_ok=True)
+
+
+def clean_cache(root: Path, keep: set[str], older_than_days: float = 0) -> int:
+    """Deletes cached shots that no current film uses. Returns the bytes freed."""
+    freed, limit = 0, time.time() - older_than_days * 86400
+    for p in list(root.glob("*")):
+        if p.name.split(".")[0] in keep or p.stat().st_mtime > limit:
+            continue
+        freed += sum(f.stat().st_size for f in p.rglob("*") if f.is_file()) if p.is_dir() else p.stat().st_size
+        shutil.rmtree(p) if p.is_dir() else p.unlink()
+    return freed

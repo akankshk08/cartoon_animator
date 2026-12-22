@@ -1,0 +1,207 @@
+"""The scene schema: the one format every engine reads and writes."""
+from __future__ import annotations
+import re, uuid
+from typing import Literal
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+Mode = Literal["2d", "3d", "cinematic"]
+Lang = Literal["en", "hi", "kn"]
+Emotion = Literal["neutral", "happy", "sad", "angry", "afraid", "surprised", "sarcastic", "confused", "excited", "laughing"]
+Verb = Literal["walk", "run", "jump", "sit", "stand", "fall", "turn", "climb", "grab", "hold", "throw", "toss_up", "drop",
+               "push", "pull", "dance", "wave", "point", "shrug", "laugh", "gasp", "nod", "shake_head", "look", "give", "cheer", "facepalm"]
+ShotType = Literal["establishing", "wide", "medium", "close_up", "extreme_close_up", "over_shoulder", "two_shot"]
+Move = Literal["static", "push_in", "pull_out", "pan", "tilt", "track", "crane_up", "orbit", "rack_focus", "shake"]
+Location = Literal["meadow", "pond", "forest", "street", "room", "beach"]
+TimeOfDay = Literal["morning", "day", "sunset", "night"]
+Weather = Literal["clear", "windy", "rain", "snow"]
+HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
+ID = r"^[a-z0-9_-]{1,48}$"
+
+
+def new_id(prefix: str) -> str:
+    return f"{prefix}_{uuid.uuid4().hex[:10]}"
+
+
+class Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid", validate_assignment=True)
+
+
+class Palette(Strict):
+    fur: str = "#F28C38"
+    belly: str = "#FFE3B8"
+    accent: str = "#2F9C95"
+    nose: str = "#4A2B2B"
+    iris: str = "#3B7A57"
+
+    @field_validator("*")
+    @classmethod
+    def hexes(cls, v: str) -> str:
+        if not HEX.match(v):
+            raise ValueError("colours must look like #A1B2C3")
+        return v.upper()
+
+
+class Appearance(Strict):
+    height: float = Field(1.0, ge=0.5, le=2.4)
+    head: float = Field(0.23, ge=0.14, le=0.32, description="head radius / height")
+    girth: float = Field(0.17, ge=0.09, le=0.30, description="body radius / height")
+    legs: float = Field(0.24, ge=0.14, le=0.42, description="leg length / height")
+    limb: float = Field(0.045, ge=0.02, le=0.09, description="limb radius / height")
+    ears: Literal["long", "round", "pointed", "horns", "none"] = "long"
+    topper: Literal["sprout", "tuft", "cap", "none"] = "none"
+    clothing: Literal["scarf", "vest", "none"] = "none"
+    glasses: bool = False
+    tail: Literal["puff", "long", "none"] = "none"
+    brow: float = Field(1.0, ge=0.4, le=2.2)
+    palette: Palette = Palette()
+
+
+class Voice(Strict):
+    engine: Literal["kokoro", "recording"] = "kokoro"
+    voices: dict[Lang, str] = {"en": "af_bella", "hi": "hf_alpha"}
+    pitch: float = Field(0, ge=-8, le=8, description="semitones, moves formants too")
+    speed: float = Field(1.0, ge=0.6, le=1.6)
+    energy: float = Field(1.0, ge=0.4, le=1.6)
+    expressiveness: float = Field(1.0, ge=0, le=2)
+    pause: float = Field(0.18, ge=0, le=1.5, description="seconds of silence after each line")
+
+
+class MotionStyle(Strict):
+    bounce: float = Field(1.0, ge=0, le=2)
+    weight: float = Field(1.0, ge=0.4, le=2, description="heavier characters move slower and land harder")
+    exaggeration: float = Field(1.0, ge=0.3, le=2)
+
+
+class Character(Strict):
+    id: str = Field(default_factory=lambda: new_id("char"), pattern=ID)
+    name: str = Field(min_length=1, max_length=40)
+    description: str = Field("", max_length=2000)
+    personality: str = Field("", max_length=1000)
+    motivation: str = Field("", max_length=1000)
+    relationships: dict[str, str] = {}
+    appearance: Appearance = Appearance()
+    voice: Voice = Voice()
+    motion: MotionStyle = MotionStyle()
+    references: list[str] = []
+    source: str = Field("original", max_length=200, description="who made this design; used by the licence report")
+    rights_confirmed: bool = False
+    locked: bool = False
+
+    @field_validator("name")
+    @classmethod
+    def clean(cls, v: str) -> str:
+        v = v.strip()
+        if not v or any(c in v for c in "[]():\n"):
+            raise ValueError("names cannot contain brackets, colons or line breaks")
+        return v
+
+
+class Prop(Strict):
+    id: str = Field(pattern=ID)
+    kind: Literal["mango", "ball", "box", "book", "lantern"] = "ball"
+    size: float = Field(0.13, ge=0.04, le=0.8, description="radius in metres")
+    colour: str = "#F6A21E"
+    at: tuple[float, float] | None = None
+    held_by: str | None = None
+
+    @field_validator("colour")
+    @classmethod
+    def hexc(cls, v: str) -> str:
+        if not HEX.match(v):
+            raise ValueError("colours must look like #A1B2C3")
+        return v
+
+
+class Beat(Strict):
+    """One line of dialogue, one physical action, or one pause."""
+    id: str = Field(default_factory=lambda: new_id("b"), pattern=ID)
+    kind: Literal["line", "action", "pause"]
+    character: str | None = None
+    # line
+    text: str = Field("", max_length=600)
+    translations: dict[Lang, str] = {}
+    emotion: Emotion = "neutral"
+    recording: str | None = None
+    # action
+    verb: Verb | None = None
+    target: str | None = Field(None, max_length=48, description="character id, prop id or 'x,y' in metres")
+    outcome: Literal["", "catch", "bonk", "slip"] = ""
+    # timing
+    duration: float | None = Field(None, ge=0.1, le=30)
+    with_previous: bool = False
+    offset: float = Field(0.0, ge=-5, le=10)
+
+    @model_validator(mode="after")
+    def complete(self):
+        if self.kind == "line" and not (self.character and self.text.strip()):
+            raise ValueError("a line needs a character and text")
+        if self.kind == "action" and not (self.character and self.verb):
+            raise ValueError("an action needs a character and a verb")
+        return self
+
+
+class Shot(Strict):
+    id: str = Field(default_factory=lambda: new_id("shot"), pattern=ID)
+    start_beat: str
+    type: ShotType = "medium"
+    subject: str | None = None
+    move: Move = "static"
+    azimuth: float = Field(0, ge=-75, le=75, description="degrees around the subject; the 180-degree line is never crossed")
+    height: Literal["eye", "low", "high"] = "eye"
+    depth_of_field: float = Field(0.0, ge=0, le=1)
+    transition: Literal["cut", "dissolve", "fade"] = "cut"
+    note: str = Field("", max_length=300)
+
+
+class Scene(Strict):
+    id: str = Field(default_factory=lambda: new_id("scene"), pattern=ID)
+    title: str = Field("Scene", max_length=120)
+    location: Location = "meadow"
+    time: TimeOfDay = "day"
+    weather: Weather = "clear"
+    marks: dict[str, tuple[float, float]] = {}
+    props: list[Prop] = []
+    beats: list[Beat] = []
+    shots: list[Shot] = []
+
+
+class Output(Strict):
+    aspect: Literal["16:9", "9:16"] = "16:9"
+    height: Literal[360, 540, 720, 1080, 1440, 2160] = 1080
+    fps: Literal[24, 25, 30] = 24
+    language: Lang = "en"
+    subtitles: Literal["off", "soft", "burned"] = "soft"
+    music: Literal["playful", "gentle", "tense", "epic", "none"] = "playful"
+    commercial: bool = True
+    renderer: Literal["cycles", "eevee"] = Field("cycles", description="3D modes: cycles = best light, eevee = much faster on a Mac GPU")
+    samples: int = Field(16, ge=4, le=256, description="Cycles samples for 3D modes")
+
+    @property
+    def size(self) -> tuple[int, int]:
+        """(width, height); `height` is the short side for vertical video as well."""
+        long = round(self.height * 16 / 9 / 2) * 2
+        return (long, self.height) if self.aspect == "16:9" else (self.height, long)
+
+
+class Project(Strict):
+    id: str = Field(default_factory=lambda: new_id("proj"), pattern=ID)
+    title: str = Field("Untitled", min_length=1, max_length=120)
+    format: Literal["standalone", "short_film", "episode"] = "standalone"
+    series: str = Field("", max_length=120)
+    season: int = Field(1, ge=1, le=99)
+    episode: int = Field(1, ge=1, le=999)
+    audience: Literal["preschool", "kids", "family", "teen"] = "family"
+    mode: Mode = "2d"
+    story_mode: Literal["generated", "assisted", "manual"] = "manual"
+    story: str = Field("", max_length=200_000, description="the user's own words, never rewritten by the app")
+    dialogue_locked: bool = True
+    characters: list[str] = []
+    scenes: list[Scene] = []
+    output: Output = Output()
+
+    @model_validator(mode="after")
+    def unique_ids(self):
+        ids = [x.id for s in self.scenes for x in (s, *s.beats, *s.shots)]
+        if len(ids) != len(set(ids)):
+            raise ValueError("scene, beat and shot ids must be unique")
+        return self
