@@ -1,7 +1,7 @@
 {
  "film": "The Bridge of Six",
  "mode": "2d",
- "made": "2026-12-22T20:30:07+00:00",
+ "made": "2026-12-22T22:17:20+00:00",
  "status": "passed",
  "duration_s": 78.79,
  "native_resolution": [
@@ -12,7 +12,7 @@
  "fps": 24,
  "quality": "high",
  "language": "en",
- "bytes": 24385229,
+ "bytes": 24216477,
  "technical": {
   "errors": [],
   "warnings": [
@@ -33,13 +33,13 @@
   "shots": {
    "scene_56eb3e2b09_s1": {
     "frames": 24,
-    "flicker_p95": 0.1,
+    "flicker_p95": 0.11,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Aru": 0.9,
      "Tikka": 1.5,
      "Finn": 4.2,
-     "Popo": 1.5,
+     "Popo": 1.4,
      "Sesha": 5.4,
      "Dodo": 1.3
     },
@@ -86,7 +86,7 @@
    },
    "scene_56eb3e2b09_s9": {
     "frames": 74,
-    "flicker_p95": 0.17,
+    "flicker_p95": 0.18,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Tikka": 0.2,
@@ -122,7 +122,7 @@
    },
    "scene_56eb3e2b09_s12": {
     "frames": 73,
-    "flicker_p95": 0.11,
+    "flicker_p95": 0.12,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Aru": 0.3,
@@ -133,20 +133,20 @@
    },
    "scene_fa941cceec_s1": {
     "frames": 48,
-    "flicker_p95": 0.08,
+    "flicker_p95": 0.07,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Aru": 1.9,
      "Tikka": 1.0,
-     "Finn": 7.1,
-     "Popo": 1.8,
+     "Finn": 7.6,
+     "Popo": 1.4,
      "Dodo": 1.0
     },
     "attempts": 1
    },
    "scene_fa941cceec_s2": {
     "frames": 59,
-    "flicker_p95": 1.37,
+    "flicker_p95": 1.24,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Tikka": 0.9
@@ -159,8 +159,8 @@
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Aru": 0.8,
-     "Tikka": 0.9,
-     "Finn": 0.4,
+     "Tikka": 0.7,
+     "Finn": 0.3,
      "Popo": 1.3,
      "Dodo": 1.2
     },
@@ -168,12 +168,12 @@
    },
    "scene_fa941cceec_s4": {
     "frames": 40,
-    "flicker_p95": 0.24,
+    "flicker_p95": 0.26,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Aru": 0.5,
      "Tikka": 0.9,
-     "Popo": 0.3,
+     "Popo": 0.4,
      "Dodo": 0.6
     },
     "attempts": 1
@@ -189,7 +189,7 @@
    },
    "scene_fa941cceec_s6": {
     "frames": 21,
-    "flicker_p95": 0.34,
+    "flicker_p95": 0.29,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Finn": 0.2,
@@ -208,7 +208,7 @@
    },
    "scene_fa941cceec_s9": {
     "frames": 85,
-    "flicker_p95": 1.06,
+    "flicker_p95": 1.08,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Popo": 0.1
@@ -220,7 +220,7 @@
     "flicker_p95": 0.09,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
-     "Finn": 0.2,
+     "Finn": 0.4,
      "Popo": 0.1
     },
     "attempts": 1
@@ -239,7 +239,7 @@
    },
    "scene_fa941cceec_s12": {
     "frames": 36,
-    "flicker_p95": 0.21,
+    "flicker_p95": 0.22,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Aru": 0.7,
@@ -251,11 +251,11 @@
    },
    "scene_fa941cceec_s14": {
     "frames": 29,
-    "flicker_p95": 0.16,
+    "flicker_p95": 0.15,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Aru": 0.2,
-     "Tikka": 0.7,
+     "Tikka": 0.4,
      "Finn": 0.2,
      "Popo": 0.1
     },
@@ -275,8 +275,8 @@
     "flicker_p95": 0.03,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
-     "Tikka": 0.2,
-     "Finn": 0.5,
+     "Tikka": 0.5,
+     "Finn": 0.6,
      "Popo": 0.3,
      "Dodo": 0.6
     },
@@ -284,7 +284,7 @@
    },
    "scene_fa941cceec_s18": {
     "frames": 61,
-    "flicker_p95": 0.52,
+    "flicker_p95": 0.51,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Dodo": 1.2
@@ -293,7 +293,7 @@
    },
    "scene_fa941cceec_s19": {
     "frames": 34,
-    "flicker_p95": 0.09,
+    "flicker_p95": 0.1,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Popo": 0.1,
@@ -323,13 +323,13 @@
    },
    "scene_89d75d5e95_s1": {
     "frames": 42,
-    "flicker_p95": 0.08,
+    "flicker_p95": 0.07,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Aru": 1.3,
      "Finn": 3.4,
      "Popo": 8.2,
-     "Sesha": 31.9
+     "Sesha": 31.2
     },
     "attempts": 1
    },
@@ -342,7 +342,7 @@
    },
    "scene_89d75d5e95_s3": {
     "frames": 62,
-    "flicker_p95": 0.41,
+    "flicker_p95": 0.4,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Aru": 1.1,
@@ -362,19 +362,19 @@
    },
    "scene_89d75d5e95_s6": {
     "frames": 75,
-    "flicker_p95": 0.13,
+    "flicker_p95": 0.12,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Aru": 1.0,
      "Finn": 0.7,
      "Popo": 6.8,
-     "Sesha": 19.8
+     "Sesha": 20.1
     },
     "attempts": 1
    },
    "scene_89d75d5e95_s7": {
     "frames": 53,
-    "flicker_p95": 0.14,
+    "flicker_p95": 0.13,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Popo": 6.3,
@@ -384,12 +384,12 @@
    },
    "scene_89d75d5e95_s8": {
     "frames": 54,
-    "flicker_p95": 0.18,
+    "flicker_p95": 0.19,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Aru": 1.1,
-     "Popo": 5.5,
-     "Sesha": 77.5
+     "Popo": 5.9,
+     "Sesha": 76.6
     },
     "attempts": 1
    },
@@ -404,13 +404,13 @@
    },
    "scene_89d75d5e95_s11": {
     "frames": 94,
-    "flicker_p95": 0.12,
+    "flicker_p95": 0.13,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Aru": 0.7,
      "Finn": 1.2,
-     "Popo": 5.7,
-     "Sesha": 17.9
+     "Popo": 6.5,
+     "Sesha": 18.1
     },
     "attempts": 1
    }
@@ -1114,13 +1114,13 @@
   }
  ],
  "performance": {
-  "voice_and_animation_s": 54.4,
-  "render_and_inspect_s": 1552.9,
-  "sound_s": 12.6,
-  "edit_s": 95.9,
-  "final_inspection_s": 11.8,
-  "total_s": 1727.6,
-  "peak_memory_gb": 1.86,
+  "voice_and_animation_s": 28.6,
+  "render_and_inspect_s": 1047.9,
+  "sound_s": 8.9,
+  "edit_s": 45.3,
+  "final_inspection_s": 4.8,
+  "total_s": 1135.5,
+  "peak_memory_gb": 1.76,
   "frames": 1915,
   "shots_from_cache": 0,
   "frames_rendered_3d": null,
@@ -1134,8 +1134,8 @@
    "arch": "x86_64",
    "cores": 4,
    "memory_gb": 15.7,
-   "memory_free_gb": 13.9,
-   "disk_free_gb": 36.2,
+   "memory_free_gb": 14.8,
+   "disk_free_gb": 34.1,
    "accelerator": "none (processor only)",
    "apple_silicon": false,
    "python": "3.13.18"

@@ -65,13 +65,13 @@ Before is commit `0260e76`, after is commit `4ca6526`. All numbers are in `demo/
 | Mouth shut on m, b and p | four clips | 17 of 17 | 17 of 17 |
 | Dive for the mango | planted foot slides at most, per frame | 29.9 mm | 29.9 mm |
 
-The whole films, drawn at 1920 x 1080 on four processor cores while a 3D film used the same cores:
+The whole films, drawn at 1920 x 1080 on four processor cores, with commit `6c1aed1` (after the clips above, plants stopped coming and going when somebody walks past them):
 
 | | Six animals | Anime |
 |---|---|---|
 | Length | 78.8 s | 63.3 s |
-| Time to make | 28.8 min | 24.1 min |
-| Peak memory | 1.86 GB | 1.82 GB |
+| Time to make | 18.9 min | 11.2 min |
+| Peak memory | 1.76 GB | 1.74 GB |
 | Actions of the script that are shown | 6 of 6 | 6 of 6 |
 | Technical errors / warnings | 0 / 1 | 0 / 0 |
 
