@@ -55,6 +55,20 @@ class Memory(threading.Thread):
             self.peak = max(self.peak, total)
 
 
+def guess_line(b: Beat) -> dict:
+    """Stand-in timing for a line that has no voice yet. Used for the storyboard only, never for a film."""
+    d = .35 + len(b.text) / 14
+    n = max(1, int(d / .16))
+    return {"dur": d, "wav": None, "env": [.6] * int(d * 100), "cues": [(i * .16, i * .16 + .16, "CBDX"[i % 4]) for i in range(n)], "lips": {"engine": "none", "score": 0, "closures": 0}, "text": b.text}
+
+
+def draft_lines(p: Project, chars, folder: Path) -> dict[str, dict]:
+    try:
+        return record_lines(p, chars, folder / "voice", folder)
+    except voice.VoiceError:
+        return {b.id: guess_line(b) for s in p.scenes for b in s.beats if b.kind == "line"}
+
+
 def record_lines(p: Project, chars, out: Path, project_dir: Path) -> dict[str, dict]:
     """Voices plus mouth shapes for every line in the film's language."""
     beats = [b for s in p.scenes for b in s.beats if b.kind == "line"]
@@ -105,6 +119,8 @@ def mix_audio(p: Project, built: list[dict], total: float, reactions, stems: Pat
         events += [(t0 + e["t"], e["kind"]) for e in s["bake"].events]
         action += [(t0 + x.t0, t0 + x.t1, .95) for x in s["bake"].timed if x.beat.verb in director.BIG]
     mixer.score(tr, p.output.music, total, action)
+    for k, g in p.output.mix.model_dump().items():
+        tr.t[k] *= g
     depth, target = 11.0, -16.0
     for k in range(settings.max_retries + 1):
         y, levels = mixer.mixdown(tr, prof, depth, target)
@@ -119,6 +135,7 @@ def mix_audio(p: Project, built: list[dict], total: float, reactions, stems: Pat
         corrections.append({"where": "mix", "problem": ", ".join(i["code"] for i in found if i["fix"] in fixes), "action": f"ducking {depth:g} dB, target {target:g} LUFS", "attempt": k + 1})
         ctl.log("Rebalanced the sound mix")
     mixer.write_stems(tr, stems)
+    (stems.parent / "timeline.json").write_text(json.dumps({"total": round(total, 3), "cues": tr.cues}, ensure_ascii=False), encoding="utf-8")
     levels["ducking_db"] = depth
     return y, levels, found
 
@@ -201,7 +218,7 @@ def assemble(built: list[dict], p: Project, work: Path) -> tuple[list[Path], lis
     return parts, joins, durs
 
 
-def prepare(p: Project, chars, folder: Path, ctl, corrections, problems, metrics) -> tuple[list[dict], dict, float, list]:
+def prepare(p: Project, chars, folder: Path, ctl, corrections, problems, metrics, draft: bool = False) -> tuple[list[dict], dict, float, list]:
     """Everything that happens before rendering: voices, lip sync, animation, cameras."""
     lang, fps = p.output.language, p.output.fps
     if not p.scenes or not any(s.beats for s in p.scenes):
@@ -211,8 +228,8 @@ def prepare(p: Project, chars, folder: Path, ctl, corrections, problems, metrics
         raise ProductionError(f"These characters no longer exist: {', '.join(missing)}")
     ctl.stage("Recording voices", 0)
     try:
-        lines = record_lines(p, chars, folder / "voice", folder)
-        reactions = record_reactions(p, chars, folder / "voice", folder)
+        lines = draft_lines(p, chars, folder) if draft else record_lines(p, chars, folder / "voice", folder)
+        reactions = {} if draft else record_reactions(p, chars, folder / "voice", folder)
     except voice.VoiceError as e:
         raise ProductionError(str(e)) from e
     if ctl.cancelled():
@@ -317,3 +334,34 @@ def summarise(p, built, problems, corrections, metrics, levels, lines, times, pe
                             "seconds_per_frame_3d": round(float(np.mean(spf)), 2) if spf else None, "device": engine_info[0]["device"] if engine_info else "processor (2D)" if p.mode == "2d" else "cache", "samples": p.output.samples if p.mode != "2d" else None, "machine": hardware.machine()},
             "licences": {"commercial_ready": rights["commercial_ready"], "blockers": rights["blockers"]},
             "artistic": "Not measured. Acting, humour, beauty and story quality need a person to watch the film."}
+
+
+def still(p: Project, chars: dict[str, Character], folder: Path, shot_id: str, ctl) -> Path:
+    """One finished-quality frame from the middle of a shot, rendered by the film's real engine."""
+    bad = hardware.preflight(p.mode)
+    if bad:
+        raise ProductionError(" ".join(bad))
+    p = p.model_copy(deep=True)
+    built, *_ = prepare(p, chars, folder, ctl, [], [], {"motion": {}}, draft=True)
+    s, it = next(((s, i) for s in built for i in s["items"] if i["shot"].id == shot_id), (None, None))
+    if it is None:
+        raise ProductionError("That shot no longer exists. Refresh the storyboard.")
+    k = (it["b"] - it["a"]) // 2
+    c = it["cam"]
+    one = camera.Camera(c.eye[k:k + 1], c.look[k:k + 1], c.fov[k:k + 1], c.focus[k:k + 1], c.dof, c.aspect)
+    i, out = it["a"] + k, folder / "stills"
+    out.mkdir(exist_ok=True)
+    ctl.total = 1
+    ctl.stage("Rendering", 0)
+    path = out / f"{it['key']}.png"
+    if p.mode == "2d":
+        import cv2
+        W, H = p.output.size
+        cv2.imwrite(str(path), shotlib.render2d.paint(s["scene"], s["chars"], s["bake"], one, i, 0, W, H, {})[:, :, ::-1])
+        return path
+    tmp = folder / "work" / f"still_{it['key']}"
+    item = {**it, "a": i, "b": i + 1, "cam": one, "frames": tmp}
+    shotlib.drop_frames({**item, "clip": tmp / "none"}, None)
+    shotlib.render_3d([item], s["scene"], s["chars"], s["bake"], p.output.size, p.mode, it["opts"], folder / "work" / "still", ctl)
+    (tmp / f"{i:06d}.png").replace(path)
+    return path

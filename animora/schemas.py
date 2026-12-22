@@ -165,6 +165,16 @@ class Scene(Strict):
     shots: list[Shot] = []
 
 
+class Mix(Strict):
+    """Fader positions; 1 is the automatic level."""
+    dialogue: float = Field(1.0, ge=0, le=2)
+    vocal: float = Field(1.0, ge=0, le=2)
+    music: float = Field(1.0, ge=0, le=2)
+    foley: float = Field(1.0, ge=0, le=2)
+    cartoon: float = Field(1.0, ge=0, le=2)
+    ambience: float = Field(1.0, ge=0, le=2)
+
+
 class Output(Strict):
     aspect: Literal["16:9", "9:16"] = "16:9"
     height: Literal[360, 540, 720, 1080, 1440, 2160] = 1080
@@ -172,6 +182,7 @@ class Output(Strict):
     language: Lang = "en"
     subtitles: Literal["off", "soft", "burned"] = "soft"
     music: Literal["playful", "gentle", "tense", "epic", "none"] = "playful"
+    mix: Mix = Mix()
     commercial: bool = True
     renderer: Literal["cycles", "eevee"] = Field("cycles", description="3D modes: cycles = best light, eevee = much faster on a Mac GPU")
     samples: int = Field(16, ge=4, le=256, description="Cycles samples for 3D modes")
