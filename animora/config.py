@@ -53,14 +53,14 @@ class Settings:
 
     @property
     def ffmpeg(self) -> str:
-        """Your own FFmpeg when there is one, otherwise the copy that the installer added to the app's environment."""
-        found = os.environ.get("ANIMORA_FFMPEG") or shutil.which("ffmpeg")
+        """The copy that the installer added, because it draws Hindi and Kannada subtitles correctly and is the same everywhere. ANIMORA_FFMPEG overrides it."""
+        found = os.environ.get("ANIMORA_FFMPEG")
         if not found:
             try:
                 import imageio_ffmpeg
                 found = imageio_ffmpeg.get_ffmpeg_exe()
             except (ImportError, RuntimeError):
-                found = "ffmpeg"
+                found = shutil.which("ffmpeg") or "ffmpeg"
         return found
 
     @property

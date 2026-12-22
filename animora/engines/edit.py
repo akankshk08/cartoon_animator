@@ -119,8 +119,10 @@ def final(parts: list[Path], joins: list[str], durations: list[float], audio: Pa
     if burn and srt is not None:
         if not has_filter("subtitles"):
             raise EditError("This FFmpeg cannot burn subtitles (it was built without libass). Choose soft subtitles instead.")
-        q = str(srt.resolve()).replace("\\", "/").replace(":", "\\:").replace("'", "\\'")
-        tail += f",subtitles='{q}':force_style='FontSize=20,Outline=1.6,Shadow=0,MarginV=26'"
+        said = srt.read_text(encoding="utf-8")
+        font = "Noto Sans Kannada" if re.search("[\u0c80-\u0cff]", said) else "Noto Sans Devanagari" if re.search("[\u0900-\u097f]", said) else "Noto Sans"
+        q, d = (str(x.resolve()).replace("\\", "/").replace(":", "\\:").replace("'", "\\'") for x in (srt, Path(__file__).parent / "fonts"))
+        tail += f",subtitles='{q}':fontsdir='{d}':force_style='FontName={font},Bold=1,FontSize=20,Outline=1.6,Shadow=0,MarginV=26'"
     g.append(f"{last}{tail},format=yuv420p[v]")
     n = len(parts)
     cmd += ["-filter_complex", ";".join(g), "-map", "[v]", "-map", f"{n}:a"]

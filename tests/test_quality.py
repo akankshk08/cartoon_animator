@@ -158,3 +158,14 @@ def test_sound_faults_are_found():
 def test_missing_voices_are_found():
     sc = demo.project("2d").scenes[0]
     assert codes(qa.check_script(sc, {}, "en")) == {"dialogue_missing"}
+
+
+@pytest.mark.parametrize("name,text", [("Noto Sans", "Is that the last mango?"), ("Noto Sans Devanagari", "क्या यह आखिरी आम है?"), ("Noto Sans Kannada", "ಇದು ಕೊನೆಯ ಮಾವು!")])
+def test_burned_subtitles_have_their_letters(tmp_path, name, text):
+    """The bundled fonts hold every letter of the three languages, so no box characters appear."""
+    from PIL import ImageFont
+    from pathlib import Path
+    f = Path(edit.__file__).parent / "fonts" / (name.replace(" ", "") + "-Bold.ttf")
+    font, missing = ImageFont.truetype(str(f), 40), ImageFont.truetype(str(f), 40).getmask("\uffff").getbbox()
+    for ch in set(text) - set(" ?!"):
+        assert bytes(font.getmask(ch)) != bytes(font.getmask("\uffff")), ch

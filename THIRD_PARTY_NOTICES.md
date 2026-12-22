@@ -53,6 +53,13 @@ Checked 2026-12-22. Checked against each project's own licence file on the date 
 - Commercial use: yes
 - Note: Used by the app's own screens, not in films. Licence texts are in animora/web/fonts.
 
+## Noto Sans (Latin, Devanagari, Kannada)
+- Licence: OFL-1.1
+- Source: https://github.com/notofonts/notofonts.github.io
+- Role: font
+- Commercial use: yes
+- Note: Draws subtitles that are burned into the picture. Films may use it freely; keep the licence text in animora/engines/fonts.
+
 ## FFmpeg with x264
 - Licence: GPL-2.0-or-later (builds with x264)
 - Source: https://github.com/FFmpeg/FFmpeg
