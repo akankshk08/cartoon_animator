@@ -41,6 +41,8 @@ class Ollama:
     id = "ollama"
 
     def ready(self) -> tuple[bool, str]:
+        if not local(settings.ollama_url):
+            return False, "ANIMORA_OLLAMA_URL must point to this computer (127.0.0.1)."
         tags = _get(f"{settings.ollama_url}/api/tags")
         names = [m.get("name", "") for m in (tags or {}).get("models", [])]
         want = settings.ollama_model
@@ -49,6 +51,8 @@ class Ollama:
         return False, f"Ollama is running, but this model is missing. In a terminal, run: ollama pull {want}" if tags is not None else f"Install Ollama, then run: ollama pull {want}"
 
     def ask(self, system: str, user: str, schema: dict | None = None, limit: int = 2500, heat: float = .8) -> str:
+        if not local(settings.ollama_url):
+            raise WriterError("ANIMORA_OLLAMA_URL must point to this computer (127.0.0.1).")
         body = {"model": settings.ollama_model, "stream": False, "think": False, "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
                 "options": {"temperature": heat, "repeat_penalty": 1.08, "num_predict": limit, "num_ctx": 8192}, "keep_alive": "60s"}
         if schema:

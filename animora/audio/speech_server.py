@@ -22,6 +22,9 @@ def ready() -> tuple[bool, str]:
 
 
 def say(job: dict) -> dict:
+    from ..story.models import local
+    if not local(settings.speech_url):
+        return {"error": "ANIMORA_SPEECH_URL must point to this computer (127.0.0.1)"}
     body = json.dumps({"model": "tts-1", "input": job["text"], "voice": job["voice"] or "default", "speed": job["speed"], "response_format": "wav"}).encode()
     try:
         with urllib.request.urlopen(urllib.request.Request(f"{settings.speech_url}/v1/audio/speech", body, {"Content-Type": "application/json"}), timeout=300) as r:
