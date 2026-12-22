@@ -62,8 +62,9 @@ def resume(jid: str) -> dict:
 
 def renders(pid: str, limit: int = 20) -> list[dict]:
     with store.db() as c:
-        rows = c.execute("SELECT id, job_id, kind, status, summary, created_at FROM renders WHERE project_id=? ORDER BY created_at DESC LIMIT ?", (pid, limit)).fetchall()
-    return [{**dict(r), "summary": json.loads(r["summary"])} for r in rows]
+        rows = c.execute("SELECT id, job_id, kind, status, summary, folder, created_at FROM renders WHERE project_id=? ORDER BY created_at DESC LIMIT ?", (pid, limit)).fetchall()
+    home = store.folder(pid) / "renders"
+    return [{**{k: r[k] for k in r.keys() if k != "folder"}, "summary": json.loads(r["summary"]), "stems": (home / r["folder"] / "stems").is_dir()} for r in rows]
 
 
 def render_folder(rid: str):

@@ -18,14 +18,14 @@ export default async function sound() {
     const head = svg('line', { x1: 0, x2: 0, y1: 0, y2: TRACKS.length * L + 22, class: 'playhead' }), tip = h('p.faint', { role: 'status' }, 'Point at a sound to see what it is. Click anywhere to jump there.');
     const el = svg('svg', { viewBox: `0 0 ${W} ${TRACKS.length * L + 22}`, class: 'timeline', width: W, height: TRACKS.length * L + 22, role: 'img', 'aria-label': `${t.cues.length} sounds over ${clock(t.total)}`, onclick: (e) => { v.currentTime = (e.clientX - el.getBoundingClientRect().left) / el.getBoundingClientRect().width * t.total; } });
     for (let s = 0; s < t.total; s += 2) el.append(svg('line', { x1: x(s), x2: x(s), y1: 18, y2: TRACKS.length * L + 22, class: 'tick' }), svg('text', { x: x(s) + 3, y: 12, class: 'cap' }, `${s} s`));
-    TRACKS.forEach(([k], i) => t.cues.filter((c) => c.track === k).forEach((c) => el.append(svg('rect', { x: x(Math.max(0, c.t)), y: 22 + i * L, width: Math.max(3, x(c.dur) - 1), height: L - 8, rx: 3, class: `cue ${k}`, onpointerenter: () => fill(tip, `${words(c.sound.startsWith('b') && k === 'dialogue' ? 'line' : c.sound)} at ${clock(c.t)}, ${c.dur.toFixed(2)} s`) }))));
+    TRACKS.forEach(([k], i) => t.cues.filter((c) => c.track === k).forEach((c) => el.append(svg('rect', { x: x(Math.max(0, c.t)), y: 22 + i * L, width: Math.max(3, x(c.dur) - 1), height: L - 8, rx: 3, class: `cue ${k}`, onpointerenter: () => fill(tip, `${k === 'dialogue' ? 'Line' : words(c.sound)} at ${clock(c.t)}, ${c.dur.toFixed(2)} s`) }))));
     el.append(head);
     let on = true;
     (function tick() { if (!on) return; head.setAttribute('transform', `translate(${x(v.currentTime)},0)`); requestAnimationFrame(tick); })();
     stop = () => { on = false; v.pause(); };
     const a = rep.technical.audio;
     return h('div.stack', {}, h('div.sound', {}, v, h('dl.facts', {}, [['Loudness', `${a.loudness_lufs} LUFS (target -16)`], ['Highest peak', `${a.peak_dbfs} dB`], ['Dialogue above everything else', a.voice_over_bed_db === null ? 'No dialogue' : `${a.voice_over_bed_db} dB`], ['Music lowered under speech by', `${a.ducking_db} dB`]].map(([k, w]) => [h('dt', {}, k), h('dd', {}, w)]))),
-      h('div.mix', {}, h('div.names', {}, TRACKS.map(([k, n]) => h('div', {}, h('span', {}, n), h('a', { href: `/api/renders/${r.id}/stems/${k}.wav`, download: `${k}.wav`, 'aria-label': `Download the ${n} track` }, 'WAV')))), h('div.scroll', {}, el)), tip);
+      h('div.mix', {}, h('div.names', {}, TRACKS.map(([k, n]) => h('div', {}, h('span', {}, n), r.stems && h('a', { href: `/api/renders/${r.id}/stems/${k}.wav`, download: `${k}.wav`, 'aria-label': `Download the ${n} track` }, 'WAV')))), h('div.scroll', {}, el)), tip, !r.stems && h('p.faint', {}, 'This example came without its separate sound tracks. Your own renders have them as WAV files.'));
   }));
   const pct = (v) => `${Math.round(v * 100)}%`;
   return { leave: () => stop(), node: h('div.stack.big', {}, h('h1', {}, 'Sound'), box, h('section.stack', {}, h('h2', {}, 'Levels'), h('p.soft', {}, 'Changes apply to the next render. Pictures that did not change are reused, so a new mix takes less than a minute.'),
