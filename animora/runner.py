@@ -3,6 +3,7 @@ from __future__ import annotations
 import json, sys, time, traceback
 from datetime import datetime
 from . import production, store
+from .engines.comfy import ComfyError
 from .engines.edit import EditError
 from .engines.shots import Cancelled
 from .schemas import Character, Project, new_id
@@ -62,7 +63,7 @@ def main(jid: str) -> int:
     if r["kind"] == "preview":
         p.output.height, p.output.samples = 360, 4
         p.output.commercial = False                      # a preview is for the user's own eyes
-    if r["kind"] == "still":
+    if r["kind"] in ("still", "take"):
         p.output.samples = max(p.output.samples, 16)
     if opts.get("scene"):
         p.scenes = [s for s in p.scenes if s.id == opts["scene"]] or p.scenes
@@ -78,17 +79,22 @@ def main(jid: str) -> int:
             path = production.still(p, chars, folder, opts["shot"], ctl)
             finish("done", "Finished", {"still": path.name})
             return 0
+        if r["kind"] == "take":
+            from .engines import comfy
+            first = production.still(p, chars, folder, opts["shot"], ctl)
+            path = comfy.take(first, opts["prompt"], opts["seconds"], folder / "takes" / f"{jid}.mp4", ctl)
+            finish("done", "Finished", {"take": path.name, "shot": opts["shot"]})
+            return 0
         rep = production.produce(p, chars, folder, out, ctl, set(opts.get("force", [])))
         with store.db() as c:
             rid = new_id("film")
-            c.execute("INSERT INTO renders (id,project_id,job_id,kind,folder,status,summary,created_at) VALUES (?,?,?,?,?,?,?,?)", (rid, r["project_id"], jid, r["kind"], name, rep["status"], json.dumps(
-                {k: rep[k] for k in ("duration_s", "native_resolution", "fps", "language", "mode", "correction_count", "bytes")} | {"warnings": len(rep["technical"]["warnings"]), "errors": len(rep["technical"]["errors"]), "seconds": rep["performance"]["total_s"]}), time.time()))
+            c.execute("INSERT INTO renders (id,project_id,job_id,kind,folder,status,summary,created_at) VALUES (?,?,?,?,?,?,?,?)", (rid, r["project_id"], jid, r["kind"], name, rep["status"], json.dumps(store.summary(rep)), time.time()))
         ctl.log("Finished" if rep["status"] == "passed" else "Finished, but some checks still fail. See the quality report.")
         finish("done", "Finished" if rep["status"] == "passed" else "Finished, needs review", {"render": rid, "status": rep["status"]})
         return 0
     except (Cancelled, InterruptedError):
         finish("cancelled", "Cancelled")
-    except (production.ProductionError, EditError) as e:
+    except (production.ProductionError, EditError, ComfyError) as e:
         finish("failed", "Stopped", error=str(e))
     except Exception as e:
         traceback.print_exc()

@@ -56,7 +56,7 @@ def capabilities() -> list[dict]:
     add("ffmpeg", "FFmpeg", "working" if "xfade" in ff else "unavailable", _run(settings.ffmpeg, "-version").split("\n")[0][:80] if ff else "Not found. Run the installer.", "Encoding, editing, grading")
     add("skia", "2D engine", "working" if importlib.util.find_spec("skia") else "unavailable", "Vector renderer for 2D Cartoon", "Mode 1")
     bpy = importlib.util.find_spec("bpy") is not None or bool(settings.blender_python)
-    add("blender", "Blender", "working" if bpy else "unavailable", f"Renders on {m['accelerator']}" if bpy else "Not installed. Run the installer.", "Modes 2 and 3")
+    add("blender", "Blender", "working" if bpy else "unavailable", ("Renders on the processor, which is slow" if m["accelerator"].startswith("none") else f"Renders on the graphics chip ({m['accelerator']})") if bpy else "Not installed. Run the installer.", "Modes 2 and 3")
     from .audio.voice import available
     for lang, label in (("en", "English"), ("hi", "Hindi"), ("kn", "Kannada")):
         ok, why = available(lang)

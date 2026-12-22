@@ -115,6 +115,14 @@ def hue_at(img: np.ndarray, x: float, y: float, r: int):
     return (h, s, v)
 
 
+def covers(cam, k: int, joints, head: float, xy, z: float) -> bool:
+    """True when any part of this body lies between the camera and the point xy at depth z."""
+    q, depth = cam.project(joints, k)
+    up, _ = cam.project(joints + np.array([0, 0, .1]), k)
+    reach = np.linalg.norm(up - q, axis=1) / .1 * head * 1.9          # picture size of a head with its ears
+    return bool(((depth < z) & (depth > 0) & (np.linalg.norm(q - xy, axis=1) < reach)).any())
+
+
 def check_frames(shot, path, cam, bake, a: int, b: int, chars, size, expect: int, still_ok=False) -> tuple[list[dict], dict]:
     """Decodes the finished shot and looks for technical faults and colour drift."""
     out = []
@@ -166,7 +174,7 @@ def check_frames(shot, path, cam, bake, a: int, b: int, chars, size, expect: int
             if (p - hd) @ (cam.eye[k] - hd) <= 0:
                 continue
             xy, z = cam.project(p[None], k)
-            if any(np.linalg.norm(o.joints[a + k, J["head"]] - cam.eye[k]) < z[0] and abs(cam.project(o.joints[a + k, J["head"]][None], k)[0][0, 0] - xy[0, 0]) < .25 for q, o in bake.actors.items() if q != c):
+            if any(covers(cam, k, o.joints[a + k], Dims(chars[q]).head, xy[0], z[0]) for q, o in bake.actors.items() if q != c):
                 continue                                       # somebody stands in front
             s = hue_at(F[k], xy[0, 0] * H + W / 2, xy[0, 1] * H + H / 2, 1)
             if s and s[1] > .15:

@@ -97,7 +97,9 @@ def build_scene(scene, chars, lines, mode, fps):
     """Animation and shots for one scene."""
     cast = {b.character for b in scene.beats if b.character} | set(scene.marks)
     sc = {c: chars[c] for c in chars if c in cast} or chars
-    if not scene.shots:
+    known = {b.id for b in scene.beats}
+    scene.shots = [x for x in scene.shots if x.start_beat in known]
+    if not scene.shots or scene.shots[0].start_beat != scene.beats[0].id:
         scene.shots = director.direct(scene, sc, mode)
     bk = make_bake(scene, sc, lines, fps)
     return sc, bk, director.shot_ranges(scene, bk.timed, bk.n, fps)

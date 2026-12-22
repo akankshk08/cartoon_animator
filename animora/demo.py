@@ -1,5 +1,6 @@
 """The bundled original demonstration film: 'The Last Mango'. Written for this project; no third-party material."""
 from .schemas import (Appearance, Beat, Character, MotionStyle, Output, Palette, Project, Prop, Scene, Voice)
+from .story.textout import write
 
 ZUZU = Character(
     id="zuzu", name="Zuzu", source="Original character designed for Animora Studio", rights_confirmed=True, locked=True,
@@ -61,6 +62,7 @@ def project(mode="2d") -> Project:
             A("c8", "zuzu", "laugh", emotion="laughing", duration=1.9),
             A("c9", "grumbo", "laugh", with_previous=True, offset=.25, emotion="laughing", duration=1.8),
         ])
-    return Project(id=f"demo_{mode}", title="The Last Mango", mode=mode, story_mode="manual", characters=["zuzu", "grumbo"], scenes=[s1, s2],
-                   story="Original demonstration screenplay for Animora Studio.",
-                   output=Output(music="playful" if mode != "cinematic" else "gentle"))
+    p = Project(id=f"demo_{mode}", title="The Last Mango", mode=mode, story_mode="manual", characters=["zuzu", "grumbo"], scenes=[s1, s2],
+                output=Output(music="playful" if mode != "cinematic" else "gentle"))
+    p.story = write(p, {c.id: c for c in (ZUZU, GRUMBO)})
+    return p

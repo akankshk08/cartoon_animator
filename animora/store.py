@@ -1,9 +1,9 @@
 """SQLite storage. Every table is created by a numbered migration that can also be undone."""
 from __future__ import annotations
-import json, sqlite3, time
+import json, shutil, sqlite3, time
 from contextlib import contextmanager
 from pathlib import Path
-from .config import settings
+from .config import ROOT, settings
 from .schemas import Character, Project, new_id
 
 MIGRATIONS = [
@@ -12,7 +12,7 @@ MIGRATIONS = [
         CREATE INDEX projects_updated ON projects (updated_at DESC);
         CREATE TABLE characters (id TEXT PRIMARY KEY, name TEXT NOT NULL, data TEXT NOT NULL, locked INTEGER NOT NULL DEFAULT 0 CHECK (locked IN (0,1)), created_at REAL NOT NULL, updated_at REAL NOT NULL, deleted_at REAL);
         CREATE INDEX characters_name ON characters (name);
-        CREATE TABLE jobs (id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE, kind TEXT NOT NULL CHECK (kind IN ('film','preview','still')),
+        CREATE TABLE jobs (id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE, kind TEXT NOT NULL CHECK (kind IN ('film','preview','still','take')),
           status TEXT NOT NULL CHECK (status IN ('queued','running','done','failed','cancelled','interrupted')), stage TEXT NOT NULL DEFAULT '', fraction REAL NOT NULL DEFAULT 0, eta REAL,
           options TEXT NOT NULL DEFAULT '{}', snapshot TEXT NOT NULL, log TEXT NOT NULL DEFAULT '[]', result TEXT, error TEXT, cancel INTEGER NOT NULL DEFAULT 0, attempts INTEGER NOT NULL DEFAULT 0, pid INTEGER,
           created_at REAL NOT NULL, started_at REAL, finished_at REAL);
@@ -197,6 +197,23 @@ def seed() -> None:
         p = demo.project(m)
         p.title = f"The Last Mango ({label})"
         save_project(p)
+        sample(p, m)
+
+
+def sample(p, mode: str) -> None:
+    """Adds the finished example film that ships in demo/, with the report of the computer that made it."""
+    src = ROOT / "demo" / mode
+    if not (src / "film.mp4").exists() or not (src / "report.json").exists():
+        return
+    rep, now, jid = json.loads((src / "report.json").read_text(encoding="utf-8")), time.time(), new_id("job")
+    shutil.copytree(src, folder(p.id) / "renders" / "sample", dirs_exist_ok=True)
+    with db() as c:
+        c.execute("INSERT INTO jobs (id,project_id,kind,status,stage,fraction,options,snapshot,log,created_at) VALUES (?,?,'film','done','Finished',1,'{}',?,?,?)", (jid, p.id, json.dumps({"project": p.model_dump(), "characters": [x.model_dump() for x in cast(p).values()]}, ensure_ascii=False), json.dumps([f"This example came with the app. It was rendered on: {rep['performance']['device']}"]), now))
+        c.execute("INSERT INTO renders (id,project_id,job_id,kind,folder,status,summary,created_at) VALUES (?,?,?,'film','sample',?,?,?)", (new_id("film"), p.id, jid, rep["status"], json.dumps(summary(rep)), now))
+
+
+def summary(rep: dict) -> dict:
+    return {k: rep[k] for k in ("duration_s", "native_resolution", "fps", "language", "mode", "correction_count", "bytes")} | {"warnings": len(rep["technical"]["warnings"]), "errors": len(rep["technical"]["errors"]), "seconds": rep["performance"]["total_s"]}
 
 
 __all__ = ["new_id"]

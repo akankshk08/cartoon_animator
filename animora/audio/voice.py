@@ -18,6 +18,10 @@ VERSION = 6
 TIMING_LAG = .075
 
 
+VOICES = {"en": ["af_bella", "af_heart", "af_nova", "af_sarah", "af_sky", "af_nicole", "af_river", "am_fenrir", "am_puck", "am_michael", "am_onyx", "am_echo", "am_santa", "bf_emma", "bf_isabella", "bf_alice", "bm_george", "bm_fable", "bm_lewis", "bm_daniel"],
+          "hi": ["hf_alpha", "hf_beta", "hm_omega", "hm_psi"], "kn": []}
+
+
 class VoiceError(RuntimeError):
     pass
 

@@ -58,6 +58,9 @@ def tidy(name: str) -> str:
 
 def heading(raw: str, n: int, draft: Draft) -> dict:
     raw = raw.strip()
+    m = re.match(r"^(.+?)\s*\(([^)]*)\)$", raw)            # "The big race (street, night)"
+    if m and find(PLACES, m[2]):
+        return {**heading(m[2], n, draft), "title": m[1][:120]}
     place = find(PLACES, raw)
     if not place:
         draft.notes.append(f"Scene {n}: no built-in set matches \"{raw[:60] or 'this scene'}\", so it uses the meadow. You can change it in the scene editor.")

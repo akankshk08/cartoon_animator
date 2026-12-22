@@ -11,7 +11,7 @@ def _load_env() -> None:
     f = ROOT / ".env"
     if not f.exists():
         return
-    for raw in f.read_text().splitlines():
+    for raw in f.read_text(encoding="utf-8").splitlines():
         line = raw.strip()
         if line and not line.startswith("#") and "=" in line:
             k, v = line.split("=", 1)
@@ -64,7 +64,8 @@ class Settings:
         env = os.environ.get("ANIMORA_RHUBARB")
         if env and Path(env).exists():
             return env
-        for c in sorted(self.models.glob("rhubarb/**/rhubarb")):
+        name = "rhubarb.exe" if os.name == "nt" else "rhubarb"
+        for c in sorted(self.models.glob(f"rhubarb/**/{name}")):
             if c.is_file():
                 return str(c)
         return shutil.which("rhubarb")
