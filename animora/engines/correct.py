@@ -152,9 +152,10 @@ def frame(shot, bake, chars, a: int, b: int, aspect: float) -> tuple:
     if any(f["fix"] == "turn" for f in bad):
         s = 1 if shot.azimuth >= 0 else -1
         tries = [(f"camera moved round to {z:g} degrees", {"azimuth": z}, 1.0) for z in (-s * 15, s * 38, -s * 34)] + [("camera raised over the others", {"height": "high"}, 1.0), ("turned into a shot of both", {"type": "two_shot", "azimuth": 0}, 1.0)] + tries[1:2] \
-            + [(f"camera moved round to {z:g} degrees and {w - 1:.0%} wider", {"azimuth": z}, w) for z, w in ((s * 55, 1.0), (-s * 52, 1.0), (s * 30, 1.3), (-s * 30, 1.3))] \
+            + [(f"camera moved round to {z:g} degrees" + (f" and {w - 1:.0%} wider" if w > 1 else ""), {"azimuth": z}, w) for z, w in ((s * 55, 1.0), (-s * 52, 1.0), (s * 30, 1.3), (-s * 30, 1.3))] \
             + [("camera raised and moved round", {"height": "high", "azimuth": s * 40}, 1.15), ("camera raised and moved round the other way", {"height": "high", "azimuth": -s * 40}, 1.15)] \
-            + [(f"moved in close, between them, at {z:g} degrees", {"type": "medium", "azimuth": z}, 1.0) for z in (s * 12, -s * 30, s * 45, -s * 55)] + [("moved in to the face", {"type": "close_up", "azimuth": s * 12}, 1.0)]
+            + [(f"moved in close, between them, at {z:g} degrees", {"type": "medium", "azimuth": z}, 1.0) for z in (s * 12, -s * 30, s * 45, -s * 55)] + [("moved in to the face", {"type": "close_up", "azimuth": s * 12}, 1.0)] \
+            + [(f"turned into a shot of both, seen from {z:g} degrees", {"type": "two_shot", "azimuth": z}, 1.0) for z in (-s * 30, s * 30)]
     for text, change, wide in tries:
         sh = shot.model_copy(update=change)
         cam, bad = attempt(sh, wide)

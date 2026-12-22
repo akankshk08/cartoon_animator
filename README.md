@@ -38,6 +38,7 @@ Milo: No. It is a very small cat.
 | [User guide](docs/USER_GUIDE.md) | Every screen, writing stories, voices, languages |
 | [Troubleshooting](docs/TROUBLESHOOTING.md) | When something does not work |
 | [Status and limits](docs/STATUS.md) | What is proven, what is not, what it cannot do |
+| [Report on version 2](docs/REPORT_V2.md) | What was built, validated, and what stays experimental |
 | [Version 1 audit](docs/AUDIT_V2.md) | What was wrong in version 1 and what changed |
 | [Engines and hardware](docs/ENGINES.md) | Which engines work on which computer, and why some are left out |
 | [Benchmarks](docs/BENCHMARKS.md) | Measured render times, memory and quality of the demo films |

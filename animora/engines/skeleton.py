@@ -34,9 +34,15 @@ class Dims:
         self.half = self.length / 2 if s.family == "quad" else 0.0
         self.space = max(self.half + self.head, self.girth * 1.1) if s.family == "quad" else max(self.girth, self.head)      # room it needs on the ground
         self.stride = s.stride
+        self.muzzle = TRUNK if a.species == "elephant" else [((self.mouth / self.head * .8, 0, -.25), .30)] if self.mouth > 1.6 * self.head else []      # what sticks out of the face
+        if self.muzzle is TRUNK:
+            self.space += self.head * .9
 
 
 SNOUT_REACH = {"button": 1.05, "short": 1.30, "long": 1.75, "pig": 1.45, "jaw": 1.95, "serpent": 1.45, "beak": 1.65, "human": 1.02}
+
+
+TRUNK = [((1.25, 0, -.30), .38), ((1.50, 0, -1.0), .30), ((1.45, 0, -1.75), .26), ((1.75, 0, -2.05), .22)]      # centres and radii, in head sizes
 
 
 def unit(v, fallback=(0, 0, 1)):

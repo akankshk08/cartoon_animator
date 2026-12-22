@@ -541,6 +541,8 @@ def _biped(ch, body, act, reach, hand, twist, head_pos, rooms, c, n, fps):
     lean, side, drop, ly = act["lean"], act["side"], act["drop"], body.lying
     joints, head, err = np.zeros((n, len(JOINTS), 3)), np.zeros((n, 3)), np.zeros(n)
     legs, neckline, tail0 = np.zeros((n, 2, 4, 3)), np.zeros((n, 5, 3)), np.zeros((n, 3))
+    deep = .5 * d.leg                                                               # short legs cannot crouch as far as the gesture asks: ease into the limit
+    drop = np.where(drop > deep, deep + .2 * d.leg * np.tanh((drop - deep) / (.2 * d.leg)), drop)
     back = min(d.torso * math.sin(d.lean) * .42, .30 * d.leg)                       # the hips sit behind the feet when the body leans, so it balances
     up = np.array([0, 0, 1.])
     hand0 = RESTS.get(ch.appearance.rig, REST)

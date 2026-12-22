@@ -3,6 +3,7 @@ from __future__ import annotations
 import numpy as np
 from ..schemas import Character, Scene
 from .physics import mass
+from .anatomy_head import basis
 from .skeleton import J, Dims
 
 
@@ -10,7 +11,13 @@ def issue(code, level, where, detail, fix="flag", **facts) -> dict:
     return {"code": code, "level": level, "where": where, "detail": detail, "fix": fix, **({"facts": facts} if facts else {})}
 
 
-def body_points(a, d) -> tuple[np.ndarray, np.ndarray]:
+def muzzle_points(a, d, i: int) -> tuple[np.ndarray, np.ndarray]:
+    """Centres and radii of what sticks out of the face, in one frame."""
+    at = a.joints[i, J["head"]] + np.array([p for p, _ in d.muzzle]) * d.head @ basis(*(float(v) for v in a.head[i])).T
+    return at, np.array([r for _, r in d.muzzle]) * d.head
+
+
+def body_points(a, d, snout: bool = False) -> tuple[np.ndarray, np.ndarray]:
     """Spheres that fill the body: (n, m, 3) and radii (m,). Enough to find bodies and objects that pass through each other."""
     P = a.joints
     if a.x_spine is not None and d.family == "snake":
@@ -21,6 +28,10 @@ def body_points(a, d) -> tuple[np.ndarray, np.ndarray]:
     else:
         mid = (P[:, J["hips"]] + P[:, J["neck"]]) / 2
         pts, r = [P[:, [J["hips"]]], mid[:, None], P[:, [J["head"]]]], [[d.girth * .9], [d.girth * .9], [d.head * .85]]
+    if snout and d.muzzle:                                                 # a trunk or a long snout reaches into others before the head does
+        near = [muzzle_points(a, d, i) for i in range(len(P))]
+        pts.append(np.stack([q for q, _ in near]))
+        r.append(near[0][1])
     return np.concatenate(pts, axis=1), np.concatenate(r)
 
 
@@ -100,7 +111,7 @@ def check_bake(scene: Scene, chars: dict[str, Character], bake) -> tuple[list[di
 def bodies(scene, chars, bake, dims, out, m) -> None:
     fps, ids = bake.fps, list(bake.actors)
     touching = {frozenset((x.beat.character, x.beat.target)) for x in bake.timed if x.beat.verb in ("hug", "high_five", "punch")}
-    fill = {c: body_points(bake.actors[c], dims[c]) for c in ids}
+    fill = {c: body_points(bake.actors[c], dims[c], True) for c in ids}
     for i, a in enumerate(ids):
         for b in ids[i + 1:]:
             (pa, ra), (pb, rb) = fill[a], fill[b]

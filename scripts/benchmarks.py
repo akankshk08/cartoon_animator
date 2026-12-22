@@ -4,8 +4,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 NAMES = {"2d": "2D Cartoon", "3d": "3D Cartoon", "cinematic": "Cinematic"}
-reps = {m: json.loads((ROOT / "demo" / m / "report.json").read_text(encoding="utf-8")) for m in NAMES if (ROOT / "demo" / m / "report.json").exists()}
-for m, r in reps.items():        # a film put together again from finished pictures keeps the cost of making those pictures
+FILMS = {"six": "Six animals, 2D Cartoon", "anime": "Anime", "cartoon3d": "3D Cartoon", "cinematic_film": "Cinematic"}
+
+
+def load(names):
+    return {m: json.loads((ROOT / "demo" / m / "report.json").read_text(encoding="utf-8")) for m in names if (ROOT / "demo" / m / "report.json").exists()}
+
+
+reps, films = load(NAMES), load(FILMS)
+for m, r in [*reps.items(), *films.items()]:        # a film put together again from finished pictures keeps the cost of making those pictures
     first = ROOT / "demo" / m / "first_render.json"
     if first.exists():
         r["performance"] = json.loads(first.read_text(encoding="utf-8"))
@@ -40,12 +47,15 @@ ROWS = [
     ("Rendered on", lambda r: r["performance"]["device"]),
     ("**Licences**: commercial use", lambda r: "nothing blocks it" if r["licences"]["commercial_ready"] else "blocked"),
 ]
-HEAD = """# Benchmarks
+MORE = [("Film", lambda r: r["film"]), *ROWS[:-1], ("Craft score (indicators, not taste)", lambda r: r["readiness"]["craft_score"]), ("Weak points it found itself", lambda r: ", ".join(r["readiness"]["weak_points"]) or "-"), ROWS[-1]]
 
-The example film *The Last Mango* in each style, measured by the studio itself. The films are in `demo/` and on the first page of the app.
 
-"""
+def table(names, found, rows):
+    return ["| | " + " | ".join(names[m] for m in found) + " |", "|---" * (len(found) + 1) + "|"] + [f"| {n} | " + " | ".join(str(f(r)) for r in found.values()) + " |" for n, f in rows]
+
+
 TAIL = (ROOT / "docs" / "benchmarks_notes.txt").read_text(encoding="utf-8")
-table = ["| | " + " | ".join(NAMES[m] for m in reps) + " |", "|---" * (len(reps) + 1) + "|"] + [f"| {n} | " + " | ".join(str(f(r)) for r in reps.values()) + " |" for n, f in ROWS]
-(ROOT / "docs" / "BENCHMARKS.md").write_text(HEAD + "\n".join(table) + "\n\n" + TAIL, encoding="utf-8")
-print("\n".join(table))
+text = ["# Benchmarks", "", "Every number was measured by the studio itself, while it made these films. The films are in `demo/`.", "",
+        "## New stories, about one minute each", "", *table(FILMS, films, MORE), "", "## *The Last Mango* in each style", "", *table(NAMES, reps, ROWS), "", TAIL]
+(ROOT / "docs" / "BENCHMARKS.md").write_text("\n".join(text), encoding="utf-8")
+print("\n".join(text[:-1]))

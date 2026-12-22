@@ -5,7 +5,7 @@ import numpy as np
 from ..schemas import Character, Scene
 from . import edit
 from .camera import whole
-from .qa_motion import check_bake, issue                                # noqa: F401  (part of this module's interface)
+from .qa_motion import check_bake, issue, muzzle_points                                # noqa: F401  (part of this module's interface)
 from .skeleton import J, Dims
 
 
@@ -53,10 +53,12 @@ def check_camera(shot, cam, bake, a: int, b: int, chars) -> list[dict]:
             out.append(issue("group_cropped", "warning", shot.id, f"{', '.join(chars[c].name for c in lost)} should be in this shot and is not", "widen"))
     ks = range(0, len(cam.eye), 5)
     hid = back = lens = block = 0
+    dims = {c: Dims(chars[c]) for c in bake.actors}
+    least = .15 if shot.type in ("close_up", "medium", "reaction") else -.22          # near shots need more than a bare profile
     for k in ks:
         hd = bake.actors[who].joints[a + k, J["head"]]
         xy, z = cam.project(hd[None], k)
-        hid += any(covers(cam, k, whole(o, a + k), Dims(chars[q]).head * .8, xy[0], z[0] - .2) for q, o in bake.actors.items() if q != who)
+        hid += any(covers(cam, k, whole(o, a + k), dims[q].head * .8, xy[0], z[0] - .2) or trunk_covers(cam, k, o, a + k, dims[q], xy[0], z[0], d.head) for q, o in bake.actors.items() if q != who)
         for q, o in bake.actors.items():                         # somebody right in front of the lens fills the picture
             if q != who:
                 pt, near = cam.project(whole(o, a + k), k)
@@ -74,7 +76,7 @@ def check_camera(shot, cam, bake, a: int, b: int, chars) -> list[dict]:
                 break
         y0 = bake.actors[who].head[a + k, 0]
         away = cam.eye[k, :2] - hd[:2]
-        back += (np.cos(y0) * away[0] + np.sin(y0) * away[1]) / max(1e-6, np.linalg.norm(away)) < -.5
+        back += (np.cos(y0) * away[0] + np.sin(y0) * away[1]) / max(1e-6, np.linalg.norm(away)) < least
     if hid / len(ks) > .35:
         out.append(issue("face_hidden", "warning", shot.id, f"Somebody stands in front of {chars[who].name} for {hid / len(ks):.0%} of the shot", "turn", depth=hid / len(ks)))
     if block / len(ks) > .35:
@@ -82,8 +84,14 @@ def check_camera(shot, cam, bake, a: int, b: int, chars) -> list[dict]:
     if lens / len(ks) > .12:
         out.append(issue("lens_blocked", "warning", shot.id, f"Somebody passes right in front of the camera for {lens / len(ks):.0%} of the shot", "turn", depth=lens / len(ks)))
     if back / len(ks) > .6 and shot.type not in ("establishing", "wide", "two_shot"):
-        out.append(issue("back_of_head", "warning", shot.id, f"{chars[who].name} faces away from the camera for {back / len(ks):.0%} of the shot", "turn", depth=back / len(ks)))
+        out.append(issue("back_of_head", "warning", shot.id, f"{chars[who].name} turns away from the camera for {back / len(ks):.0%} of the shot", "turn", depth=back / len(ks)))
     return out
+
+
+def has_hue(colour: str) -> bool:
+    """Grey, white and black have no hue of their own: they take the colour of the light, so a drift cannot be measured."""
+    _, s, v = colorsys.rgb_to_hsv(*(int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)))
+    return s >= .22 and v >= .20
 
 
 def hue_at(img: np.ndarray, x: float, y: float, r: int):
@@ -102,6 +110,16 @@ def covers(cam, k: int, joints, head: float, xy, z: float) -> bool:
     up, _ = cam.project(joints + np.array([0, 0, .1]), k)
     reach = np.linalg.norm(up - q, axis=1) / .1 * head * 1.9          # picture size of a head with its ears
     return bool(((depth < z) & (depth > 0) & (np.linalg.norm(q - xy, axis=1) < reach)).any())
+
+
+def trunk_covers(cam, k: int, act, i: int, d, xy, z: float, face: float) -> bool:
+    """True when a trunk or a long snout hangs in front of the face at xy."""
+    if not d.muzzle:
+        return False
+    at, r = muzzle_points(act, d, i)
+    q, depth = cam.project(at, k)
+    scale = .5 / math.tan(math.radians(cam.fov[k]) / 2)
+    return bool(((depth > 0) & (depth < z) & (np.linalg.norm(q - xy, axis=1) < (r + face * .5) / np.maximum(depth, .05) * scale)).any())
 
 
 def check_frames(shot, path, cam, bake, a: int, b: int, chars, size, expect: int, still_ok=False) -> tuple[list[dict], dict]:
@@ -149,6 +167,8 @@ def check_frames(shot, path, cam, bake, a: int, b: int, chars, size, expect: int
     hues = {}
     for c, act in bake.actors.items():
         d, want = Dims(chars[c]), colorsys.rgb_to_hsv(*(int(chars[c].appearance.palette.fur[i:i + 2], 16) / 255 for i in (1, 3, 5)))
+        if not has_hue(chars[c].appearance.palette.fur):
+            continue
         off = []
         for k in range(0, min(len(F), b - a), 6):
             hd = act.joints[a + k, J["head"]]
