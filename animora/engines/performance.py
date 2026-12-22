@@ -438,7 +438,9 @@ def listen(c, body, timed, n, fps, ex, calm, A, H, pace=2.6) -> None:
         elif b.emotion in ("sad", "sarcastic", "confused", "surprised"):
             todo.append((x.t0 + lag, 1.6, "tilt"))
         if b.kind == "line" and x.t1 - x.t0 > 1.3:
-            todo.append((x.t1 - rng.uniform(.1, .5), .8, rng.choice(["nod", "tilt", "shift"])))
+            todo.append((x.t1 - rng.uniform(.1, .5), .8, rng.choice(["nod", "tilt"])))
+        if b.kind == "line":                                     # a long line is followed on the way: one answer of the head for every thought, still in between
+            todo += [(x.t0 + 1.7 + 2.3 * k + rng.uniform(-.25, .25), .9, "nod" if k % 2 == 0 else "tilt") for k in range(int((x.t1 - x.t0 - 1.9) / 2.3))]
     s = np.arange(n) / fps
     t, foot = rng.uniform(.4, 1.0) * pace * .5, rng.choice([-1.0, 1.0])
     rest_on = np.zeros(n)
