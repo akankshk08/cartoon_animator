@@ -1,0 +1,932 @@
+{
+ "film": "The Lantern Race",
+ "mode": "2d",
+ "made": "2026-12-22T20:01:19+00:00",
+ "status": "passed",
+ "duration_s": 63.25,
+ "native_resolution": [
+  1920,
+  1080
+ ],
+ "upscaled": false,
+ "fps": 24,
+ "quality": "high",
+ "language": "en",
+ "bytes": 14057150,
+ "technical": {
+  "errors": [],
+  "warnings": [],
+  "audio": {
+   "loudness_lufs": -16.0,
+   "peak_dbfs": -1.51,
+   "voice_over_bed_db": 16.6,
+   "ducking_db": 11.0
+  },
+  "shots": {
+   "scene_de37a862f8_s1": {
+    "frames": 33,
+    "flicker_p95": 1.21,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Hana": 0.2,
+     "Kiro": 2.4
+    },
+    "attempts": 1
+   },
+   "scene_de37a862f8_s2": {
+    "frames": 64,
+    "flicker_p95": 0.05,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Hana": 1.1
+    },
+    "attempts": 1
+   },
+   "scene_de37a862f8_s3": {
+    "frames": 23,
+    "flicker_p95": 0.03,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Kiro": 2.7
+    },
+    "attempts": 1
+   },
+   "scene_de37a862f8_s4": {
+    "frames": 69,
+    "flicker_p95": 0.02,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Kiro": 3.0
+    },
+    "attempts": 1
+   },
+   "scene_de37a862f8_s5": {
+    "frames": 21,
+    "flicker_p95": 0.01,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Hana": 0.7
+    },
+    "attempts": 1
+   },
+   "scene_de37a862f8_s6": {
+    "frames": 34,
+    "flicker_p95": 0.02,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Hana": 0.7,
+     "Kiro": 1.0
+    },
+    "attempts": 1
+   },
+   "scene_de37a862f8_s7": {
+    "frames": 41,
+    "flicker_p95": 0.03,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Kiro": 3.0
+    },
+    "attempts": 1
+   },
+   "scene_de37a862f8_s8": {
+    "frames": 21,
+    "flicker_p95": 0.06,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Hana": 0.4
+    },
+    "attempts": 1
+   },
+   "scene_de37a862f8_s9": {
+    "frames": 26,
+    "flicker_p95": 1.99,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Kiro": 1.4
+    },
+    "attempts": 1
+   },
+   "scene_de37a862f8_s10": {
+    "frames": 46,
+    "flicker_p95": 0.06,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Hana": 2.5
+    },
+    "attempts": 1
+   },
+   "scene_de37a862f8_s11": {
+    "frames": 115,
+    "flicker_p95": 0.7,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Hana": 1.2,
+     "Kiro": 0.9
+    },
+    "attempts": 1
+   },
+   "scene_d43e3b35e4_s1": {
+    "frames": 21,
+    "flicker_p95": 0.06,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Hana": 30.2,
+     "Kiro": 5.9,
+     "Mister Hoot": 6.8
+    },
+    "attempts": 1
+   },
+   "scene_d43e3b35e4_s2": {
+    "frames": 42,
+    "flicker_p95": 0.1,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Hana": 13.4
+    },
+    "attempts": 1
+   },
+   "scene_d43e3b35e4_s3": {
+    "frames": 21,
+    "flicker_p95": 0.1,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Hana": 13.4
+    },
+    "attempts": 1
+   },
+   "scene_d43e3b35e4_s5": {
+    "frames": 57,
+    "flicker_p95": 0.06,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Hana": 38.4,
+     "Kiro": 4.3,
+     "Mister Hoot": 5.7
+    },
+    "attempts": 1
+   },
+   "scene_d43e3b35e4_s6": {
+    "frames": 24,
+    "flicker_p95": 0.13,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Hana": 13.4
+    },
+    "attempts": 1
+   },
+   "scene_d43e3b35e4_s7": {
+    "frames": 27,
+    "flicker_p95": 0.35,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Kiro": 7.0
+    },
+    "attempts": 1
+   },
+   "scene_d43e3b35e4_s8": {
+    "frames": 64,
+    "flicker_p95": 0.09,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Kiro": 6.4
+    },
+    "attempts": 1
+   },
+   "scene_d43e3b35e4_s9": {
+    "frames": 133,
+    "flicker_p95": 0.11,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Hana": 31.4
+    },
+    "attempts": 1
+   },
+   "scene_d43e3b35e4_s10": {
+    "frames": 30,
+    "flicker_p95": 0.06,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Mister Hoot": 4.9
+    },
+    "attempts": 1
+   },
+   "scene_d43e3b35e4_s11": {
+    "frames": 80,
+    "flicker_p95": 0.05,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Hana": 31.4,
+     "Kiro": 5.0,
+     "Mister Hoot": 2.7
+    },
+    "attempts": 1
+   },
+   "scene_d43e3b35e4_s13": {
+    "frames": 21,
+    "flicker_p95": 0.06,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Mister Hoot": 8.1
+    },
+    "attempts": 1
+   },
+   "scene_d43e3b35e4_s14": {
+    "frames": 55,
+    "flicker_p95": 0.17,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Hana": 18.9,
+     "Mister Hoot": 7.9
+    },
+    "attempts": 1
+   },
+   "scene_d43e3b35e4_s15": {
+    "frames": 21,
+    "flicker_p95": 0.14,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {},
+    "attempts": 1
+   },
+   "scene_d43e3b35e4_s16": {
+    "frames": 94,
+    "flicker_p95": 0.13,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Hana": 40.5,
+     "Kiro": 4.6,
+     "Mister Hoot": 4.6
+    },
+    "attempts": 1
+   },
+   "scene_d8ca4237d0_s1": {
+    "frames": 60,
+    "flicker_p95": 0.11,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Hana": 37.8,
+     "Kiro": 5.5,
+     "Mister Hoot": 3.5
+    },
+    "attempts": 1
+   },
+   "scene_d8ca4237d0_s2": {
+    "frames": 56,
+    "flicker_p95": 0.05,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Hana": 40.9,
+     "Mister Hoot": 2.2
+    },
+    "attempts": 1
+   },
+   "scene_d8ca4237d0_s4": {
+    "frames": 80,
+    "flicker_p95": 0.15,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Mister Hoot": 2.4
+    },
+    "attempts": 1
+   },
+   "scene_d8ca4237d0_s5": {
+    "frames": 37,
+    "flicker_p95": 0.05,
+    "longest_still_s": 0.04,
+    "hue_shift_deg": {
+     "Hana": 31.4
+    },
+    "attempts": 1
+   },
+   "scene_d8ca4237d0_s6": {
+    "frames": 36,
+    "flicker_p95": 1.49,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Kiro": 7.0
+    },
+    "attempts": 2
+   },
+   "scene_d8ca4237d0_s8": {
+    "frames": 31,
+    "flicker_p95": 0.43,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Kiro": 6.4
+    },
+    "attempts": 1
+   },
+   "scene_d8ca4237d0_s9": {
+    "frames": 59,
+    "flicker_p95": 0.16,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Hana": 40.9,
+     "Kiro": 6.2,
+     "Mister Hoot": 4.0
+    },
+    "attempts": 1
+   }
+  },
+  "motion": {
+   "scene_de37a862f8": {
+    "Hana": {
+     "rig": "human",
+     "max_foot_slide_mm": 0.0,
+     "max_speed_m_s": 5.0,
+     "max_reach_error_mm": 0,
+     "peak_acceleration_g": 7.39,
+     "max_arm_stretch": 1.033
+    },
+    "Kiro": {
+     "rig": "quadruped",
+     "max_foot_slide_mm": 0.0,
+     "max_speed_m_s": 7.97,
+     "max_reach_error_mm": 0,
+     "peak_acceleration_g": 6.06
+    },
+    "pairs": {
+     "Hana / Kiro": {
+      "closest_gap_m": 0.69
+     }
+    }
+   },
+   "scene_d43e3b35e4": {
+    "Hana": {
+     "rig": "human",
+     "max_foot_slide_mm": 0.0,
+     "max_speed_m_s": 2.42,
+     "max_reach_error_mm": 0,
+     "peak_acceleration_g": 2.15,
+     "max_arm_stretch": 1.066
+    },
+    "Kiro": {
+     "rig": "quadruped",
+     "max_foot_slide_mm": 0.0,
+     "max_speed_m_s": 2.45,
+     "max_reach_error_mm": 0,
+     "peak_acceleration_g": 1.33
+    },
+    "Mister Hoot": {
+     "rig": "bird",
+     "max_foot_slide_mm": 0.0,
+     "max_speed_m_s": 0.33,
+     "max_reach_error_mm": 0,
+     "peak_acceleration_g": 0.31
+    },
+    "pairs": {
+     "Hana / Kiro": {
+      "closest_gap_m": 0.53
+     },
+     "Hana / Mister Hoot": {
+      "closest_gap_m": -0.07
+     },
+     "Kiro / Mister Hoot": {
+      "closest_gap_m": 1.57
+     }
+    }
+   },
+   "scene_d8ca4237d0": {
+    "Hana": {
+     "rig": "human",
+     "max_foot_slide_mm": 0.0,
+     "max_speed_m_s": 2.53,
+     "max_reach_error_mm": 0,
+     "peak_acceleration_g": 1.82,
+     "max_arm_stretch": 1.119
+    },
+    "Kiro": {
+     "rig": "quadruped",
+     "max_foot_slide_mm": 0.5,
+     "max_speed_m_s": 1.87,
+     "max_reach_error_mm": 0,
+     "peak_acceleration_g": 0.85
+    },
+    "Mister Hoot": {
+     "rig": "bird",
+     "max_foot_slide_mm": 0.0,
+     "max_speed_m_s": 0.26,
+     "max_reach_error_mm": 0,
+     "peak_acceleration_g": 0.43
+    },
+    "pairs": {
+     "Hana / Kiro": {
+      "closest_gap_m": 1.12
+     },
+     "Hana / Mister Hoot": {
+      "closest_gap_m": 0.18
+     },
+     "Kiro / Mister Hoot": {
+      "closest_gap_m": 0.56
+     }
+    }
+   }
+  },
+  "speech": {
+   "b_64eabc2963": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.502,
+    "mouth_closures": 1,
+    "seconds": 3.46
+   },
+   "b_695fc204f7": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.552,
+    "mouth_closures": 1,
+    "seconds": 3.56
+   },
+   "b_244895f425": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.083,
+    "mouth_closures": 1,
+    "seconds": 2.43
+   },
+   "b_a10155ebd5": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.678,
+    "mouth_closures": 0,
+    "seconds": 1.49
+   },
+   "b_01fb8e9767": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.209,
+    "mouth_closures": 1,
+    "seconds": 1.64
+   },
+   "b_8fbdb16b05": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.243,
+    "mouth_closures": 1,
+    "seconds": 2.39
+   },
+   "b_0ffaca20a2": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.425,
+    "mouth_closures": 2,
+    "seconds": 2.0
+   },
+   "b_f40420db37": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.357,
+    "mouth_closures": 5,
+    "seconds": 6.58
+   },
+   "b_be6572d8c1": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.176,
+    "mouth_closures": 2,
+    "seconds": 3.19
+   },
+   "b_0a650cef0b": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.217,
+    "mouth_closures": 0,
+    "seconds": 2.14
+   },
+   "b_9f2983cc7f": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.367,
+    "mouth_closures": 4,
+    "seconds": 4.7
+   },
+   "b_e3c4019468": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.074,
+    "mouth_closures": 1,
+    "seconds": 1.14
+   }
+  }
+ },
+ "actions": {
+  "decisive_moments": 6,
+  "shown": 6,
+  "not_shown": []
+ },
+ "corrections": [
+  {
+   "where": "scene_de37a862f8_s9",
+   "problem": "Kiro's face is fully in frame only 92% of the time",
+   "action": "framed 14% wider",
+   "attempt": 1,
+   "solved": true
+  },
+  {
+   "where": "scene_d43e3b35e4_s7",
+   "problem": "Kiro's face is fully in frame only 85% of the time",
+   "action": "framed 14% wider",
+   "attempt": 1,
+   "solved": true
+  },
+  {
+   "where": "scene_d8ca4237d0_s4",
+   "problem": "Somebody's head is cut off by the edge of the picture",
+   "action": "framed 30% wider",
+   "attempt": 1,
+   "solved": true
+  },
+  {
+   "where": "scene_d8ca4237d0_s6",
+   "problem": "flicker: Brightness flickers by 3.2 levels",
+   "action": "drew calmer speed lines",
+   "attempt": 1
+  }
+ ],
+ "correction_count": 4,
+ "timeline": [
+  {
+   "scene": "scene_de37a862f8",
+   "title": "The village street",
+   "start": 0.0,
+   "shots": [
+    {
+     "id": "scene_de37a862f8_s1",
+     "type": "wide",
+     "move": "track",
+     "start": 0.0,
+     "end": 1.375
+    },
+    {
+     "id": "scene_de37a862f8_s2",
+     "type": "medium",
+     "move": "static",
+     "start": 1.375,
+     "end": 4.042
+    },
+    {
+     "id": "scene_de37a862f8_s3",
+     "type": "reaction",
+     "move": "static",
+     "start": 4.042,
+     "end": 5.0
+    },
+    {
+     "id": "scene_de37a862f8_s4",
+     "type": "medium",
+     "move": "static",
+     "start": 5.0,
+     "end": 7.875
+    },
+    {
+     "id": "scene_de37a862f8_s5",
+     "type": "reaction",
+     "move": "static",
+     "start": 7.875,
+     "end": 8.75
+    },
+    {
+     "id": "scene_de37a862f8_s6",
+     "type": "wide",
+     "move": "static",
+     "start": 8.75,
+     "end": 10.167
+    },
+    {
+     "id": "scene_de37a862f8_s7",
+     "type": "medium",
+     "move": "static",
+     "start": 10.167,
+     "end": 11.875
+    },
+    {
+     "id": "scene_de37a862f8_s8",
+     "type": "reaction",
+     "move": "static",
+     "start": 11.875,
+     "end": 12.75
+    },
+    {
+     "id": "scene_de37a862f8_s9",
+     "type": "wide",
+     "move": "track",
+     "start": 12.75,
+     "end": 13.833
+    },
+    {
+     "id": "scene_de37a862f8_s10",
+     "type": "medium",
+     "move": "static",
+     "start": 13.833,
+     "end": 15.75
+    },
+    {
+     "id": "scene_de37a862f8_s11",
+     "type": "wide",
+     "move": "track",
+     "start": 15.75,
+     "end": 20.542
+    }
+   ]
+  },
+  {
+   "scene": "scene_d43e3b35e4",
+   "title": "The dark forest",
+   "start": 20.042,
+   "shots": [
+    {
+     "id": "scene_d43e3b35e4_s1",
+     "type": "establishing",
+     "move": "pan",
+     "start": 20.042,
+     "end": 20.917
+    },
+    {
+     "id": "scene_d43e3b35e4_s2",
+     "type": "medium",
+     "move": "static",
+     "start": 20.917,
+     "end": 22.667
+    },
+    {
+     "id": "scene_d43e3b35e4_s3",
+     "type": "close_up",
+     "move": "static",
+     "start": 22.667,
+     "end": 23.542
+    },
+    {
+     "id": "scene_d43e3b35e4_s5",
+     "type": "two_shot",
+     "move": "static",
+     "start": 23.542,
+     "end": 25.917
+    },
+    {
+     "id": "scene_d43e3b35e4_s6",
+     "type": "close_up",
+     "move": "static",
+     "start": 25.917,
+     "end": 26.917
+    },
+    {
+     "id": "scene_d43e3b35e4_s7",
+     "type": "wide",
+     "move": "track",
+     "start": 26.917,
+     "end": 28.042
+    },
+    {
+     "id": "scene_d43e3b35e4_s8",
+     "type": "medium",
+     "move": "static",
+     "start": 28.042,
+     "end": 30.708
+    },
+    {
+     "id": "scene_d43e3b35e4_s9",
+     "type": "close_up",
+     "move": "push_in",
+     "start": 30.708,
+     "end": 36.25
+    },
+    {
+     "id": "scene_d43e3b35e4_s10",
+     "type": "reaction",
+     "move": "static",
+     "start": 36.25,
+     "end": 37.5
+    },
+    {
+     "id": "scene_d43e3b35e4_s11",
+     "type": "two_shot",
+     "move": "static",
+     "start": 37.5,
+     "end": 40.833
+    },
+    {
+     "id": "scene_d43e3b35e4_s13",
+     "type": "close_up",
+     "move": "static",
+     "start": 40.833,
+     "end": 41.708
+    },
+    {
+     "id": "scene_d43e3b35e4_s14",
+     "type": "wide",
+     "move": "track",
+     "start": 41.708,
+     "end": 44.0
+    },
+    {
+     "id": "scene_d43e3b35e4_s15",
+     "type": "insert",
+     "move": "static",
+     "start": 44.0,
+     "end": 44.875
+    },
+    {
+     "id": "scene_d43e3b35e4_s16",
+     "type": "wide",
+     "move": "pull_out",
+     "start": 44.875,
+     "end": 48.792
+    }
+   ]
+  },
+  {
+   "scene": "scene_d8ca4237d0",
+   "title": "The village street",
+   "start": 48.292,
+   "shots": [
+    {
+     "id": "scene_d8ca4237d0_s1",
+     "type": "establishing",
+     "move": "push_in",
+     "start": 48.292,
+     "end": 50.792
+    },
+    {
+     "id": "scene_d8ca4237d0_s2",
+     "type": "medium",
+     "move": "static",
+     "start": 50.792,
+     "end": 53.125
+    },
+    {
+     "id": "scene_d8ca4237d0_s4",
+     "type": "close_up",
+     "move": "push_in",
+     "start": 53.125,
+     "end": 56.458
+    },
+    {
+     "id": "scene_d8ca4237d0_s5",
+     "type": "reaction",
+     "move": "static",
+     "start": 56.458,
+     "end": 58.0
+    },
+    {
+     "id": "scene_d8ca4237d0_s6",
+     "type": "wide",
+     "move": "track",
+     "start": 58.0,
+     "end": 59.5
+    },
+    {
+     "id": "scene_d8ca4237d0_s8",
+     "type": "medium",
+     "move": "static",
+     "start": 59.5,
+     "end": 60.792
+    },
+    {
+     "id": "scene_d8ca4237d0_s9",
+     "type": "wide",
+     "move": "pull_out",
+     "start": 60.792,
+     "end": 63.25
+    }
+   ]
+  }
+ ],
+ "performance": {
+  "voice_and_animation_s": 94.6,
+  "render_and_inspect_s": 1271.5,
+  "sound_s": 7.1,
+  "edit_s": 63.6,
+  "final_inspection_s": 6.5,
+  "total_s": 1443.3,
+  "peak_memory_gb": 1.82,
+  "frames": 1542,
+  "shots_from_cache": 0,
+  "frames_rendered_3d": null,
+  "seconds_per_frame_3d": null,
+  "device": "processor (2D)",
+  "samples": null,
+  "machine": {
+   "system": "Linux",
+   "version": "6.18.44-fc-v4990",
+   "chip": "x86_64",
+   "arch": "x86_64",
+   "cores": 4,
+   "memory_gb": 15.7,
+   "memory_free_gb": 13.9,
+   "disk_free_gb": 36.8,
+   "accelerator": "none (processor only)",
+   "apple_silicon": false,
+   "python": "3.13.18"
+  }
+ },
+ "licences": {
+  "commercial_ready": true,
+  "blockers": []
+ },
+ "craft": {
+  "pace": {
+   "score": 100,
+   "value": "2.0 s per shot, longest 5.5 s"
+  },
+  "shot_variety": {
+   "score": 100,
+   "value": "7 kinds of shot, 0 repeats"
+  },
+  "coverage": {
+   "score": 100,
+   "value": "3 of 3 speakers seen close, 5 reaction shots"
+  },
+  "action_variety": {
+   "score": 100,
+   "value": "19 actions of 14 kinds, up to 2 lines without one"
+  },
+  "emotional_range": {
+   "score": 96,
+   "value": "8 moods in 12 lines"
+  },
+  "life": {
+   "score": 60,
+   "value": "20% of the time somebody is almost motionless"
+  },
+  "story_shape": {
+   "score": 70,
+   "value": "strongest moment at 24% of the story, ending calmer"
+  },
+  "change_of_scene": {
+   "score": 100,
+   "value": "3 settings in 64 s"
+  }
+ },
+ "readiness": {
+  "technical": "passed",
+  "technical_warnings": 0,
+  "craft_score": 91,
+  "weak_points": [],
+  "missing_actions": 0,
+  "publication": "ready for a person to watch and approve",
+  "still_needed": [
+   "a person watches the whole film with sound"
+  ]
+ },
+ "plans": {
+  "scene_de37a862f8": {
+   "purpose": "Hana opens the scene; it turns on Hana's chase and leaves us neutral.",
+   "objectives": {
+    "demo_hana": "run: there is no time to lose",
+    "demo_kiro": "run: there is no time to lose"
+   },
+   "emotion": "neutral",
+   "tension": [
+    0.69,
+    0.49,
+    0.45,
+    0.43,
+    0.51,
+    0.64,
+    0.6,
+    0.77
+   ],
+   "lighting": "low key, cool, hard edges",
+   "music": "tense",
+   "transition": "cut on movement"
+  },
+  "scene_d43e3b35e4": {
+   "purpose": "Kiro opens the scene; it turns on Hana's line and leaves us neutral.",
+   "objectives": {
+    "demo_hana": "look: something caught the eye",
+    "demo_kiro": "sneak: to stay unnoticed",
+    "demo_mister_hoot": "listen, react and answer"
+   },
+   "emotion": "neutral",
+   "tension": [
+    0.72,
+    0.66,
+    0.52,
+    0.58,
+    0.67,
+    0.66,
+    0.63,
+    0.43,
+    0.31,
+    0.3,
+    0.27,
+    0.28,
+    0.33,
+    0.29
+   ],
+   "lighting": "bright and even",
+   "music": "playful",
+   "transition": "dissolve"
+  },
+  "scene_d8ca4237d0": {
+   "purpose": "Hana opens the scene; it turns on Kiro's fall and leaves us excited.",
+   "objectives": {
+    "demo_hana": "give: it matters more to the other",
+    "demo_kiro": "fall: lost the balance",
+    "demo_mister_hoot": "listen, react and answer"
+   },
+   "emotion": "excited",
+   "tension": [
+    0.26,
+    0.29,
+    0.44,
+    0.6,
+    0.54,
+    0.49,
+    0.55,
+    0.55
+   ],
+   "lighting": "bright, warm rim light",
+   "music": "triumph",
+   "transition": "dissolve"
+  }
+ },
+ "artistic": "The craft numbers are indicators, not taste. Acting, humour, beauty and story quality need a person to watch the film."
+}

@@ -1,0 +1,284 @@
+{
+ "mango_toss": {
+  "before": {
+   "seconds": 8.67,
+   "planted_foot_drift_mm_per_frame": 0.0,
+   "falls": 0,
+   "closed_sounds_with_shut_mouth": "8 of 8"
+  },
+  "after": {
+   "seconds": 8.67,
+   "planted_foot_drift_mm_per_frame": 0.0,
+   "falls": 0,
+   "closed_sounds_with_shut_mouth": "8 of 8"
+  }
+ },
+ "mango_dive": {
+  "before": {
+   "seconds": 6.04,
+   "planted_foot_drift_mm_per_frame": 29.9,
+   "falls": 1
+  },
+  "after": {
+   "seconds": 6.04,
+   "planted_foot_drift_mm_per_frame": 29.9,
+   "falls": 1
+  }
+ },
+ "chase": {
+  "before": {
+   "seconds": 5.04,
+   "chase_travel_m": {
+    "Hana": 2.57,
+    "Kiro": 0.0
+   },
+   "planted_foot_drift_mm_per_frame": 0.0,
+   "hem_radius_m": [
+    0.176,
+    0.401
+   ],
+   "hem_change_mm_per_frame": 151.5,
+   "falls": 0
+  },
+  "after": {
+   "seconds": 8.08,
+   "chase_travel_m": {
+    "Hana": 11.21,
+    "Kiro": 8.66
+   },
+   "planted_foot_drift_mm_per_frame": 4.6,
+   "hem_radius_m": [
+    0.203,
+    0.312
+   ],
+   "hem_change_mm_per_frame": 60.4,
+   "falls": 0
+  }
+ },
+ "hug": {
+  "before": {
+   "seconds": 6.75,
+   "planted_foot_drift_mm_per_frame": 0.0,
+   "hem_radius_m": [
+    0.176,
+    0.351
+   ],
+   "hem_change_mm_per_frame": 80.0,
+   "falls": 0,
+   "contacts": [
+    {
+     "action": "hug",
+     "by": "Hana",
+     "largest_gap_cm": 21.3,
+     "frames": 22,
+     "frames_with_hidden_contact": 22
+    }
+   ]
+  },
+  "after": {
+   "seconds": 7.46,
+   "planted_foot_drift_mm_per_frame": 0.0,
+   "hem_radius_m": [
+    0.202,
+    0.29
+   ],
+   "hem_change_mm_per_frame": 42.3,
+   "falls": 0,
+   "contacts": [
+    {
+     "action": "hug",
+     "by": "Hana",
+     "largest_gap_cm": 2.5,
+     "frames": 22,
+     "frames_with_hidden_contact": 0
+    }
+   ]
+  }
+ },
+ "handoff": {
+  "before": {
+   "seconds": 5.12,
+   "planted_foot_drift_mm_per_frame": 0.0,
+   "hem_radius_m": [
+    0.176,
+    0.341
+   ],
+   "hem_change_mm_per_frame": 118.3,
+   "falls": 0,
+   "contacts": [
+    {
+     "action": "give",
+     "by": "Hana",
+     "largest_gap_cm": 0.0,
+     "frames": 22,
+     "frames_with_hidden_contact": 0
+    }
+   ]
+  },
+  "after": {
+   "seconds": 5.75,
+   "planted_foot_drift_mm_per_frame": 0.0,
+   "hem_radius_m": [
+    0.203,
+    0.248
+   ],
+   "hem_change_mm_per_frame": 29.3,
+   "falls": 0,
+   "contacts": [
+    {
+     "action": "give",
+     "by": "Hana",
+     "largest_gap_cm": 0.0,
+     "frames": 22,
+     "frames_with_hidden_contact": 3
+    }
+   ]
+  }
+ },
+ "trip_fox": {
+  "before": {
+   "seconds": 10.42,
+   "planted_foot_drift_mm_per_frame": 0.0,
+   "hem_radius_m": [
+    0.176,
+    0.176
+   ],
+   "hem_change_mm_per_frame": 0.0,
+   "falls": 2,
+   "closed_sounds_with_shut_mouth": "5 of 5"
+  },
+  "after": {
+   "seconds": 8.92,
+   "planted_foot_drift_mm_per_frame": 0.0,
+   "hem_radius_m": [
+    0.203,
+    0.203
+   ],
+   "hem_change_mm_per_frame": 0.0,
+   "falls": 1,
+   "closed_sounds_with_shut_mouth": "5 of 5"
+  }
+ },
+ "push_trip_pig": {
+  "before": {
+   "seconds": 12.88,
+   "planted_foot_drift_mm_per_frame": 4.9,
+   "falls": 2,
+   "closed_sounds_with_shut_mouth": "1 of 1",
+   "contacts": [
+    {
+     "action": "push",
+     "by": "Popo",
+     "largest_gap_cm": 0.0,
+     "frames": 92,
+     "frames_with_hidden_contact": 39
+    }
+   ]
+  },
+  "after": {
+   "seconds": 12.08,
+   "planted_foot_drift_mm_per_frame": 4.9,
+   "falls": 1,
+   "closed_sounds_with_shut_mouth": "1 of 1",
+   "contacts": [
+    {
+     "action": "push",
+     "by": "Popo",
+     "largest_gap_cm": 0.0,
+     "frames": 91,
+     "frames_with_hidden_contact": 19
+    }
+   ]
+  }
+ },
+ "push_dinosaur": {
+  "before": {
+   "seconds": 9.21,
+   "planted_foot_drift_mm_per_frame": 0.0,
+   "falls": 0,
+   "contacts": [
+    {
+     "action": "push",
+     "by": "Dodo",
+     "largest_gap_cm": 5.8,
+     "frames": 52,
+     "frames_with_hidden_contact": 3
+    }
+   ]
+  },
+  "after": {
+   "seconds": 9.58,
+   "planted_foot_drift_mm_per_frame": 0.0,
+   "falls": 0,
+   "contacts": [
+    {
+     "action": "push",
+     "by": "Dodo",
+     "largest_gap_cm": 6.3,
+     "frames": 52,
+     "frames_with_hidden_contact": 2
+    }
+   ]
+  }
+ },
+ "push_tiger": {
+  "before": {
+   "seconds": 10.12,
+   "planted_foot_drift_mm_per_frame": 6.5,
+   "falls": 0,
+   "closed_sounds_with_shut_mouth": "1 of 1",
+   "contacts": [
+    {
+     "action": "push",
+     "by": "Tikka",
+     "largest_gap_cm": 0.0,
+     "frames": 25,
+     "frames_with_hidden_contact": 0
+    }
+   ]
+  },
+  "after": {
+   "seconds": 10.83,
+   "planted_foot_drift_mm_per_frame": 6.5,
+   "falls": 0,
+   "closed_sounds_with_shut_mouth": "1 of 1",
+   "contacts": [
+    {
+     "action": "push",
+     "by": "Tikka",
+     "largest_gap_cm": 0.0,
+     "frames": 25,
+     "frames_with_hidden_contact": 0
+    }
+   ]
+  }
+ },
+ "run_tiger": {
+  "before": {
+   "seconds": 4.46,
+   "planted_foot_drift_mm_per_frame": 0.0,
+   "falls": 0,
+   "closed_sounds_with_shut_mouth": "1 of 1"
+  },
+  "after": {
+   "seconds": 4.46,
+   "planted_foot_drift_mm_per_frame": 0.0,
+   "falls": 0,
+   "closed_sounds_with_shut_mouth": "1 of 1"
+  }
+ },
+ "slither": {
+  "before": {
+   "seconds": 5.46,
+   "planted_foot_drift_mm_per_frame": 0.0,
+   "falls": 0,
+   "closed_sounds_with_shut_mouth": "3 of 3"
+  },
+  "after": {
+   "seconds": 5.46,
+   "planted_foot_drift_mm_per_frame": 0.0,
+   "falls": 0,
+   "closed_sounds_with_shut_mouth": "3 of 3"
+  }
+ }
+}
