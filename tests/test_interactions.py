@@ -176,10 +176,10 @@ def test_rough_masks_agree_with_the_real_picture():
     dims, cam, k = {c: Dims(q) for c, q in cast.items()}, filmed(bk), bk.n // 2
     W, H = 384, 216
     _, _, full = staging.masks(cam, k, bk, dims, k)
-    both = render2d.paint(s, cast, bk, cam, k, k, W, H, {"front": []}, "clean").astype(int)
+    both = render2d.paint(s, cast, bk, cam, k, k, W, H, {"pieces": []}, "clean").astype(int)
     for c in ("ravi", "moti"):
         rest = bk.actors.pop(c)
-        without = render2d.paint(s, cast, bk, cam, k, k, W, H, {"front": []}, "clean").astype(int)
+        without = render2d.paint(s, cast, bk, cam, k, k, W, H, {"pieces": []}, "clean").astype(int)
         bk.actors[c] = rest
         real = cv2.resize((np.abs(both - without).sum(axis=2) > 60).astype(np.uint8), (192, 108), interpolation=cv2.INTER_AREA) > 0
         mine = full[c][staging.ROWS:2 * staging.ROWS, staging.ROWS:-staging.ROWS]
@@ -315,3 +315,16 @@ def test_a_neighbour_in_a_near_shot_keeps_the_head():
     k = bk.n // 2
     q, _ = cam.project(bk.actors["ravi"].joints[k, [J["head"]]], k)
     assert abs(q[0, 0]) > 16 / 18 or q[0, 1] - Dims(CAST["ravi"]).head * .3 > -.5
+
+
+def test_scenery_does_not_come_and_go_when_somebody_walks(monkeypatch):
+    s = scene(act("ravi", "wave"), marks={"ravi": (-.6, 0), "moti": (.4, -.1)})
+    bk, seen = bake(s, CAST, {}, 24), []
+    bk.actors["moti"].joints[:, :, 1] += np.linspace(0, 3, bk.n)[:, None]             # walks away from the camera, past the plants
+    monkeypatch.setattr(render2d.B, "piece", lambda cv, pg, q, *a: seen.append(q["y"]))
+    cam, row, rows = filmed(bk), {"pieces": [{"y": y} for y in np.arange(-3, 6, .25)]}, []
+    for i in (0, bk.n // 2, bk.n - 1):
+        seen.clear()
+        render2d.paint(s, CAST, bk, cam, i, i, 320, 180, row)
+        rows.append(list(seen))
+    assert rows[0] and rows[0] == rows[1] == rows[2]

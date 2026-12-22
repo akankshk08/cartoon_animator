@@ -140,6 +140,9 @@ def paint(scene: Scene, chars: dict[str, Character], bake, cam: Camera, i: int, 
     if "front" not in static:                                     # chosen once for a shot, or plants would come and go. What grows right in front of the lens would cover the people
         line, eye_y = min((float(a.joints[:, J["hips"], 1].min()) for a in bake.actors.values()), default=0), float(cam.eye[ci][1])
         static["front"] = [q for q in stage if eye_y + .62 * (line - eye_y) < q["y"] < line - .3]
+    if "behind" not in static:                                    # the same for the scenery behind: everybody's furthest place in the scene decides, not where they stand in this frame
+        deep = max((float(a.joints[:, J["hips"], 1].max()) for a in bake.actors.values()), default=0)
+        static["behind"] = [q for q in stage if q["y"] > deep + .25]
     # softened background layer: keeps attention on the actors in closer shots
     blur = background_blur(cam, ci, H)
     back = skia.Surface(W, H) if "back" not in static else static["back"]
@@ -147,10 +150,8 @@ def paint(scene: Scene, chars: dict[str, Character], bake, cam: Camera, i: int, 
     bc = back.getCanvas()
     B.sky(bc, pg, scene.time, t)
     B.ground(bc, pg, scene, scene.time)
-    ys = [a.joints[i][J["hips"], 1] for a in bake.actors.values()]
-    for q in stage:
-        if q["y"] > max(ys, default=0) + .25:
-            B.piece(bc, pg, q, ik, scene, scene.time, t, wind)
+    for q in static["behind"]:
+        B.piece(bc, pg, q, ik, scene, scene.time, t, wind)
     cv.clear(0xFFFFFFFF)
     im = back.makeImageSnapshot()
     cv.drawImage(im, 0, 0, skia.SamplingOptions(), skia.Paint(ImageFilter=skia.ImageFilters.Blur(blur, blur, skia.TileMode.kClamp)) if blur > .3 else None)
