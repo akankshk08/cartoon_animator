@@ -207,8 +207,9 @@ def sample(p, mode: str) -> None:
         return
     rep, now, jid = json.loads((src / "report.json").read_text(encoding="utf-8")), time.time(), new_id("job")
     shutil.copytree(src, folder(p.id) / "renders" / "sample", dirs_exist_ok=True)
+    snapshot = json.dumps({"project": p.model_dump(), "characters": [x.model_dump() for x in cast(p).values()]}, ensure_ascii=False)      # before the write below: a second connection would wait for it forever
     with db() as c:
-        c.execute("INSERT INTO jobs (id,project_id,kind,status,stage,fraction,options,snapshot,log,created_at) VALUES (?,?,'film','done','Finished',1,'{}',?,?,?)", (jid, p.id, json.dumps({"project": p.model_dump(), "characters": [x.model_dump() for x in cast(p).values()]}, ensure_ascii=False), json.dumps([f"This example came with the app. It was rendered on: {rep['performance']['device']}"]), now))
+        c.execute("INSERT INTO jobs (id,project_id,kind,status,stage,fraction,options,snapshot,log,created_at) VALUES (?,?,'film','done','Finished',1,'{}',?,?,?)", (jid, p.id, snapshot, json.dumps([f"This example came with the app. It was rendered on: {rep['performance']['device']}"]), now))
         c.execute("INSERT INTO renders (id,project_id,job_id,kind,folder,status,summary,created_at) VALUES (?,?,?,'film','sample',?,?,?)", (new_id("film"), p.id, jid, rep["status"], json.dumps(summary(rep)), now))
 
 

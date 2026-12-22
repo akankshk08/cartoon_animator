@@ -144,3 +144,31 @@ def test_storyboard_pictures(web, film):
     s = next(x for x in d["shots"] if x["seconds"])["shot"]["id"]
     assert len(web.get(f"/api/projects/{pid}/shots/{s}/frame.jpg").content) > 8000
     assert web.get(f"/api/projects/{pid}/shots/{s}/frame.jpg?at=7").status_code == 400
+
+
+def test_finished_film_files(web, film, tmp_path, monkeypatch):
+    """Export: frames, separate files, and clearing the cache without touching the film."""
+    import json, cv2, numpy as np
+    from animora import jobs
+    from animora.engines import edit
+    pid, src = film["project"]["id"], tmp_path / "demo" / "2d"
+    src.mkdir(parents=True)
+    pics = [tmp_path / f"{i}.png" for i in range(3)]
+    for i, f in enumerate(pics):
+        cv2.imwrite(str(f), np.full((64, 64, 3), 70 * i, np.uint8))
+    edit.encode_frames(pics, src / "film.mp4", (64, 64), 24)
+    (src / "report.json").write_text(json.dumps({"status": "passed", "duration_s": .1, "native_resolution": [64, 64], "fps": 24, "language": "en", "mode": "2d", "correction_count": 0, "bytes": 1,
+                                                 "technical": {"warnings": [], "errors": []}, "performance": {"total_s": 1, "device": "test"}}))
+    monkeypatch.setattr(store, "ROOT", tmp_path)
+    store.sample(store.get_project(pid)[0], "2d")
+    rid = web.get(f"/api/projects/{pid}/renders").json()["renders"][0]["id"]
+    d = jobs.render_folder(rid)
+    r = web.post(f"/api/renders/{rid}/frames")
+    assert r.status_code == 200 and len(list((d / "frames").glob("*.png"))) == 3
+    assert web.get(f"/api/renders/{rid}/files/film.mp4", headers={"Range": "bytes=0-99"}).status_code == 206
+    assert web.get(f"/api/renders/{rid}/files/..%2f..%2fproject.json").status_code in (400, 404)
+    cache = store.folder(pid) / "cache"
+    cache.mkdir(parents=True, exist_ok=True)
+    (cache / "old.mp4").write_bytes(b"x" * 5000)
+    assert web.post(f"/api/projects/{pid}/clean").status_code == 200
+    assert not (cache / "old.mp4").exists() and (d / "film.mp4").exists()
