@@ -29,7 +29,7 @@ RIGS = {
     "biped": RigSpec("biped", neck=.012, arm=.36, shoulder=.95),
     "dinosaur": RigSpec("biped", lean=.92, neck=.14, neck_fwd=.55, arm=.15, hock=True, hands="mouth", stride=1.05, shoulder=.62, skull=(1.05, .84, .82)),
     "bird": RigSpec("biped", lean=.55, neck=.05, neck_fwd=.15, arm=.46, hock=True, hands="mouth", wings=True, stride=.8, shoulder=.78),
-    "quadruped": RigSpec("quad", neck=.13, neck_fwd=.62, hock=True, length=.80, hands="mouth"),
+    "quadruped": RigSpec("quad", neck=.13, neck_fwd=.62, hock=True, length=.70, hands="mouth"),
     "dragon": RigSpec("quad", neck=.24, neck_fwd=.45, hock=True, length=.85, hands="mouth", wings=True, skull=(1.05, .90, .88)),
     "snake": RigSpec("snake", length=3.0, hands="mouth", skull=(1.20, 1.10, .74)),
 }
@@ -54,7 +54,7 @@ SPECIES: dict[str, dict] = {
     "horse": dict(rig=Q, build="athletic", snout="long", hair="crest", ears="pointed", tail="brush", height=1.9, head=.125, girth=.115, legs=.46, limb=.034, colours=("#9A623C", "#E8CDAA", "#3F6FA8", "#3A2622", "#5A3A20", "#3A241C"), weight=1.3, bounce=1.0, pitch=-1.5, male=True),
     "deer": dict(rig=Q, build="slim", snout="long", pattern="spots", ears="pointed", tail="puff", height=1.35, head=.145, girth=.095, legs=.48, limb=.026, colours=("#C78A52", "#FBEAD2", "#6A9A52", "#3A2622", "#5A3A20", "#FBEAD2"), weight=.8, bounce=1.2, pitch=1.6, male=False),
     "cow": dict(rig=Q, build="barrel", snout="pig", pattern="spots", ears="flop", tail="tuft", height=1.45, head=.155, girth=.160, legs=.34, limb=.044, colours=("#F4EFE8", "#FBE2D6", "#C84F3F", "#E3A0A0", "#4A3626", "#3B2E2C"), weight=1.5, bounce=.75, pitch=-1.2, male=False),
-    "elephant": dict(rig=Q, build="barrel", snout="long", ears="flop", tail="tuft", height=2.1, head=.150, girth=.175, legs=.34, limb=.075, colours=("#9AA5B8", "#C9D0DC", "#D88A3A", "#6B7488", "#5A4632", "#7A8498"), weight=1.8, bounce=.6, pitch=-4.0, male=True),
+    "elephant": dict(rig=Q, build="barrel", snout="long", ears="flop", tail="tuft", height=2.1, head=.160, girth=.215, legs=.36, limb=.078, length=.56, colours=("#9AA5B8", "#C9D0DC", "#D88A3A", "#6B7488", "#5A4632", "#7A8498"), weight=1.8, bounce=.6, pitch=-4.0, male=True),
     "bear": dict(rig=B, build="barrel", snout="short", ears="round", tail="puff", height=1.7, head=.145, girth=.185, legs=.26, limb=.060, colours=("#8A5A3A", "#D9B48A", "#C9552F", "#2F1F1C", "#4A2E1A", "#5A3824"), weight=1.6, bounce=.7, pitch=-4.0, male=True),
     "rabbit": dict(rig=B, build="pear", snout="button", ears="long", tail="puff", height=.85, head=.20, girth=.145, legs=.28, limb=.040, colours=("#C9B8A8", "#FFF8EE", "#5C86C8", "#C77A80", "#7A4A30", "#9A8676"), weight=.6, bounce=1.5, pitch=3.2, male=False),
     "mouse": dict(rig=B, build="pear", snout="long", ears="round", tail="long", height=.60, head=.235, girth=.150, legs=.22, limb=.034, colours=("#A9A4B4", "#F1E6E4", "#D65C4A", "#E08A94", "#3A3040", "#7E7890"), weight=.5, bounce=1.4, pitch=4.2, male=True),

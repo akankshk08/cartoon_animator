@@ -152,11 +152,18 @@ def plan_shots(scene, sc, bk, ranges, size, p: Project, cache: Path, corrections
         if k and sh.transition != "cut" and a - items[-1]["a"] > ov * 2:
             a -= ov                                   # starts early, so the two pictures can overlap
         sh, cam, bad, change = correct.frame(sh, bk, sc, a, b, size[0] / size[1])
+        if bad and items and sh.at and items[-1]["shot"].start_beat == sh.start_beat:      # no angle works: stay on the shot before instead of cutting here
+            prev = items[-1]
+            keep, cam2, bad2, _ = correct.frame(prev["shot"], bk, sc, prev["a"], b, size[0] / size[1])
+            if correct.cost(bad2) < correct.cost(bad):
+                corrections.append({"where": sh.id, "problem": bad[0]["detail"], "action": "left this shot out and held the one before it", "attempt": 1, "solved": not bad2})
+                items.pop()
+                sh, a, cam, bad, change = keep, prev["a"], cam2, bad2, None
         if change:
             corrections.append(change)
         problems += bad
         key = shotlib.shot_key(scene, sc, bk, cam, a, b, p.mode, size, opts)
-        items.append({"shot": sh, "a": a, "b": b, "cam": cam, "key": key, "clip": cache / f"{key}.mp4", "frames": cache / key, "opts": dict(opts), "cut": k == 0 or sh.transition == "cut" or b - a <= ov})
+        items.append({"shot": sh, "a": a, "b": b, "cam": cam, "key": key, "clip": cache / f"{key}.mp4", "frames": cache / key, "opts": dict(opts), "cut": not items or sh.transition == "cut" or b - a <= ov})
     return items
 
 

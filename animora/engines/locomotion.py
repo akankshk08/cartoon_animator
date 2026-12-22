@@ -95,7 +95,7 @@ class Body:
 
     def peel(self, k: int, f: int, pulled: np.ndarray) -> None:
         """A foot at full stretch rolls off the ground, but only just before its next step or while it lands. Any other stretch stays on record as a slide."""
-        if self.planted[k, f] and np.linalg.norm(pulled) > .008 * self.d.H and not (self.planted[max(0, k - 1), f] and self.planted[k + 1:k + 4, f].all()):
+        if self.planted[k, f] and np.linalg.norm(pulled) > .008 * self.d.H and not (self.planted[max(0, k - 1), f] and self.planted[k + 1:k + 2 + round(.17 * self.fps), f].all()):
             self.planted[k, f] = False
 
     def stand_up(self, t: float, dur: float = .4) -> None:

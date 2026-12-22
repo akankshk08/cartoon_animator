@@ -50,13 +50,13 @@ def hidden(o):
     return o
 
 
-def grass_blades(scene, mat, rng, n, area, avoid):
+def grass_blades(scene, mat, rng, n, area, avoid, tall=1.0):
     """One mesh holding many curved blades: cheap to trace and needs no particle system."""
     x, y = rng.uniform(area[0], area[1], n), rng.uniform(area[2], area[3], n)
     keep = ~avoid(x, y)
     x, y = x[keep], y[keep]
     n = len(x)
-    h = rng.uniform(.045, .13, n) * (1 + .6 * (y > 1.4))
+    h = rng.uniform(.045, .13, n) * (1 + .6 * (y > 1.4)) * tall
     a = rng.uniform(0, 2 * math.pi, n)
     lean = rng.uniform(.1, .5, n) * h
     w = .010 + .006 * rng.random(n)
@@ -98,6 +98,7 @@ def build_set(scene, data: Scene, mode: str) -> Stage:
     if nature:
         blade = material("blade", g[1], rough=.6, sub=.0, noise=1, noise_scale=.5, colour2=g[0])
         grass_blades(scene, blade, rng, 42000, (-9, 11, -2.2, 9), avoid)
+        grass_blades(scene, blade, rng, 26000, (-9, 11, -7.5, -2.2), avoid, .55)        # short in front, so it never stands before the lens
     elif loc == "ruins":
         grass_blades(scene, material("blade", "#7E9450", rough=.6), rng, 9000, (-9, 11, -2.2, 9), lambda x, y: np.sin(x * 1.7) + np.sin(y * 2.3 + x) < .35)
     if leafy:
@@ -262,7 +263,7 @@ def built(scene, p, r, data):
 def lights(scene, data, mode):
     el, az, power, colour, fillk = SUN[data.time]
     if data.location == "cave":                                    # only a little daylight comes in
-        power, colour, fillk = power * .45, "#BFD8F2", fillk * .50
+        power, colour, fillk = power * .60, "#BFD8F2", fillk * .85
     elif data.location == "snowfield":                              # snow reflects a lot of light by itself
         power, fillk = power * .75, fillk * .72
     cin = mode == "cinematic"
@@ -325,7 +326,7 @@ def air(scene, data):
 def falling(scene, st, kind, rng):
     n = {"rain": 260, "snow": 260, "windy": 34}[kind]
     m = cached(kind, {"rain": "#CFE4FF", "snow": "#FFFFFF", "windy": "#D9853B"}[kind], emit=.4 if kind != "windy" else 0)
-    p0 = np.c_[rng.uniform(-6, 7, n), rng.uniform(-1.5, 7, n), rng.uniform(0, 5, n)]
+    p0 = np.c_[rng.uniform(-6, 7, n), rng.uniform(.9 if kind == "windy" else -1.5, 7, n), rng.uniform(0, 5, n)]      # leaves stay behind the actors, never on the lens
     objs = []
     for k in range(n):
         o = sphere(kind, m, scene, 5, 6) if k == 0 else link_instance(objs[0], scene, (0, 0, 0), 1)

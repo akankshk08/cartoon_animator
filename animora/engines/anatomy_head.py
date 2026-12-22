@@ -105,7 +105,7 @@ def head_parts(ch, act, i: int) -> tuple[Head, list]:
     elif kind == "long" and a.species == "elephant":
         sway = h.drag @ np.c_[fwd, left, up] / R
         t = act.joints[i, 0, 0] * 2 + i * .05
-        T("trunk_nose", [(.62, 0, -.12), (1.25, 0, -.30), (1.50, .08 * math.sin(t) + sway[1] * .5, -1.0), (1.45, .16 * math.sin(t) + sway[1], -1.75), (1.78 + .1 * math.sin(t * .7), .2 * math.sin(t) + sway[1], -2.05)], [.44, .36, .27, .20, .17], "fur", 20)
+        T("trunk_nose", [(.62, 0, -.12), (1.25, 0, -.30), (1.50, .08 * math.sin(t) + sway[1] * .5, -1.0), (1.45, .16 * math.sin(t) + sway[1], -1.75), (1.78 + .1 * math.sin(t * .7), .2 * math.sin(t) + sway[1], -2.05)], [.46, .38, .31, .26, .22], "fur", 24)
         T("jaw", hinge([(.30, 0, -.52), (.78, 0, -.60), (1.02, 0, -.62)], (.2, 0, -.4), op * .5), [.40, .32, .16], "belly", 8, line=.5)
         for s_ in (1, -1):
             T(f"tusk{s_}", [(.72, s_ * .34, -.42), (1.22, s_ * .42, -.72), (1.62, s_ * .36, -.62)], [.12, .10, .02], "horn", 9)
