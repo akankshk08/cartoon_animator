@@ -252,17 +252,25 @@ def keep_apart(bodies, timed, scene, chars, n, fps) -> None:
         who, other = x.beat.character, x.beat.target
         k = slice(int(x.t0 * fps), int(x.t1 * fps) + 1)
         if x.haul:                                               # whoever pushes keeps to the line, and so does the load
-            h, r, name = x.haul, props[x.prop].size, f"load {x.beat.id}"
-            busy[who][k] = 1
-            q = np.tile(np.array([99., 99.]), (n, 1))
-            s = h.progress(np.arange(n) / fps - x.t0)[:, None]
-            q[k] = (np.array(h.start) + (np.array(h.push_to) - np.array(h.start)) * s)[k]
-            tracks[name], size[name] = q, (np.full(n, r), np.full(n, r + .05))
-            moving[name], busy[name] = False, np.ones(n)
+            busy[who][max(0, k.start - int(.5 * fps)):k.stop] = 1      # back on the line before the push starts
         elif x.beat.verb in ("hug", "high_five", "punch", "fight") and other in bodies:
             for c in (who, other):
                 size[c][1][k] *= .3
-    nudge = separate(tracks, size, moving, fps, busy)
+    free = {}
+    for p in scene.props:                                        # big objects are in the way all the time, not only while they move
+        pushed = [x for x in timed if x.haul and x.prop == p.id]
+        if p.held_by or p.size < .19 and not pushed:
+            continue
+        q, name, t = np.tile(np.array(p.at if p.at else (0.0, -.2), float), (n, 1)), f"load {p.id}", np.arange(n) / fps
+        for x in pushed:
+            a = int(x.t0 * fps)
+            q[a:] = (np.array(x.haul.start) + (np.array(x.haul.push_to) - np.array(x.haul.start)) * np.clip(x.haul.progress(t - x.t0), 0, 1)[:, None])[a:]
+        tracks[name], size[name], moving[name], busy[name] = q, (np.full(n, p.size), np.full(n, p.size + .05)), False, np.ones(n)
+        for x in timed:                                          # whoever uses it may be close to it, from the approach until just after
+            if x in pushed or x.beat.target == p.id:
+                m = free.setdefault(frozenset((name, x.beat.character)), np.zeros(n, bool))
+                m[max(0, int((x.t0 - .8) * fps)):int((x.t1 + 1.2) * fps)] = True
+    nudge = separate(tracks, size, moving, fps, busy, free)
     for c, b in bodies.items():
         b.shift(nudge[c])
 

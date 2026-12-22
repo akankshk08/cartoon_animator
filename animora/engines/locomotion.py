@@ -348,18 +348,61 @@ class Body:
         self.squash.append((t, -.22))
 
     def shift(self, off: np.ndarray) -> None:
-        """Moves the whole track by off (n,2) without making a planted foot slide."""
+        """Moves the whole track by off (n,2) without making a planted foot slide. Somebody who stands and has to give way takes real side steps."""
         if not np.abs(off).max() > 1e-4:
             return
         self.root += off
+        n, m, far = self.n, max(4, round(.20 * self.fps)), .16 * (self.d.leg or .3)
+        long = np.zeros((n, self.legs), bool)
+        keys, vals = [[] for _ in self.F], [[] for _ in self.F]
         for f in self.F:
-            on = self.planted[:, f].copy()
+            on = self.planted[:, f]
             edge = np.flatnonzero(np.diff(np.r_[0, on.astype(int), 0]))
-            keys, vals = [], []
             for s, e in zip(edge[::2], edge[1::2]):
-                v = off[(s + e) // 2]
-                keys += [s, e - 1]
-                vals += [v, v]
-            if keys:
+                if e - s > 2 * m and np.ptp(off[s:e], axis=0).max() > .25 * far:
+                    long[s:e, f] = True
+                else:
+                    v = off[(s + e) // 2]
+                    keys[f] += [s, e - 1]
+                    vals[f] += [v, v]
+        held, k, turn = {}, 0, 0
+        pairs = ((0, 3), (1, 2)) if self.legs == 4 else tuple((f,) for f in self.F)
+
+        def note(f, q, v):
+            keys[f].append(q)
+            vals[f].append(v)
+
+        def pass_by(q):                                          # a long stand begins or ends at this frame
+            for f in self.F:
+                before = q > 0 and long[q - 1, f]
+                if long[q, f] and not before:
+                    held[f] = off[q].copy()
+                    note(f, q, held[f])
+                elif before and not long[q, f]:
+                    note(f, q - 1, held[f])
+        while long.any() and k < n:
+            pass_by(k)
+            ahead = off[min(n - 1, k + m // 2)]
+            gone = {f: float(np.linalg.norm(ahead - held[f])) for f in self.F if long[k, f]}
+            ready = [g for g in pairs[turn % len(pairs):] + pairs[:turn % len(pairs)] if any(gone.get(f, 0) > far for f in g)]
+            if not ready or k + m >= n:
+                k += 1
+                continue
+            for f in ready[0]:
+                if f in gone and long[k:k + m + 1, f].all():
+                    note(f, k, held[f])
+                    held[f] = off[min(n - 1, k + m + m // 2)].copy()
+                    note(f, k + m, held[f])
+                    self.feet[k:k + m + 1, f, 2] += .16 * self.d.leg * np.sin(np.pi * np.arange(m + 1) / m)
+                    self.planted[k + 1:k + m, f] = False
+            self.event((k + m) / self.fps, "footstep", .3 * self.style.weight, gait="walk", x=float(self.root[k, 0]))
+            turn += 1
+            for q in range(k + 1, k + m):
+                pass_by(q)
+            k += m
+        for f in self.F:
+            if keys[f]:
+                order = np.argsort(keys[f], kind="stable")
+                x, v = np.asarray(keys[f])[order], np.asarray(vals[f])[order]
                 for q in (0, 1):
-                    self.feet[:, f, q] += np.interp(np.arange(self.n), keys, [v[q] for v in vals])
+                    self.feet[:, f, q] += np.interp(np.arange(n), x, v[:, q])

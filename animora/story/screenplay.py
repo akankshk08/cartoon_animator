@@ -112,7 +112,8 @@ def actions(text: str, names: list[str], scene: dict, draft: Draft) -> None:
             scene["beats"].append({"kind": "action", "who": d, "verb": v, "target": others[0] if v in ("throw", "give") and others else target, "to": to, "emotion": emotion(c), "with_previous": i > 0,
                                    "outcome": "bonk" if v == "toss_up" and re.search(r"\b(miss\w*|drops?|loses?|head|bonk\w*)\b", text, re.I) else "catch" if v in ("toss_up", "throw") else ""})
         found = True
-    if not found and text.strip():
+    tells = rx and all(re.match(rf"\s*(?:{rx.pattern})\s+(?:is|was)\s+(?:an?|the)\b", q, re.I) for q in re.split(r"(?<=[.!?])\s+", text.strip()) if q)
+    if not found and text.strip() and not tells:             # "Hana is a girl." describes her for the designer; there is nothing to act
         draft.skipped.append(text.strip()[:200])
 
 

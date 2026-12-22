@@ -156,35 +156,41 @@ def footprint(d, yaw: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return np.maximum(long * c, wide * s) + d.limb, np.maximum(wide * c, long * s * .85) + d.limb
 
 
-def separate(tracks: dict, size: dict, moving: dict, fps: float, fixed: dict | None = None) -> dict[str, np.ndarray]:
+def separate(tracks: dict, size: dict, moving: dict, fps: float, fixed: dict | None = None, free: dict | None = None) -> dict[str, np.ndarray]:
     """Sideways offsets (n,2) in depth that keep standing or passing bodies, and pushed objects, from sharing one place.
-    size: name -> (half x, half y); fixed: name -> (n,) 1 while that body must keep to its line (it is pushing something)."""
+    size: name -> (half x, half y); fixed: name -> (n,) 1 while that body must keep to its line (it is pushing something); free: pair -> frames in which the two belong together."""
     from .face import smooth
     ids, fixed = list(tracks), fixed or {}
     fix = {c: np.zeros_like(tracks[c]) for c in ids}
-    for turn in range(4):
+    for turn in range(8):
         worst = 0.0
         for i, a in enumerate(ids):
             for b in ids[i + 1:]:
                 fa, fb = (fixed.get(q, np.zeros(len(tracks[q]))) for q in (a, b))
                 v = tracks[b] + fix[b] - tracks[a] - fix[a]
                 gx, gy = size[a][0] + size[b][0] - np.abs(v[:, 0]), size[a][1] + size[b][1] - np.abs(v[:, 1])
-                deep = (gx > 0) & (gy > .01) & (fa * fb < 1)
+                deep = (gx > 0) & (gy > .01) & (fa * fb < 1) & ~(free or {}).get(frozenset((a, b)), np.zeros(len(tracks[a]), bool))
                 if not deep.any():
                     continue
                 worst = max(worst, float(gy[deep].max()))
                 edge = np.flatnonzero(np.diff(np.r_[0, deep.astype(int), 0]))
-                for s0, s1 in zip(edge[::2], edge[1::2]):        # each meeting: whoever is further back gives way backwards
-                    side = np.sign(np.median(v[s0:s1, 1])) or 1.0
-                    m = int(.5 * fps)
+                meets = [[int(e0), int(e1)] for e0, e1 in zip(edge[::2], edge[1::2])]
+                for q in range(len(meets) - 1, 0, -1):          # nobody steps aside, back and aside again: near meetings are one
+                    if meets[q][0] - meets[q - 1][1] < 2.5 * fps:
+                        meets[q - 1][1] = meets.pop(q)[1]
+                object_ = "load" in (a[:4], b[:4])
+                for s0, s1 in meets:                            # each meeting: whoever is further back gives way backwards
+                    side = np.sign(np.median((tracks[b] - tracks[a])[deep, 1] if object_ else v[s0:s1, 1])) or 1.0
+                    m = int(.9 * fps)
                     w = np.zeros(len(v))
                     need = gy + np.abs(v[:, 1]) - side * v[:, 1]
-                    w[s0:s1] = np.maximum(0, need[s0:s1])
+                    w[s0:s1] = np.where(deep[s0:s1], np.maximum(0, need[s0:s1]), 0)
+                    w[s0:s1] = np.minimum(np.maximum.accumulate(w[s0:s1]), np.maximum.accumulate(w[s0:s1][::-1])[::-1])
                     peak = np.array([w[max(0, k - m):k + m + 1].max() for k in range(len(w))]) if s1 - s0 < len(w) else w
-                    q = np.minimum(1.6, smooth(peak[:, None], fps * .30)[:, 0])
+                    q = np.minimum(2.2, smooth(peak[:, None], fps * .50)[:, 0])
                     base = .5 if moving[a] == moving[b] else .8 if moving[a] else .2
                     wa = np.where(fa > 0, 0, np.where(fb > 0, 1, base))
-                    wa = smooth(wa.astype(float)[:, None], fps * .15)[:, 0]
+                    wa = smooth(wa.astype(float)[:, None], fps * .35)[:, 0]
                     fix[a][:, 1] -= side * q * wa
                     fix[b][:, 1] += side * q * (1 - wa)
         if worst < .02:
