@@ -1,5 +1,7 @@
 # Direct dependencies. requirements.txt is the locked list with checksums:
 #   uv pip compile requirements.in -o requirements.txt --universal --python-version 3.13 --generate-hashes --extra-index-url https://download.blender.org/pypi/ --emit-index-url
+# download.blender.org lists no checksums, so uv records only one bpy wheel. After locking, add the sha256 of all four
+# (Mac arm64, Linux x64, Windows x64, Windows arm64): curl -sL <wheel address> | sha256sum
 fastapi==0.168.4
 uvicorn==0.58.0
 python-multipart==0.0.37
@@ -14,5 +16,5 @@ psutil==7.2.2
 pypdf==7.4.2
 python-docx==1.2.0
 kokoro-onnx==0.6.1
-imageio-ffmpeg
+imageio-ffmpeg==0.8.2
 bpy==5.3.1

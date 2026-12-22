@@ -135,6 +135,11 @@ def test_comfyui_bridge(tmp_path, monkeypatch):
         srv.shutdown()
 
 
+def test_blender_can_be_installed_on_every_computer():
+    lock = (store.ROOT / "requirements.txt").read_text(encoding="utf-8")
+    assert lock.split("bpy==")[1].split("# via")[0].count("--hash=") == 4, "see the note in requirements.in"
+
+
 # ---- licences ----
 def test_licence_rules(people):
     p = demo.project("cinematic")
