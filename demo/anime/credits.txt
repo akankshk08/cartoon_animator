@@ -16,6 +16,8 @@ SOFTWARE AND MODELS USED
 - SciPy | BSD-3-Clause | https://scipy.org
 - FastAPI, Starlette, Uvicorn, Pydantic | MIT / BSD-3-Clause | https://fastapi.tiangolo.com
 - pypdf, python-docx, psutil, soundfile | BSD-3-Clause / MIT | https://pypi.org
+- WORLD vocoder (pyworld-prebuilt) | MIT (pyworld), modified BSD (WORLD) | https://github.com/tsukumijima/pyworld-prebuilt
+  Credit: WORLD (c) M. Morise; pyworld contributors
 - Pillow | MIT-CMU | https://github.com/python-pillow/Pillow
 - libsndfile (inside soundfile) | LGPL-2.1-or-later | https://github.com/libsndfile/libsndfile
 - imageio-ffmpeg | BSD-2-Clause; the FFmpeg program inside it is GPL | https://github.com/imageio/imageio-ffmpeg

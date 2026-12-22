@@ -28,6 +28,7 @@ The new films were watched, not only measured. The first version of the 3D film 
 - A penguin's hips reached the ground while it danced. How far a body can crouch now depends on its legs.
 - An elephant spun half way round in half a second. Heavy animals now need longer to turn, and the check no longer calls such a big movement "flicker".
 - In the Cinematic night cave, faces were too dark to read and the opening in the rock had a stepped edge. Both are corrected.
+- Small dark specks showed where the ends of round body parts were not closed.
 - Grey characters were reported as "162 degrees of colour drift". Grey has no hue; that measurement was wrong and is gone.
 
 The faults in movement, framing and measuring have tests in `tests/test_faces.py`, with other scenes than those in the film.

@@ -1,7 +1,7 @@
 {
  "film": "The Bridge of Six",
  "mode": "2d",
- "made": "2026-12-22T11:31:55+00:00",
+ "made": "2026-12-22T15:13:08+00:00",
  "status": "passed",
  "duration_s": 78.17,
  "native_resolution": [
@@ -12,7 +12,7 @@
  "fps": 24,
  "quality": "high",
  "language": "en",
- "bytes": 24814848,
+ "bytes": 25576833,
  "technical": {
   "errors": [],
   "warnings": [],
@@ -25,21 +25,21 @@
   "shots": {
    "scene_6b20d72837_s1": {
     "frames": 24,
-    "flicker_p95": 0.12,
+    "flicker_p95": 0.11,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
-     "Aru": 0.3,
-     "Tikka": 0.3,
-     "Finn": 4.1,
-     "Popo": 2.1,
-     "Sesha": 1.0,
+     "Aru": 0.6,
+     "Tikka": 0.6,
+     "Finn": 4.0,
+     "Popo": 1.4,
+     "Sesha": 0.4,
      "Dodo": 1.0
     },
     "attempts": 1
    },
    "scene_6b20d72837_s2": {
     "frames": 56,
-    "flicker_p95": 0.21,
+    "flicker_p95": 0.14,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Aru": 0.3
@@ -48,7 +48,7 @@
    },
    "scene_6b20d72837_s3": {
     "frames": 37,
-    "flicker_p95": 0.13,
+    "flicker_p95": 0.11,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Tikka": 0.9
@@ -57,12 +57,12 @@
    },
    "scene_6b20d72837_s4": {
     "frames": 36,
-    "flicker_p95": 0.09,
+    "flicker_p95": 0.04,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
-     "Tikka": 0.4,
+     "Tikka": 0.5,
      "Finn": 0.3,
-     "Popo": 1.4
+     "Popo": 1.1
     },
     "attempts": 1
    },
@@ -77,7 +77,7 @@
    },
    "scene_6b20d72837_s6": {
     "frames": 56,
-    "flicker_p95": 1.06,
+    "flicker_p95": 0.67,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Tikka": 0.9
@@ -85,8 +85,8 @@
     "attempts": 1
    },
    "scene_6b20d72837_s8": {
-    "frames": 22,
-    "flicker_p95": 0.38,
+    "frames": 23,
+    "flicker_p95": 0.13,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Tikka": 0.8
@@ -94,51 +94,47 @@
     "attempts": 1
    },
    "scene_6b20d72837_s9": {
-    "frames": 75,
-    "flicker_p95": 0.65,
+    "frames": 74,
+    "flicker_p95": 0.42,
     "longest_still_s": 0.0,
-    "hue_shift_deg": {
-     "Tikka": 0.9,
-     "Popo": 0.1
-    },
+    "hue_shift_deg": {},
     "attempts": 1
    },
    "scene_6b20d72837_s10": {
     "frames": 54,
-    "flicker_p95": 0.11,
+    "flicker_p95": 0.1,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
-     "Aru": 1.3,
+     "Aru": 0.8,
      "Tikka": 0.3,
-     "Popo": 0.8,
-     "Sesha": 1.4,
-     "Dodo": 5.0
+     "Sesha": 3.1,
+     "Dodo": 2.3
     },
     "attempts": 1
    },
    "scene_6b20d72837_s11": {
     "frames": 35,
-    "flicker_p95": 0.2,
+    "flicker_p95": 0.11,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
-     "Popo": 0.1
+     "Tikka": 0.9
     },
     "attempts": 1
    },
    "scene_6b20d72837_s12": {
     "frames": 73,
-    "flicker_p95": 0.44,
+    "flicker_p95": 0.14,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
-     "Aru": 0.3,
-     "Sesha": 0.4,
+     "Aru": 0.2,
+     "Sesha": 0.1,
      "Dodo": 0.6
     },
     "attempts": 1
    },
    "scene_b9fc857854_s1": {
     "frames": 48,
-    "flicker_p95": 0.1,
+    "flicker_p95": 0.08,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Aru": 1.0,
@@ -151,7 +147,7 @@
    },
    "scene_b9fc857854_s2": {
     "frames": 49,
-    "flicker_p95": 1.32,
+    "flicker_p95": 1.05,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Tikka": 0.9
@@ -160,42 +156,42 @@
    },
    "scene_b9fc857854_s3": {
     "frames": 34,
-    "flicker_p95": 0.26,
+    "flicker_p95": 0.04,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
-     "Aru": 0.7,
-     "Tikka": 0.3,
-     "Finn": 0.5,
-     "Popo": 0.7,
-     "Dodo": 1.1
+     "Aru": 3.8,
+     "Tikka": 0.2,
+     "Finn": 0.4,
+     "Popo": 0.5,
+     "Dodo": 0.9
     },
     "attempts": 1
    },
    "scene_b9fc857854_s4": {
     "frames": 36,
-    "flicker_p95": 0.31,
+    "flicker_p95": 0.19,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
-     "Aru": 1.0,
+     "Aru": 0.6,
      "Tikka": 0.9,
-     "Finn": 0.2,
-     "Popo": 1.1,
-     "Dodo": 1.2
+     "Finn": 0.3,
+     "Popo": 0.6,
+     "Dodo": 1.0
     },
     "attempts": 1
    },
    "scene_b9fc857854_s5": {
     "frames": 54,
-    "flicker_p95": 1.03,
+    "flicker_p95": 0.25,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
-     "Tikka": 0.5
+     "Tikka": 0.8
     },
     "attempts": 1
    },
    "scene_b9fc857854_s6": {
     "frames": 61,
-    "flicker_p95": 0.7,
+    "flicker_p95": 0.39,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Finn": 0.2
@@ -204,7 +200,7 @@
    },
    "scene_b9fc857854_s8": {
     "frames": 32,
-    "flicker_p95": 0.43,
+    "flicker_p95": 0.25,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Aru": 0.3,
@@ -214,17 +210,17 @@
    },
    "scene_b9fc857854_s9": {
     "frames": 77,
-    "flicker_p95": 1.81,
+    "flicker_p95": 1.1,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
-     "Finn": 0.5,
+     "Finn": 0.2,
      "Popo": 0.1
     },
     "attempts": 1
    },
    "scene_b9fc857854_s10": {
     "frames": 101,
-    "flicker_p95": 0.2,
+    "flicker_p95": 0.16,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Aru": 0.3,
@@ -236,18 +232,18 @@
    },
    "scene_b9fc857854_s12": {
     "frames": 29,
-    "flicker_p95": 1.03,
+    "flicker_p95": 0.32,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
-     "Aru": 0.3,
-     "Tikka": 0.2,
+     "Aru": 0.2,
+     "Tikka": 0.4,
      "Popo": 0.1
     },
     "attempts": 1
    },
    "scene_b9fc857854_s13": {
     "frames": 36,
-    "flicker_p95": 0.17,
+    "flicker_p95": 0.15,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Finn": 0.2
@@ -256,7 +252,7 @@
    },
    "scene_b9fc857854_s15": {
     "frames": 37,
-    "flicker_p95": 0.22,
+    "flicker_p95": 0.14,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Finn": 0.2
@@ -265,46 +261,48 @@
    },
    "scene_b9fc857854_s17": {
     "frames": 34,
-    "flicker_p95": 0.4,
+    "flicker_p95": 0.38,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
-     "Aru": 0.6,
-     "Tikka": 0.7,
-     "Dodo": 1.7
+     "Aru": 0.7,
+     "Tikka": 0.6,
+     "Dodo": 1.3
     },
     "attempts": 1
    },
    "scene_b9fc857854_s18": {
     "frames": 53,
-    "flicker_p95": 1.22,
+    "flicker_p95": 0.04,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
-     "Tikka": 0.6,
-     "Popo": 0.1
+     "Tikka": 0.2,
+     "Finn": 0.3,
+     "Popo": 1.4,
+     "Dodo": 1.9
     },
     "attempts": 1
    },
    "scene_b9fc857854_s20": {
     "frames": 59,
-    "flicker_p95": 0.6,
+    "flicker_p95": 0.58,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
-     "Dodo": 2.7
+     "Dodo": 1.5
     },
     "attempts": 1
    },
    "scene_b9fc857854_s21": {
     "frames": 31,
-    "flicker_p95": 0.38,
+    "flicker_p95": 0.16,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
-     "Tikka": 0.6
+     "Tikka": 0.8
     },
     "attempts": 1
    },
    "scene_b9fc857854_s22": {
     "frames": 43,
-    "flicker_p95": 0.22,
+    "flicker_p95": 0.17,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Tikka": 0.3,
@@ -314,7 +312,7 @@
    },
    "scene_b9fc857854_s23": {
     "frames": 82,
-    "flicker_p95": 0.4,
+    "flicker_p95": 0.17,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Aru": 0.3,
@@ -324,7 +322,7 @@
    },
    "scene_1590a2cf81_s1": {
     "frames": 42,
-    "flicker_p95": 0.1,
+    "flicker_p95": 0.07,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Aru": 0.5,
@@ -336,24 +334,24 @@
    },
    "scene_1590a2cf81_s2": {
     "frames": 47,
-    "flicker_p95": 0.18,
+    "flicker_p95": 0.16,
     "longest_still_s": 0.0,
     "hue_shift_deg": {},
     "attempts": 1
    },
    "scene_1590a2cf81_s3": {
     "frames": 39,
-    "flicker_p95": 1.37,
+    "flicker_p95": 0.43,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Aru": 1.1,
-     "Sesha": 15.3
+     "Sesha": 15.0
     },
     "attempts": 1
    },
    "scene_1590a2cf81_s4": {
     "frames": 23,
-    "flicker_p95": 0.51,
+    "flicker_p95": 0.11,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Aru": 1.4,
@@ -363,7 +361,7 @@
    },
    "scene_1590a2cf81_s5": {
     "frames": 46,
-    "flicker_p95": 0.21,
+    "flicker_p95": 0.11,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Aru": 0.6,
@@ -373,19 +371,19 @@
    },
    "scene_1590a2cf81_s6": {
     "frames": 76,
-    "flicker_p95": 0.19,
+    "flicker_p95": 0.12,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
-     "Aru": 1.0,
-     "Finn": 0.4,
+     "Aru": 0.5,
+     "Finn": 0.6,
      "Popo": 6.0,
-     "Sesha": 16.4
+     "Sesha": 17.0
     },
     "attempts": 1
    },
    "scene_1590a2cf81_s7": {
     "frames": 52,
-    "flicker_p95": 0.3,
+    "flicker_p95": 0.15,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Popo": 4.7,
@@ -395,16 +393,16 @@
    },
    "scene_1590a2cf81_s8": {
     "frames": 34,
-    "flicker_p95": 0.62,
+    "flicker_p95": 0.4,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
-     "Popo": 6.0
+     "Popo": 4.4
     },
     "attempts": 1
    },
    "scene_1590a2cf81_s9": {
     "frames": 21,
-    "flicker_p95": 0.12,
+    "flicker_p95": 0.1,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Sesha": 16.2
@@ -413,7 +411,7 @@
    },
    "scene_1590a2cf81_s10": {
     "frames": 40,
-    "flicker_p95": 0.53,
+    "flicker_p95": 0.21,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Finn": 1.2
@@ -422,13 +420,13 @@
    },
    "scene_1590a2cf81_s11": {
     "frames": 94,
-    "flicker_p95": 0.14,
+    "flicker_p95": 0.11,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
-     "Aru": 0.6,
-     "Finn": 0.6,
-     "Popo": 5.3,
-     "Sesha": 17.9
+     "Aru": 0.7,
+     "Finn": 0.7,
+     "Popo": 5.6,
+     "Sesha": 17.5
     },
     "attempts": 1
    }
@@ -438,16 +436,16 @@
     "Aru": {
      "rig": "quadruped",
      "max_foot_slide_mm": 0.0,
-     "max_speed_m_s": 0.27,
+     "max_speed_m_s": 0.25,
      "max_reach_error_mm": 0,
-     "peak_acceleration_g": 0.25
+     "peak_acceleration_g": 0.26
     },
     "Tikka": {
      "rig": "quadruped",
      "max_foot_slide_mm": 0.0,
-     "max_speed_m_s": 5.74,
+     "max_speed_m_s": 3.61,
      "max_reach_error_mm": 0,
-     "peak_acceleration_g": 4.84
+     "peak_acceleration_g": 1.69
     },
     "Finn": {
      "rig": "quadruped",
@@ -459,9 +457,9 @@
     "Popo": {
      "rig": "quadruped",
      "max_foot_slide_mm": 0.0,
-     "max_speed_m_s": 1.97,
+     "max_speed_m_s": 1.62,
      "max_reach_error_mm": 0,
-     "peak_acceleration_g": 1.49
+     "peak_acceleration_g": 1.08
     },
     "Sesha": {
      "rig": "snake",
@@ -469,21 +467,21 @@
      "max_speed_m_s": 0.0,
      "max_reach_error_mm": 0,
      "peak_acceleration_g": 0.0,
-     "side_slip_mm": 17.6
+     "side_slip_mm": 17.7
     },
     "Dodo": {
      "rig": "dinosaur",
      "max_foot_slide_mm": 0.0,
      "max_speed_m_s": 0.39,
      "max_reach_error_mm": 0,
-     "peak_acceleration_g": 0.36
+     "peak_acceleration_g": 0.38
     },
     "pairs": {
      "Aru / Tikka": {
-      "closest_gap_m": 3.82
+      "closest_gap_m": 3.87
      },
      "Aru / Finn": {
-      "closest_gap_m": 4.55
+      "closest_gap_m": 4.45
      },
      "Aru / Popo": {
       "closest_gap_m": 2.96
@@ -495,31 +493,31 @@
       "closest_gap_m": 0.47
      },
      "Tikka / Finn": {
-      "closest_gap_m": 0.01
+      "closest_gap_m": 0.07
      },
      "Tikka / Popo": {
-      "closest_gap_m": -0.04
+      "closest_gap_m": 0.06
      },
      "Tikka / Sesha": {
-      "closest_gap_m": 1.61
+      "closest_gap_m": 1.77
      },
      "Tikka / Dodo": {
-      "closest_gap_m": 2.46
+      "closest_gap_m": 2.27
      },
      "Finn / Popo": {
-      "closest_gap_m": 0.59
+      "closest_gap_m": 0.52
      },
      "Finn / Sesha": {
-      "closest_gap_m": 2.14
+      "closest_gap_m": 2.08
      },
      "Finn / Dodo": {
-      "closest_gap_m": 3.21
+      "closest_gap_m": 2.94
      },
      "Popo / Sesha": {
-      "closest_gap_m": 0.79
+      "closest_gap_m": 0.81
      },
      "Popo / Dodo": {
-      "closest_gap_m": 1.74
+      "closest_gap_m": 1.57
      },
      "Sesha / Dodo": {
       "closest_gap_m": 0.95
@@ -539,14 +537,14 @@
      "max_foot_slide_mm": 6.5,
      "max_speed_m_s": 2.98,
      "max_reach_error_mm": 0,
-     "peak_acceleration_g": 3.93
+     "peak_acceleration_g": 3.61
     },
     "Finn": {
      "rig": "quadruped",
      "max_foot_slide_mm": 0.0,
-     "max_speed_m_s": 4.96,
+     "max_speed_m_s": 5.97,
      "max_reach_error_mm": 0,
-     "peak_acceleration_g": 0.86
+     "peak_acceleration_g": 0.74
     },
     "Popo": {
      "rig": "quadruped",
@@ -567,7 +565,7 @@
       "closest_gap_m": 0.06
      },
      "Aru / Finn": {
-      "closest_gap_m": 1.34
+      "closest_gap_m": 1.33
      },
      "Aru / Popo": {
       "closest_gap_m": 0.11
@@ -576,19 +574,19 @@
       "closest_gap_m": 0.04
      },
      "Tikka / Finn": {
-      "closest_gap_m": 0.13
+      "closest_gap_m": 0.03
      },
      "Tikka / Popo": {
       "closest_gap_m": 0.11
      },
      "Tikka / Dodo": {
-      "closest_gap_m": 0.62
+      "closest_gap_m": 0.47
      },
      "Finn / Popo": {
-      "closest_gap_m": 0.04
+      "closest_gap_m": -0.04
      },
      "Finn / Dodo": {
-      "closest_gap_m": 1.14
+      "closest_gap_m": 1.06
      },
      "Popo / Dodo": {
       "closest_gap_m": 0.25
@@ -625,9 +623,9 @@
     "Aru": {
      "rig": "quadruped",
      "max_foot_slide_mm": 0.0,
-     "max_speed_m_s": 2.57,
+     "max_speed_m_s": 2.29,
      "max_reach_error_mm": 0,
-     "peak_acceleration_g": 1.94
+     "peak_acceleration_g": 1.46
     },
     "Finn": {
      "rig": "quadruped",
@@ -638,10 +636,10 @@
     },
     "Popo": {
      "rig": "quadruped",
-     "max_foot_slide_mm": 4.9,
-     "max_speed_m_s": 2.04,
+     "max_foot_slide_mm": 2.1,
+     "max_speed_m_s": 1.8,
      "max_reach_error_mm": 0,
-     "peak_acceleration_g": 3.54
+     "peak_acceleration_g": 3.64
     },
     "Sesha": {
      "rig": "snake",
@@ -653,19 +651,19 @@
     },
     "pairs": {
      "Aru / Finn": {
-      "closest_gap_m": 2.04
+      "closest_gap_m": 1.95
      },
      "Aru / Popo": {
-      "closest_gap_m": 0.27
+      "closest_gap_m": 0.28
      },
      "Aru / Sesha": {
       "closest_gap_m": 0.29
      },
      "Finn / Popo": {
-      "closest_gap_m": 0.53
+      "closest_gap_m": 0.39
      },
      "Finn / Sesha": {
-      "closest_gap_m": 3.41
+      "closest_gap_m": 3.32
      },
      "Popo / Sesha": {
       "closest_gap_m": -0.07
@@ -762,11 +760,13 @@
  },
  "corrections": [
   {
-   "where": "scene_6b20d72837_s9",
-   "problem": "Popo's face is fully in frame only 92% of the time",
-   "action": "framed 14% wider",
+   "where": "scene_6b20d72837",
+   "problem": "Tikka and Finn pass 9 cm into each other around 9.6s",
+   "action": "Tikka: takes a path further forward",
    "attempt": 1,
-   "solved": true
+   "solved": true,
+   "before": 1.36,
+   "after": 0
   },
   {
    "where": "scene_b9fc857854_s4",
@@ -820,7 +820,7 @@
   {
    "where": "scene_b9fc857854_s18",
    "problem": "Somebody stands in front of Popo for 91% of the shot",
-   "action": "camera moved round to 38 degrees",
+   "action": "turned into a shot of both, seen from 30 degrees",
    "attempt": 1,
    "solved": true
   },
@@ -886,13 +886,13 @@
      "type": "reaction",
      "move": "static",
      "start": 9.625,
-     "end": 10.542
+     "end": 10.583
     },
     {
      "id": "scene_6b20d72837_s9",
      "type": "close_up",
      "move": "push_in",
-     "start": 10.542,
+     "start": 10.583,
      "end": 13.667
     },
     {
@@ -1016,7 +1016,7 @@
     },
     {
      "id": "scene_b9fc857854_s18",
-     "type": "reaction",
+     "type": "two_shot",
      "move": "static",
      "start": 46.083,
      "end": 48.292
@@ -1137,13 +1137,13 @@
   }
  ],
  "performance": {
-  "voice_and_animation_s": 20.9,
-  "render_and_inspect_s": 394.5,
-  "sound_s": 7.6,
-  "edit_s": 53.2,
-  "final_inspection_s": 4.3,
-  "total_s": 480.5,
-  "peak_memory_gb": 1.75,
+  "voice_and_animation_s": 14.1,
+  "render_and_inspect_s": 445.9,
+  "sound_s": 9.2,
+  "edit_s": 52.6,
+  "final_inspection_s": 4.9,
+  "total_s": 526.7,
+  "peak_memory_gb": 1.73,
   "frames": 1900,
   "shots_from_cache": 0,
   "frames_rendered_3d": null,
@@ -1158,7 +1158,7 @@
    "cores": 4,
    "memory_gb": 15.7,
    "memory_free_gb": 14.7,
-   "disk_free_gb": 45.2,
+   "disk_free_gb": 40.1,
    "accelerator": "none (processor only)",
    "apple_silicon": false,
    "python": "3.13.18"
@@ -1179,7 +1179,7 @@
   },
   "coverage": {
    "score": 100,
-   "value": "6 of 6 speakers seen close, 10 reaction shots"
+   "value": "6 of 6 speakers seen close, 9 reaction shots"
   },
   "physical_acting": {
    "score": 100,
@@ -1190,7 +1190,7 @@
    "value": "7 moods in 14 lines"
   },
   "life": {
-   "score": 35,
+   "score": 36,
    "value": "32% of the time somebody is almost motionless",
    "advice": "Some characters stand like statues."
   },

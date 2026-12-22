@@ -1,7 +1,7 @@
 {
  "film": "The Lantern Race",
  "mode": "2d",
- "made": "2026-12-22T11:38:06+00:00",
+ "made": "2026-12-22T15:18:50+00:00",
  "status": "passed",
  "duration_s": 60.46,
  "native_resolution": [
@@ -12,18 +12,10 @@
  "fps": 24,
  "quality": "high",
  "language": "en",
- "bytes": 11709706,
+ "bytes": 12461042,
  "technical": {
   "errors": [],
-  "warnings": [
-   {
-    "code": "flicker",
-    "level": "warning",
-    "where": "scene_2c10e2da90_s7",
-    "detail": "Brightness flickers by 3.5 levels",
-    "fix": "flag"
-   }
-  ],
+  "warnings": [],
   "audio": {
    "loudness_lufs": -16.0,
    "peak_dbfs": -1.51,
@@ -33,7 +25,7 @@
   "shots": {
    "scene_8568c181cf_s1": {
     "frames": 33,
-    "flicker_p95": 0.47,
+    "flicker_p95": 0.35,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Hana": 0.6,
@@ -43,7 +35,7 @@
    },
    "scene_8568c181cf_s2": {
     "frames": 53,
-    "flicker_p95": 0.18,
+    "flicker_p95": 0.07,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Hana": 1.1
@@ -52,7 +44,7 @@
    },
    "scene_8568c181cf_s3": {
     "frames": 34,
-    "flicker_p95": 0.07,
+    "flicker_p95": 0.04,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Kiro": 2.7
@@ -61,7 +53,7 @@
    },
    "scene_8568c181cf_s4": {
     "frames": 55,
-    "flicker_p95": 0.21,
+    "flicker_p95": 0.03,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Kiro": 3.0
@@ -70,7 +62,7 @@
    },
    "scene_8568c181cf_s5": {
     "frames": 35,
-    "flicker_p95": 0.29,
+    "flicker_p95": 0.05,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Hana": 0.9
@@ -79,7 +71,7 @@
    },
    "scene_8568c181cf_s6": {
     "frames": 34,
-    "flicker_p95": 0.1,
+    "flicker_p95": 0.03,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Hana": 0.7,
@@ -89,7 +81,7 @@
    },
    "scene_8568c181cf_s7": {
     "frames": 38,
-    "flicker_p95": 0.2,
+    "flicker_p95": 0.03,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Kiro": 2.7
@@ -98,7 +90,7 @@
    },
    "scene_8568c181cf_s8": {
     "frames": 24,
-    "flicker_p95": 0.29,
+    "flicker_p95": 0.04,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Hana": 1.7
@@ -107,16 +99,16 @@
    },
    "scene_8568c181cf_s9": {
     "frames": 26,
-    "flicker_p95": 1.85,
+    "flicker_p95": 1.07,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
-     "Kiro": 1.1
+     "Kiro": 1.6
     },
     "attempts": 1
    },
    "scene_8568c181cf_s10": {
     "frames": 40,
-    "flicker_p95": 0.15,
+    "flicker_p95": 0.06,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Hana": 2.5
@@ -125,11 +117,11 @@
    },
    "scene_8568c181cf_s11": {
     "frames": 49,
-    "flicker_p95": 0.4,
+    "flicker_p95": 0.32,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Hana": 0.3,
-     "Kiro": 3.5
+     "Kiro": 3.2
     },
     "attempts": 1
    },
@@ -138,15 +130,15 @@
     "flicker_p95": 0.09,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
-     "Hana": 38.4,
-     "Kiro": 7.4,
+     "Hana": 33.1,
+     "Kiro": 6.7,
      "Mister Hoot": 6.1
     },
     "attempts": 1
    },
    "scene_5ece74c78a_s3": {
     "frames": 78,
-    "flicker_p95": 0.24,
+    "flicker_p95": 0.09,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Hana": 10.9
@@ -155,7 +147,7 @@
    },
    "scene_5ece74c78a_s6": {
     "frames": 24,
-    "flicker_p95": 0.5,
+    "flicker_p95": 0.09,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Hana": 13.4
@@ -164,7 +156,7 @@
    },
    "scene_5ece74c78a_s7": {
     "frames": 27,
-    "flicker_p95": 0.37,
+    "flicker_p95": 0.28,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Kiro": 6.4
@@ -173,7 +165,7 @@
    },
    "scene_5ece74c78a_s8": {
     "frames": 65,
-    "flicker_p95": 0.34,
+    "flicker_p95": 0.08,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Kiro": 6.4
@@ -182,7 +174,7 @@
    },
    "scene_5ece74c78a_s9": {
     "frames": 96,
-    "flicker_p95": 0.16,
+    "flicker_p95": 0.13,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Hana": 16.3
@@ -191,7 +183,7 @@
    },
    "scene_5ece74c78a_s10": {
     "frames": 66,
-    "flicker_p95": 0.07,
+    "flicker_p95": 0.06,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Kiro": 6.5
@@ -200,7 +192,7 @@
    },
    "scene_5ece74c78a_s11": {
     "frames": 49,
-    "flicker_p95": 0.06,
+    "flicker_p95": 0.05,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Hana": 37.7,
@@ -211,7 +203,7 @@
    },
    "scene_5ece74c78a_s12": {
     "frames": 32,
-    "flicker_p95": 0.07,
+    "flicker_p95": 0.06,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Hana": 10.9
@@ -220,7 +212,7 @@
    },
    "scene_5ece74c78a_s13": {
     "frames": 75,
-    "flicker_p95": 1.33,
+    "flicker_p95": 0.42,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Mister Hoot": 8.3
@@ -229,7 +221,7 @@
    },
    "scene_5ece74c78a_s15": {
     "frames": 99,
-    "flicker_p95": 0.69,
+    "flicker_p95": 0.55,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Hana": 27.5,
@@ -239,7 +231,7 @@
    },
    "scene_2c10e2da90_s1": {
     "frames": 45,
-    "flicker_p95": 0.24,
+    "flicker_p95": 0.11,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Hana": 40.9,
@@ -250,7 +242,7 @@
    },
    "scene_2c10e2da90_s2": {
     "frames": 35,
-    "flicker_p95": 0.38,
+    "flicker_p95": 0.06,
     "longest_still_s": 0.04,
     "hue_shift_deg": {
      "Hana": 40.9
@@ -259,7 +251,7 @@
    },
    "scene_2c10e2da90_s3": {
     "frames": 21,
-    "flicker_p95": 0.2,
+    "flicker_p95": 0.16,
     "longest_still_s": 0.0,
     "hue_shift_deg": {},
     "attempts": 1
@@ -275,7 +267,7 @@
    },
    "scene_2c10e2da90_s5": {
     "frames": 46,
-    "flicker_p95": 0.31,
+    "flicker_p95": 0.06,
     "longest_still_s": 0.04,
     "hue_shift_deg": {
      "Hana": 31.4
@@ -284,7 +276,7 @@
    },
    "scene_2c10e2da90_s6": {
     "frames": 29,
-    "flicker_p95": 1.71,
+    "flicker_p95": 0.76,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Kiro": 7.0
@@ -293,12 +285,12 @@
    },
    "scene_2c10e2da90_s7": {
     "frames": 36,
-    "flicker_p95": 3.45,
+    "flicker_p95": 1.55,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Mister Hoot": 0.7
     },
-    "attempts": 2
+    "attempts": 1
    },
    "scene_2c10e2da90_s9": {
     "frames": 39,
@@ -312,7 +304,7 @@
    },
    "scene_2c10e2da90_s11": {
     "frames": 58,
-    "flicker_p95": 0.97,
+    "flicker_p95": 0.21,
     "longest_still_s": 0.0,
     "hue_shift_deg": {
      "Hana": 36.2,
@@ -335,13 +327,13 @@
     "Kiro": {
      "rig": "quadruped",
      "max_foot_slide_mm": 0.0,
-     "max_speed_m_s": 7.07,
+     "max_speed_m_s": 7.97,
      "max_reach_error_mm": 0,
-     "peak_acceleration_g": 4.55
+     "peak_acceleration_g": 6.26
     },
     "pairs": {
      "Hana / Kiro": {
-      "closest_gap_m": 0.72
+      "closest_gap_m": 0.69
      }
     }
    },
@@ -370,13 +362,13 @@
     },
     "pairs": {
      "Hana / Kiro": {
-      "closest_gap_m": 0.61
+      "closest_gap_m": 0.53
      },
      "Hana / Mister Hoot": {
-      "closest_gap_m": 0.09
+      "closest_gap_m": -0.04
      },
      "Kiro / Mister Hoot": {
-      "closest_gap_m": 1.77
+      "closest_gap_m": 1.57
      }
     }
    },
@@ -411,7 +403,7 @@
       "closest_gap_m": 0.08
      },
      "Kiro / Mister Hoot": {
-      "closest_gap_m": 0.57
+      "closest_gap_m": 0.44
      }
     }
    }
@@ -505,15 +497,9 @@
    "action": "framed 14% wider",
    "attempt": 1,
    "solved": true
-  },
-  {
-   "where": "scene_2c10e2da90_s7",
-   "problem": "flicker: Brightness flickers by 3.5 levels",
-   "action": "drew calmer speed lines",
-   "attempt": 1
   }
  ],
- "correction_count": 3,
+ "correction_count": 2,
  "timeline": [
   {
    "scene": "scene_8568c181cf",
@@ -755,13 +741,13 @@
   }
  ],
  "performance": {
-  "voice_and_animation_s": 16.2,
-  "render_and_inspect_s": 312.0,
-  "sound_s": 5.4,
-  "edit_s": 34.6,
-  "final_inspection_s": 2.8,
-  "total_s": 371.0,
-  "peak_memory_gb": 1.89,
+  "voice_and_animation_s": 2.6,
+  "render_and_inspect_s": 291.2,
+  "sound_s": 8.5,
+  "edit_s": 34.8,
+  "final_inspection_s": 3.4,
+  "total_s": 340.5,
+  "peak_memory_gb": 1.7,
   "frames": 1475,
   "shots_from_cache": 0,
   "frames_rendered_3d": null,
@@ -775,8 +761,8 @@
    "arch": "x86_64",
    "cores": 4,
    "memory_gb": 15.7,
-   "memory_free_gb": 14.6,
-   "disk_free_gb": 44.7,
+   "memory_free_gb": 14.8,
+   "disk_free_gb": 40.0,
    "accelerator": "none (processor only)",
    "apple_silicon": false,
    "python": "3.13.18"
@@ -823,7 +809,7 @@
  },
  "readiness": {
   "technical": "passed",
-  "technical_warnings": 1,
+  "technical_warnings": 0,
   "craft_score": 90,
   "weak_points": [],
   "publication": "ready for a person to watch and approve",

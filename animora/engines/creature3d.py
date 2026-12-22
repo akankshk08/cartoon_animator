@@ -5,7 +5,7 @@ import numpy as np
 from . import anatomy as A
 from .actor3d import RING, Actor3D
 from .anatomy_head import EYES, colours, head_parts
-from .mesh3d import basis, capped, grid_faces, lin, material, new_mesh, place, set_verts, sphere, tube
+from .mesh3d import basis, capped, ends, grid_faces, lin, material, new_mesh, place, set_verts, sphere, tube
 from .skeleton import Dims
 
 SCALY = ("snake", "dinosaur", "dragon", "crocodile", "frog")
@@ -89,7 +89,7 @@ class Creature3D(Actor3D):
                 rows = len(p.path)
                 q = painted.get(p.name)
                 m = two_tone(p.name, self.pal.get(p.colour, p.colour), self.pal[q.colour], **self.skin) if q else self.mat(p.colour)
-                o = new_mesh(p.name, ring_verts(p, RING), grid_faces(rows, RING), m, self.scene, subdiv=1 if max(p.r.max(), 0) > self.d.limb * .55 else 0)
+                o = new_mesh(p.name, ring_verts(p, RING), grid_faces(rows, RING) + ends(rows, RING), m, self.scene, subdiv=1 if max(p.r.max(), 0) > self.d.limb * .55 else 0)
                 if q:
                     o.data.attributes.new("paint", "FLOAT", "POINT").data.foreach_set("value", self._mask(p, q).ravel().astype(np.float32))
                 self.objs.append(o)

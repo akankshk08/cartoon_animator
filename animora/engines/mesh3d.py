@@ -65,6 +65,11 @@ def grid_faces(rows: int, cols: int, close=True):
     return f
 
 
+def ends(rows: int, cols: int) -> list[tuple]:
+    """Closes both ends of a tube. Without this a dark speck shows where the last ring is not quite a point."""
+    return [tuple(range(cols))[::-1], tuple((rows - 1) * cols + c for c in range(cols))]
+
+
 def new_mesh(name, verts, faces, mats, scene, smooth=True, subdiv=0):
     me = bpy.data.meshes.new(name)
     me.from_pydata([tuple(map(float, v)) for v in verts], [], faces)

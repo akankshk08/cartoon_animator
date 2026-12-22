@@ -184,7 +184,10 @@ def render_scene(s: dict, items, size, p: Project, work: Path, corrections, prob
         for it in todo:
             ctl.frames(it, 1)
             found, m = qa.check_frames(it["shot"], it["clip"], it["cam"], s["bake"], it["a"], it["b"], s["chars"], size, it["b"] - it["a"], still_ok=False)
+            before = metrics.get(it["shot"].id, {}).get("flicker_p95")
             metrics[it["shot"].id] = {**m, "attempts": att + 1}
+            if att and before and m.get("flicker_p95", 0) > .9 * before:                # more light samples changed nothing, so it is no noise: do not try the same again
+                found = [{**f, "fix": "flag"} if f["fix"] == "more_samples" else f for f in found]
             fixable = [f for f in found if f["fix"] != "flag"]
             if fixable and att < settings.max_retries:
                 only = [k for f in fixable if isinstance(f["fix"], dict) for k in f["fix"]["frames"]]
