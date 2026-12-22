@@ -1,0 +1,886 @@
+{
+ "film": "The Last Light",
+ "mode": "cinematic",
+ "made": "2026-12-22T19:23:57+00:00",
+ "status": "passed",
+ "duration_s": 56.29,
+ "native_resolution": [
+  960,
+  540
+ ],
+ "upscaled": false,
+ "fps": 24,
+ "quality": "custom",
+ "language": "en",
+ "bytes": 13207224,
+ "technical": {
+  "errors": [],
+  "warnings": [
+   {
+    "code": "identity_colour",
+    "level": "warning",
+    "where": "scene_b8e8c97fdb_s1",
+    "detail": "Mira's colour is 163 degrees of hue away from the approved design",
+    "fix": "flag"
+   },
+   {
+    "code": "identity_colour",
+    "level": "warning",
+    "where": "scene_b8e8c97fdb_s2",
+    "detail": "Mira's colour is 78 degrees of hue away from the approved design",
+    "fix": "flag"
+   },
+   {
+    "code": "identity_colour",
+    "level": "warning",
+    "where": "scene_b8e8c97fdb_s4",
+    "detail": "Mira's colour is 52 degrees of hue away from the approved design",
+    "fix": "flag"
+   },
+   {
+    "code": "identity_colour",
+    "level": "warning",
+    "where": "scene_b8e8c97fdb_s6",
+    "detail": "Mira's colour is 58 degrees of hue away from the approved design",
+    "fix": "flag"
+   },
+   {
+    "code": "identity_colour",
+    "level": "warning",
+    "where": "scene_b8e8c97fdb_s7",
+    "detail": "Mira's colour is 115 degrees of hue away from the approved design",
+    "fix": "flag"
+   },
+   {
+    "code": "identity_colour",
+    "level": "warning",
+    "where": "scene_b8e8c97fdb_s10",
+    "detail": "Mira's colour is 116 degrees of hue away from the approved design",
+    "fix": "flag"
+   },
+   {
+    "code": "identity_colour",
+    "level": "warning",
+    "where": "scene_b8e8c97fdb_s13",
+    "detail": "Mira's colour is 127 degrees of hue away from the approved design",
+    "fix": "flag"
+   }
+  ],
+  "audio": {
+   "loudness_lufs": -16.0,
+   "peak_dbfs": -1.51,
+   "voice_over_bed_db": 13.5,
+   "ducking_db": 11.0
+  },
+  "shots": {
+   "scene_9116575292_s1": {
+    "frames": 63,
+    "flicker_p95": 0.43,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Mira": 1.1,
+     "Leo": 10.4
+    },
+    "attempts": 1
+   },
+   "scene_9116575292_s2": {
+    "frames": 75,
+    "flicker_p95": 0.27,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Mira": 3.2
+    },
+    "attempts": 1
+   },
+   "scene_9116575292_s3": {
+    "frames": 51,
+    "flicker_p95": 0.3,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Mira": 3.7,
+     "Leo": 8.1
+    },
+    "attempts": 1
+   },
+   "scene_9116575292_s4": {
+    "frames": 49,
+    "flicker_p95": 0.12,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Mira": 3.5,
+     "Leo": 7.6
+    },
+    "attempts": 1
+   },
+   "scene_9116575292_s6": {
+    "frames": 62,
+    "flicker_p95": 0.2,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Mira": 3.9
+    },
+    "attempts": 1
+   },
+   "scene_9116575292_s8": {
+    "frames": 27,
+    "flicker_p95": 0.29,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Mira": 4.3,
+     "Leo": 7.8
+    },
+    "attempts": 1
+   },
+   "scene_9116575292_s9": {
+    "frames": 38,
+    "flicker_p95": 0.34,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Mira": 3.4,
+     "Leo": 7.1
+    },
+    "attempts": 1
+   },
+   "scene_9116575292_s10": {
+    "frames": 24,
+    "flicker_p95": 1.47,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Leo": 8.2
+    },
+    "attempts": 1
+   },
+   "scene_9116575292_s11": {
+    "frames": 49,
+    "flicker_p95": 0.65,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Mira": 4.0
+    },
+    "attempts": 1
+   },
+   "scene_b8e8c97fdb_s1": {
+    "frames": 62,
+    "flicker_p95": 0.22,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Mira": 162.9,
+     "Leo": 2.8,
+     "Rex": 22.7
+    },
+    "attempts": 1
+   },
+   "scene_b8e8c97fdb_s2": {
+    "frames": 55,
+    "flicker_p95": 0.18,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Mira": 78.4
+    },
+    "attempts": 1
+   },
+   "scene_b8e8c97fdb_s3": {
+    "frames": 34,
+    "flicker_p95": 1.24,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Leo": 1.4,
+     "Rex": 21.3
+    },
+    "attempts": 1
+   },
+   "scene_b8e8c97fdb_s4": {
+    "frames": 61,
+    "flicker_p95": 0.08,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Mira": 51.8
+    },
+    "attempts": 1
+   },
+   "scene_b8e8c97fdb_s6": {
+    "frames": 32,
+    "flicker_p95": 0.04,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Mira": 58.1
+    },
+    "attempts": 1
+   },
+   "scene_b8e8c97fdb_s7": {
+    "frames": 29,
+    "flicker_p95": 0.21,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Mira": 115.1
+    },
+    "attempts": 1
+   },
+   "scene_b8e8c97fdb_s8": {
+    "frames": 22,
+    "flicker_p95": 0.54,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Leo": 0.8
+    },
+    "attempts": 1
+   },
+   "scene_b8e8c97fdb_s9": {
+    "frames": 33,
+    "flicker_p95": 0.42,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Leo": 2.0,
+     "Rex": 20.8
+    },
+    "attempts": 1
+   },
+   "scene_b8e8c97fdb_s10": {
+    "frames": 69,
+    "flicker_p95": 0.06,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Mira": 116.2,
+     "Leo": 1.2,
+     "Rex": 19.4
+    },
+    "attempts": 1
+   },
+   "scene_b8e8c97fdb_s12": {
+    "frames": 34,
+    "flicker_p95": 0.19,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Leo": 1.9
+    },
+    "attempts": 1
+   },
+   "scene_b8e8c97fdb_s13": {
+    "frames": 22,
+    "flicker_p95": 0.06,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Mira": 126.9,
+     "Leo": 1.1,
+     "Rex": 20.2
+    },
+    "attempts": 1
+   },
+   "scene_b8e8c97fdb_s14": {
+    "frames": 172,
+    "flicker_p95": 0.12,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Leo": 30.2,
+     "Rex": 16.0
+    },
+    "attempts": 1
+   },
+   "scene_d53624f259_s1": {
+    "frames": 63,
+    "flicker_p95": 0.3,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Mira": 1.6,
+     "Leo": 4.8,
+     "Rex": 23.5
+    },
+    "attempts": 1
+   },
+   "scene_d53624f259_s2": {
+    "frames": 54,
+    "flicker_p95": 0.32,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Mira": 0.7,
+     "Rex": 1.5
+    },
+    "attempts": 1
+   },
+   "scene_d53624f259_s3": {
+    "frames": 46,
+    "flicker_p95": 0.45,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Mira": 1.2,
+     "Leo": 3.3
+    },
+    "attempts": 1
+   },
+   "scene_d53624f259_s4": {
+    "frames": 29,
+    "flicker_p95": 0.15,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Mira": 1.1,
+     "Rex": 4.5
+    },
+    "attempts": 1
+   },
+   "scene_d53624f259_s5": {
+    "frames": 52,
+    "flicker_p95": 0.35,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Rex": 4.1
+    },
+    "attempts": 1
+   },
+   "scene_d53624f259_s6": {
+    "frames": 35,
+    "flicker_p95": 1.2,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Leo": 2.8
+    },
+    "attempts": 1
+   },
+   "scene_d53624f259_s7": {
+    "frames": 33,
+    "flicker_p95": 0.21,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {},
+    "attempts": 1
+   }
+  },
+  "motion": {
+   "scene_9116575292": {
+    "Mira": {
+     "rig": "human",
+     "max_foot_slide_mm": 0.0,
+     "max_speed_m_s": 4.45,
+     "max_reach_error_mm": 0,
+     "peak_acceleration_g": 4.26,
+     "max_arm_stretch": 1.056
+    },
+    "Leo": {
+     "rig": "quadruped",
+     "max_foot_slide_mm": 0.0,
+     "max_speed_m_s": 8.4,
+     "max_reach_error_mm": 0,
+     "peak_acceleration_g": 6.14
+    },
+    "pairs": {
+     "Mira / Leo": {
+      "closest_gap_m": 0.63
+     }
+    }
+   },
+   "scene_b8e8c97fdb": {
+    "Mira": {
+     "rig": "human",
+     "max_foot_slide_mm": 0.0,
+     "max_speed_m_s": 0.88,
+     "max_reach_error_mm": 0,
+     "peak_acceleration_g": 0.59,
+     "max_arm_stretch": 1.12
+    },
+    "Leo": {
+     "rig": "quadruped",
+     "max_foot_slide_mm": 0.0,
+     "max_speed_m_s": 5.96,
+     "max_reach_error_mm": 0,
+     "peak_acceleration_g": 4.33
+    },
+    "Rex": {
+     "rig": "dinosaur",
+     "max_foot_slide_mm": 0.0,
+     "max_speed_m_s": 1.26,
+     "max_reach_error_mm": 0,
+     "peak_acceleration_g": 0.72
+    },
+    "pairs": {
+     "Mira / Leo": {
+      "closest_gap_m": 0.61
+     },
+     "Mira / Rex": {
+      "closest_gap_m": 0.64
+     },
+     "Leo / Rex": {
+      "closest_gap_m": 0.12
+     }
+    }
+   },
+   "scene_d53624f259": {
+    "Mira": {
+     "rig": "human",
+     "max_foot_slide_mm": 0.0,
+     "max_speed_m_s": 1.98,
+     "max_reach_error_mm": 0,
+     "peak_acceleration_g": 1.59,
+     "max_arm_stretch": 0.944
+    },
+    "Leo": {
+     "rig": "quadruped",
+     "max_foot_slide_mm": 0.0,
+     "max_speed_m_s": 0.21,
+     "max_reach_error_mm": 0,
+     "peak_acceleration_g": 0.27
+    },
+    "Rex": {
+     "rig": "dinosaur",
+     "max_foot_slide_mm": 0.0,
+     "max_speed_m_s": 1.74,
+     "max_reach_error_mm": 0,
+     "peak_acceleration_g": 1.5
+    },
+    "pairs": {
+     "Mira / Leo": {
+      "closest_gap_m": 0.61
+     },
+     "Mira / Rex": {
+      "closest_gap_m": 0.23
+     },
+     "Leo / Rex": {
+      "closest_gap_m": 1.13
+     }
+    }
+   }
+  },
+  "speech": {
+   "b_43fd725ede": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.337,
+    "mouth_closures": 2,
+    "seconds": 5.1
+   },
+   "b_f4a608a456": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.381,
+    "mouth_closures": 1,
+    "seconds": 1.93
+   },
+   "b_5665420648": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.333,
+    "mouth_closures": 4,
+    "seconds": 2.75
+   },
+   "b_d72b40ee55": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.577,
+    "mouth_closures": 0,
+    "seconds": 1.4
+   },
+   "b_e0d45ae252": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.264,
+    "mouth_closures": 1,
+    "seconds": 2.1
+   },
+   "b_3726821028": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.413,
+    "mouth_closures": 0,
+    "seconds": 3.23
+   },
+   "b_392e9a3588": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.615,
+    "mouth_closures": 2,
+    "seconds": 1.19
+   },
+   "b_77791bc569": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.447,
+    "mouth_closures": 0,
+    "seconds": 3.43
+   },
+   "b_51d7b5aafb": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.293,
+    "mouth_closures": 1,
+    "seconds": 6.07
+   },
+   "b_93956bdf2f": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.537,
+    "mouth_closures": 1,
+    "seconds": 2.08
+   },
+   "b_14f8537f35": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.388,
+    "mouth_closures": 2,
+    "seconds": 2.92
+   }
+  }
+ },
+ "corrections": [
+  {
+   "where": "scene_d53624f259_s7",
+   "problem": "Somebody stands in front of Mira for 100% of the shot",
+   "action": "camera moved round to 30 degrees and 30% wider",
+   "attempt": 1,
+   "solved": true
+  }
+ ],
+ "correction_count": 1,
+ "timeline": [
+  {
+   "scene": "scene_9116575292",
+   "title": "The edge of the forest",
+   "start": 0.0,
+   "shots": [
+    {
+     "id": "scene_9116575292_s1",
+     "type": "establishing",
+     "move": "crane_down",
+     "start": 0.0,
+     "end": 2.625
+    },
+    {
+     "id": "scene_9116575292_s2",
+     "type": "close_up",
+     "move": "push_in",
+     "start": 2.625,
+     "end": 5.75
+    },
+    {
+     "id": "scene_9116575292_s3",
+     "type": "reaction",
+     "move": "static",
+     "start": 5.75,
+     "end": 7.875
+    },
+    {
+     "id": "scene_9116575292_s4",
+     "type": "wide",
+     "move": "static",
+     "start": 7.875,
+     "end": 9.917
+    },
+    {
+     "id": "scene_9116575292_s6",
+     "type": "reaction",
+     "move": "static",
+     "start": 9.917,
+     "end": 12.5
+    },
+    {
+     "id": "scene_9116575292_s8",
+     "type": "reaction",
+     "move": "static",
+     "start": 12.5,
+     "end": 13.625
+    },
+    {
+     "id": "scene_9116575292_s9",
+     "type": "two_shot",
+     "move": "dolly",
+     "start": 13.625,
+     "end": 15.208
+    },
+    {
+     "id": "scene_9116575292_s10",
+     "type": "wide",
+     "move": "track",
+     "start": 15.208,
+     "end": 16.208
+    },
+    {
+     "id": "scene_9116575292_s11",
+     "type": "medium",
+     "move": "track",
+     "start": 16.208,
+     "end": 18.25
+    }
+   ]
+  },
+  {
+   "scene": "scene_b8e8c97fdb",
+   "title": "The cave",
+   "start": 17.75,
+   "shots": [
+    {
+     "id": "scene_b8e8c97fdb_s1",
+     "type": "establishing",
+     "move": "pan",
+     "start": 17.75,
+     "end": 20.333
+    },
+    {
+     "id": "scene_b8e8c97fdb_s2",
+     "type": "medium",
+     "move": "dolly",
+     "start": 20.333,
+     "end": 22.625
+    },
+    {
+     "id": "scene_b8e8c97fdb_s3",
+     "type": "medium",
+     "move": "shake",
+     "start": 22.625,
+     "end": 24.042
+    },
+    {
+     "id": "scene_b8e8c97fdb_s4",
+     "type": "reaction",
+     "move": "static",
+     "start": 24.042,
+     "end": 26.583
+    },
+    {
+     "id": "scene_b8e8c97fdb_s6",
+     "type": "reaction",
+     "move": "static",
+     "start": 26.583,
+     "end": 27.917
+    },
+    {
+     "id": "scene_b8e8c97fdb_s7",
+     "type": "wide",
+     "move": "track",
+     "start": 27.917,
+     "end": 29.125
+    },
+    {
+     "id": "scene_b8e8c97fdb_s8",
+     "type": "medium",
+     "move": "track",
+     "start": 29.125,
+     "end": 30.042
+    },
+    {
+     "id": "scene_b8e8c97fdb_s9",
+     "type": "close_up",
+     "move": "push_in",
+     "start": 30.042,
+     "end": 31.417
+    },
+    {
+     "id": "scene_b8e8c97fdb_s10",
+     "type": "wide",
+     "move": "static",
+     "start": 31.417,
+     "end": 34.292
+    },
+    {
+     "id": "scene_b8e8c97fdb_s12",
+     "type": "reaction",
+     "move": "static",
+     "start": 34.292,
+     "end": 35.708
+    },
+    {
+     "id": "scene_b8e8c97fdb_s13",
+     "type": "wide",
+     "move": "static",
+     "start": 35.708,
+     "end": 36.625
+    },
+    {
+     "id": "scene_b8e8c97fdb_s14",
+     "type": "close_up",
+     "move": "push_in",
+     "start": 36.625,
+     "end": 43.792
+    }
+   ]
+  },
+  {
+   "scene": "scene_d53624f259",
+   "title": "The mountain",
+   "start": 43.292,
+   "shots": [
+    {
+     "id": "scene_d53624f259_s1",
+     "type": "establishing",
+     "move": "crane_down",
+     "start": 43.292,
+     "end": 45.917
+    },
+    {
+     "id": "scene_d53624f259_s2",
+     "type": "medium",
+     "move": "dolly",
+     "start": 45.917,
+     "end": 48.167
+    },
+    {
+     "id": "scene_d53624f259_s3",
+     "type": "medium",
+     "move": "dolly",
+     "start": 48.167,
+     "end": 50.083
+    },
+    {
+     "id": "scene_d53624f259_s4",
+     "type": "reaction",
+     "move": "static",
+     "start": 50.083,
+     "end": 51.292
+    },
+    {
+     "id": "scene_d53624f259_s5",
+     "type": "two_shot",
+     "move": "orbit",
+     "start": 51.292,
+     "end": 53.458
+    },
+    {
+     "id": "scene_d53624f259_s6",
+     "type": "medium",
+     "move": "shake",
+     "start": 53.458,
+     "end": 54.917
+    },
+    {
+     "id": "scene_d53624f259_s7",
+     "type": "reaction",
+     "move": "static",
+     "start": 54.917,
+     "end": 56.292
+    }
+   ]
+  }
+ ],
+ "performance": {
+  "voice_and_animation_s": 2.0,
+  "render_and_inspect_s": 88.0,
+  "sound_s": 6.4,
+  "edit_s": 29.2,
+  "final_inspection_s": 2.6,
+  "total_s": 128.2,
+  "peak_memory_gb": 1.06,
+  "frames": 1375,
+  "shots_from_cache": 21,
+  "frames_rendered_3d": 3,
+  "seconds_per_frame_3d": 13.27,
+  "device": "CPU",
+  "samples": 8,
+  "machine": {
+   "system": "Linux",
+   "version": "6.18.44-fc-v4990",
+   "chip": "x86_64",
+   "arch": "x86_64",
+   "cores": 4,
+   "memory_gb": 15.7,
+   "memory_free_gb": 14.4,
+   "disk_free_gb": 37.1,
+   "accelerator": "none (processor only)",
+   "apple_silicon": false,
+   "python": "3.13.18"
+  }
+ },
+ "licences": {
+  "commercial_ready": true,
+  "blockers": []
+ },
+ "craft": {
+  "pace": {
+   "score": 100,
+   "value": "2.0 s per shot, longest 7.2 s"
+  },
+  "shot_variety": {
+   "score": 98,
+   "value": "6 kinds of shot, 1 repeats"
+  },
+  "coverage": {
+   "score": 100,
+   "value": "3 of 3 speakers seen close, 8 reaction shots"
+  },
+  "physical_acting": {
+   "score": 100,
+   "value": "13 actions of 9 kinds, up to 3 lines without one"
+  },
+  "emotional_range": {
+   "score": 91,
+   "value": "6 moods in 11 lines"
+  },
+  "life": {
+   "score": 45,
+   "value": "28% of the time somebody is almost motionless",
+   "advice": "Some characters stand like statues."
+  },
+  "story_shape": {
+   "score": 75,
+   "value": "strongest moment at 30% of the story, ending calmer"
+  },
+  "change_of_scene": {
+   "score": 100,
+   "value": "3 settings in 57 s"
+  }
+ },
+ "readiness": {
+  "technical": "passed",
+  "technical_warnings": 7,
+  "craft_score": 89,
+  "weak_points": [
+   "life"
+  ],
+  "publication": "not ready",
+  "still_needed": [
+   "rendered at 540p; most platforms expect 1080p",
+   "a person watches the whole film with sound"
+  ]
+ },
+ "plans": {
+  "scene_9116575292": {
+   "purpose": "Mira opens the scene; it turns on Mira's chase and leaves us neutral.",
+   "objectives": {
+    "demo_mira": "walk: to get closer",
+    "demo_leo": "look: something caught the eye"
+   },
+   "emotion": "neutral",
+   "tension": [
+    0.27,
+    0.3,
+    0.28,
+    0.36,
+    0.54,
+    0.55,
+    0.68,
+    0.91
+   ],
+   "lighting": "high contrast, strong sun",
+   "music": "epic",
+   "transition": "cut on movement"
+  },
+  "scene_b8e8c97fdb": {
+   "purpose": "Mira opens the scene; it turns on Rex's roar and leaves us neutral.",
+   "objectives": {
+    "demo_mira": "sneak: to stay unnoticed",
+    "demo_leo": "run: there is no time to lose",
+    "demo_rex": "roar: to be taken seriously"
+   },
+   "emotion": "neutral",
+   "tension": [
+    0.72,
+    0.79,
+    0.84,
+    0.77,
+    0.68,
+    0.73,
+    0.67,
+    0.4,
+    0.25,
+    0.27,
+    0.32
+   ],
+   "lighting": "low key, cool, hard edges",
+   "music": "tense",
+   "transition": "dissolve"
+  },
+  "scene_d53624f259": {
+   "purpose": "Rex opens the scene; it turns on Leo's roar and leaves us neutral.",
+   "objectives": {
+    "demo_mira": "hug: words are not enough",
+    "demo_leo": "roar: to be taken seriously",
+    "demo_rex": "walk: to get closer"
+   },
+   "emotion": "neutral",
+   "tension": [
+    0.33,
+    0.46,
+    0.39,
+    0.4,
+    0.71
+   ],
+   "lighting": "high contrast, strong sun",
+   "music": "epic",
+   "transition": "cut on movement"
+  }
+ },
+ "artistic": "The craft numbers are indicators, not taste. Acting, humour, beauty and story quality need a person to watch the film."
+}

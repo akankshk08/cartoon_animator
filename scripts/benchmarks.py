@@ -41,7 +41,7 @@ ROWS = [
     ("**Sound**: loudness, peak", lambda r: f"{r['technical']['audio']['loudness_lufs']:.1f} LUFS, {r['technical']['audio']['peak_dbfs']:.1f} dBFS"),
     ("Voice above music and effects", lambda r: f"{r['technical']['audio']['voice_over_bed_db']:.0f} dB"),
     ("Automatic corrections", lambda r: r["correction_count"]),
-    ("**Render time**, whole film", lambda r: f"{r['performance']['total_s'] / 60:.1f} min"),
+    ("**Render time**, whole film", lambda r: f"{r['performance']['total_s'] / 60:.1f} min" + (f" (last run only: {n} shots were drawn before)" if (n := r["performance"].get("shots_from_cache", 0)) else "")),
     ("Per 3D frame", lambda r: f"{r['performance']['seconds_per_frame_3d']} s" if r["performance"].get("seconds_per_frame_3d") else "-"),
     ("**Peak memory**", lambda r: f"{r['performance']['peak_memory_gb']} GB"),
     ("Rendered on", lambda r: r["performance"]["device"]),

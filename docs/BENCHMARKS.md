@@ -4,30 +4,30 @@ Every number was measured by the studio itself, while it made these films. The f
 
 ## New stories, about one minute each
 
-| | Six animals, 2D Cartoon | Anime |
-|---|---|---|
-| Film | The Bridge of Six | The Lantern Race |
-| Result of all checks | passed | passed |
-| Length | 78.2 s | 60.5 s |
-| Native picture size | 1920 x 1080, 24 fps | 1920 x 1080, 24 fps |
-| Shots | 40 | 31 |
-| **Visual**: errors / warnings | 0 / 0 | 0 / 0 |
-| Flicker, highest shot (0 = none) | 1.1 | 1.55 |
-| Longest frozen picture | 0.0 s | 0.0 s |
-| **Consistency**: largest colour drift of a character | 27 degrees (scene light included) | 41 degrees (scene light included) |
-| **Movement**: largest foot slide | 6 mm | 0 mm |
-| **Interaction**: hand to object, largest gap | 0 mm | 0 mm |
-| **Lip sync**: lines timed from speech sounds | 14 of 14 | 12 of 12 |
-| **Sound**: loudness, peak | -16.0 LUFS, -1.5 dBFS | -16.0 LUFS, -1.5 dBFS |
-| Voice above music and effects | 16 dB | 16 dB |
-| Automatic corrections | 10 | 2 |
-| **Render time**, whole film | 8.8 min | 5.7 min |
-| Per 3D frame | - | - |
-| **Peak memory** | 1.73 GB | 1.7 GB |
-| Rendered on | processor (2D) | processor (2D) |
-| Craft score (indicators, not taste) | 90 | 90 |
-| Weak points it found itself | life | - |
-| **Licences**: commercial use | nothing blocks it | nothing blocks it |
+| | Six animals, 2D Cartoon | Anime | Cinematic |
+|---|---|---|---|
+| Film | The Bridge of Six | The Lantern Race | The Last Light |
+| Result of all checks | passed | passed | passed |
+| Length | 78.2 s | 60.5 s | 56.3 s |
+| Native picture size | 1920 x 1080, 24 fps | 1920 x 1080, 24 fps | 960 x 540, 24 fps |
+| Shots | 40 | 31 | 28 |
+| **Visual**: errors / warnings | 0 / 0 | 0 / 0 | 0 / 7 |
+| Flicker, highest shot (0 = none) | 1.1 | 1.55 | 1.47 |
+| Longest frozen picture | 0.0 s | 0.0 s | 0.0 s |
+| **Consistency**: largest colour drift of a character | 27 degrees (scene light included) | 41 degrees (scene light included) | 163 degrees (scene light included) |
+| **Movement**: largest foot slide | 6 mm | 0 mm | 0 mm |
+| **Interaction**: hand to object, largest gap | 0 mm | 0 mm | 0 mm |
+| **Lip sync**: lines timed from speech sounds | 14 of 14 | 12 of 12 | 11 of 11 |
+| **Sound**: loudness, peak | -16.0 LUFS, -1.5 dBFS | -16.0 LUFS, -1.5 dBFS | -16.0 LUFS, -1.5 dBFS |
+| Voice above music and effects | 16 dB | 16 dB | 14 dB |
+| Automatic corrections | 10 | 2 | 1 |
+| **Render time**, whole film | 8.8 min | 5.7 min | 2.1 min (last run only: 21 shots were drawn before) |
+| Per 3D frame | - | - | 13.27 s |
+| **Peak memory** | 1.73 GB | 1.7 GB | 1.06 GB |
+| Rendered on | processor (2D) | processor (2D) | CPU |
+| Craft score (indicators, not taste) | 90 | 90 | 89 |
+| Weak points it found itself | life | - | life |
+| **Licences**: commercial use | nothing blocks it | nothing blocks it | nothing blocks it |
 
 ## *The Last Mango* in each style
 
@@ -57,7 +57,9 @@ Every number was measured by the studio itself, while it made these films. The f
 
 - These films were made on a rented Linux computer with 4 processor cores, 16 GB of memory and **no graphics chip**, while tests were running on it as well. Render times are therefore on the high side. Your computer writes its own numbers into the quality report of every film.
 - **Not measured on a MacBook Air M5.** On that computer Blender uses the graphics chip, so 3D should be clearly faster, but nobody has timed it yet. The installer makes one small film per style and prints the real speed of your computer.
-- The 3D and Cinematic films are native 1280 x 720 with 6 samples per pixel. 1080p has 2.25 times as many pixels and takes about that much longer. Nothing was upscaled.
+- *The Last Mango* in 3D is native 1280 x 720 with 6 samples per pixel. The new Cinematic film is native 960 x 540 with 8 samples. The pictures are denoised. 1080p has 2.25 times as many pixels and takes about that much longer. Nothing was upscaled.
+- The new Cinematic film was drawn in several runs, while other films were drawn on the same processor. Its 1375 frames took about 250 frames an hour, so five to six hours in all. This is an estimate; the table shows only what the last run measured.
+- Its seven colour warnings all belong to the cave scene. The light there is strongly blue, so skin measures blue as well. The check cannot tell coloured light from a wrong colour, so it reports both. In the forest scene the same girl is 3 degrees away from her design.
 - Memory is the largest amount used by the studio and the programs it started.
 - Technical checks say nothing about acting, humour or beauty. Watch the films for that.
 
