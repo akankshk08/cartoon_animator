@@ -107,6 +107,14 @@ Checked 2026-12-22. Checked against each project's own licence file on the date 
 - Commercial use: yes
 - Note: Used only inside the voice worker process. The audio it helps to make is not covered by the GPL.
 
+## Indic Tiny TTS: Kannada (voice model)
+- Licence: CC-BY-4.0; its vocoder (Vocos) MIT
+- Source: https://huggingface.co/sulabhkatiyar/indic-tiny-tts-kannada (94eeabb)
+- Role: model
+- Commercial use: yes
+- Credit: Kannada voices: Indic Tiny TTS by Sulabh Katiyar (CC BY 4.0). Male voice trained on Rasa, AI4Bharat (CC BY 4.0). Female voice trained on the LIMMITS/SYSPIN corpus, Indian Institute of Science, Bangalore (CC BY 4.0).
+- Note: Show the credit in the film or its description. The model's author notes that the source of the female voice does not document the speaker's consent to voice models; the corpus was recorded for speech synthesis. Choose the male voice or a recording if that matters to you.
+
 ## Rhubarb Lip Sync
 - Licence: MIT
 - Source: https://github.com/DanielSWolf/rhubarb-lip-sync (1.14.0)

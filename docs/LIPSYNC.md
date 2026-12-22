@@ -8,6 +8,7 @@
 |---|---|---|
 | English | 20 ms | 42 ms |
 | Hindi | 10 ms | 42 ms |
+| Kannada | 0 ms | 42 ms |
 
 **Your own recordings** have no such times. Rhubarb listens to the recording, and a loudness method is the fallback. Compared with the known times, on the same lines with a natural voice:
 
@@ -17,8 +18,9 @@
 | English | Loudness | 0.35 | 19 of 38 |
 | Hindi | Rhubarb | 0.37 | 16 of 28 |
 | Hindi | Loudness | 0.27 | 12 of 28 |
-| Kannada | Rhubarb | not measured: no Kannada voice with known times was available | |
+| Kannada | Rhubarb | 0.13 | 20 of 24 |
+| Kannada | Loudness | 0.27 | 2 of 24 |
 
-So: generated English and Hindi are within one frame. English recordings are good. Hindi recordings are only fair, because Rhubarb knows English best. Kannada uses the same method as Hindi and should be judged by eye.
+So: generated English, Hindi and Kannada are within one frame. English recordings are good. Hindi recordings are only fair, because Rhubarb knows English best. Kannada recordings are weak: lips close where they should, but how far the mouth opens often differs. For the best Kannada lip sync, use the generated voice.
 
 A strongly raised or lowered voice confuses Rhubarb (0.36 and 0.20 on the cartoon voices), so record in a natural voice.

@@ -9,6 +9,7 @@ Open **This computer** in the app for the live version of this table. It checks 
 | 2D engine (Skia) | works | works | 2D Cartoon |
 | Blender 5.3.1 | works, Metal | works on the processor, slowly | 3D Cartoon and Cinematic |
 | Kokoro voices, English and Hindi | works | works | Dialogue |
+| Indic Tiny TTS voices, Kannada | works | works | Dialogue |
 | Rhubarb 1.14 | optional, needs Rosetta | works | Lip sync of your recordings |
 | FFmpeg | works | works | Editing and encoding |
 | Ollama with a 4B model | optional | optional | Story drafts, translations |

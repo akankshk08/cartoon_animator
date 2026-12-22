@@ -4,7 +4,7 @@ import colorsys, random, re, zlib
 from ..schemas import Appearance, Beat, Character, MotionStyle, Palette, Prop, Scene, Voice, new_id
 from .screenplay import Draft
 
-# kokoro voices: (English, Hindi). Kannada has no local voice yet, so those lines need recordings.
+# (English, Hindi); the Kannada voice follows the English one
 VOICES = [("af_bella", "hf_alpha"), ("am_fenrir", "hm_omega"), ("af_heart", "hf_beta"), ("am_puck", "hm_psi"), ("bf_emma", "hf_alpha"), ("bm_george", "hm_omega")]
 SIZE = {"mango": .125, "ball": .16, "box": .28, "book": .12, "lantern": .13}
 COLOUR = {"mango": "#F6A21E", "ball": "#E8484F", "box": "#B98548", "book": "#3E6FB5", "lantern": "#F3C64B"}
@@ -30,7 +30,7 @@ def design(name: str, index: int, taken: list[Character]) -> Character:
                      appearance=Appearance(height=round(height, 2), head=round(.25 - .045 * (height - .85), 3), girth=round(r.uniform(.14, .20), 3), legs=round(r.uniform(.19, .27), 3), ears=r.choice(ears),
                                            topper=r.choice(["sprout", "tuft", "none"]), clothing=r.choice(["scarf", "vest", "none"]), tail=r.choice(["puff", "long", "none"]), glasses=r.random() < .2, brow=round(r.uniform(.7, 1.7), 2),
                                            palette=Palette(fur=hexc(hue, r.uniform(.55, .75), r.uniform(.75, .95)), belly=hexc(hue + .04, .22, .98), accent=hexc(hue + .5, .65, .75), nose="#4A2B2B", iris=hexc(r.random(), .6, .5))),
-                     voice=Voice(voices={"en": en, "hi": hi}, pitch=round(2.8 - 5 * (height - .85), 1), speed=.92), motion=MotionStyle(bounce=1.25 if small else .9, weight=round(.55 + .5 * height, 2)))
+                     voice=Voice(voices={"en": en, "hi": hi, "kn": "kn_male" if en[1] == "m" else "kn_female"}, pitch=round(2.8 - 5 * (height - .85), 1), speed=.92), motion=MotionStyle(bounce=1.25 if small else .9, weight=round(.55 + .5 * height, 2)))
 
 
 def build(draft: Draft, library: list[Character]) -> tuple[list[Scene], list[Character], list[Character]]:

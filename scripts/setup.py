@@ -6,9 +6,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 KOKORO = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/"
+KANNADA = "https://huggingface.co/sulabhkatiyar/indic-tiny-tts-kannada/resolve/94eeabb26d06168ea4c9a0e5fe0b0cefa7a65bfa/"
 RHUBARB = "https://github.com/DanielSWolf/rhubarb-lip-sync/releases/download/v1.14.0/Rhubarb-Lip-Sync-1.14.0-"
 FILES = [("kokoro/kokoro-v1.0.onnx", KOKORO + "kokoro-v1.0.onnx", "beb0d1848dee9a49da392cc3df26958d46cfa35d321edf434f52949153f0df3a", "English and Hindi voices (Apache-2.0)"),
-         ("kokoro/voices-v1.0.bin", KOKORO + "voices-v1.0.bin", "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d", "Voice styles (Apache-2.0)")]
+         ("kokoro/voices-v1.0.bin", KOKORO + "voices-v1.0.bin", "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d", "Voice styles (Apache-2.0)"),
+         ("kannada/config.json", KANNADA + "config.json", "5176a5db4b2151441b5fbae047245917929f770618d47a8cf0316c10f3a32627", "Kannada voices 1 of 4 (CC BY 4.0)"),
+         ("kannada/text_encoder.onnx", KANNADA + "onnx/text_encoder.onnx", "e730135421376088175852c081a6288ee70520fa7a162917cca7a5cd5573c668", "Kannada voices 2 of 4"),
+         ("kannada/flow_decoder.onnx", KANNADA + "onnx/flow_decoder.onnx", "0d9d29de65f443c07e3f415537651145ed827c440a81bed8ce6c207570fb522c", "Kannada voices 3 of 4"),
+         ("kannada/vocoder.onnx", KANNADA + "onnx/vocoder.onnx", "44d36238a761750447038895ab194e2378f6f4ba2c2d089a4766fa52810ef353", "Kannada voices 4 of 4 (MIT)")]
 LIPS = {"Darwin": ("macOS", "f991deacac6c973a14a4431a16a58b842f436531e120cfaea142c87c0d3ab4c5"), "Windows": ("Windows", "62fa416a8d5e382a3828ee4bef358ce520d0b4cabdeaea75a7ac266d098d1fe3"),
         "Linux": ("Linux", "a9a9074862cff47b2d59b8bf399a678a3b0b74f9452ad6ad94cb292913dd8667")}
 

@@ -5,7 +5,7 @@ import { ask, button, check, field, oops, pick, play, select, slider, text, toas
 
 const FEEL = ['neutral', 'happy', 'sad', 'angry', 'afraid', 'surprised', 'sarcastic', 'confused', 'excited', 'laughing'];
 const ACCENT = { a: 'American', b: 'British', h: 'Indian' };
-export const voiceName = (v) => `${words(v.slice(3))}, ${ACCENT[v[0]] || ''} ${v[1] === 'f' ? 'female' : 'male'}`.replace('  ', ' ');
+export const voiceName = (v) => v.startsWith('kn_') ? words(v.slice(3)) : `${words(v.slice(3))}, ${ACCENT[v[0]] || ''} ${v[1] === 'f' ? 'female' : 'male'}`.replace('  ', ' ');
 
 export function saver(c, changed) {
   let t = null, last = JSON.stringify(c), chain = Promise.resolve();
@@ -26,15 +26,17 @@ export function portrait(c, size = 'three', mood = 'happy') {
   img.redraw();
   return img;
 }
+const LANGS = { en: 'English', hi: 'Hindi', kn: 'Kannada' };
+const TEST = { en: 'Hello! What a lovely day to drop a mango.', hi: 'नमस्ते! आज का दिन बहुत अच्छा है।', kn: 'ನಮಸ್ಕಾರ! ಇಂದು ತುಂಬಾ ಒಳ್ಳೆಯ ದಿನ.' };
 export function voicePanel(c, voices, save, language = 'en') {
   const v = c.voice, off = c.locked;
   let lang = voices.languages[language]?.ready ? language : 'en', mood = 'neutral';
-  const line = h('input', { value: lang === 'hi' ? 'नमस्ते! आज का दिन बहुत अच्छा है।' : 'Hello! What a lovely day to drop a mango.', maxlength: 300 });
-  const pickers = ['en', 'hi'].map((k) => select(k === 'en' ? 'English voice' : 'Hindi voice', voices.voices[k].map((x) => [x, voiceName(x)]), v.voices[k], (x) => { v.voices[k] = x; save(); }, { disabled: off }));
+  const line = h('input', { value: TEST[lang], maxlength: 300 });
+  const pickers = Object.keys(TEST).map((k) => select(`${LANGS[k]} voice`, voices.voices[k].map((x) => [x, voiceName(x)]), v.voices[k] ?? (v.voices.en?.[1] === 'm' ? 'kn_male' : 'kn_female'), (x) => { v.voices[k] = x; save(); }, { disabled: off }));
   const s = (name, key, range, show) => slider(name, v[key], range, (x) => { v[key] = x; save(); }, { show, disabled: off });
   const pct = (x) => `${Math.round(x * 100)}%`;
   return h('div.stack', {}, h('div.fields', {}, pickers), h('div.fields', {}, s('Pitch', 'pitch', [-8, 8, .1], (x) => `${x > 0 ? '+' : ''}${x}`), s('Speed', 'speed', [.6, 1.6, .02], pct), s('Energy', 'energy', [.4, 1.6, .05], pct), s('Expressiveness', 'expressiveness', [0, 2, .1], pct), s('Pause after a line', 'pause', [0, 1.5, .05], (x) => `${x} s`)),
-    h('div.row', {}, h('div.grow', {}, field('Test line', line)), select('Feeling', FEEL.map((x) => [x, words(x)]), mood, (x) => { mood = x; }), select('Language', [['en', 'English'], ['hi', 'Hindi']], lang, (x) => { lang = x; line.value = x === 'hi' ? 'नमस्ते! आज का दिन बहुत अच्छा है।' : 'Hello! What a lovely day to drop a mango.'; })),
+    h('div.row', {}, h('div.grow', {}, field('Test line', line)), select('Feeling', FEEL.map((x) => [x, words(x)]), mood, (x) => { mood = x; }), select('Language', Object.keys(TEST).filter((k) => voices.languages[k].ready).map((k) => [k, LANGS[k]]), lang, (x) => { lang = x; line.value = TEST[x]; })),
     h('div.row', {}, button('Play test line', async () => play(await post('/voice/preview', { character: c, text: line.value, emotion: mood, language: lang }, 'blob')), { cls: 'go' })),
     h('p.faint', {}, 'Feelings change pace, pitch and loudness. The voice model has no direct control for acting, laughter or whispering. For those, upload a recorded performance on the Dialogue page.'));
 }

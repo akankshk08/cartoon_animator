@@ -23,7 +23,7 @@
 - **Characters are built from settings** (proportions, ears, horns, clothes, colours). A reference picture gives the colours and stays beside the character for you to compare. The studio cannot turn a drawing or photo into a moving character.
 - **The look is a clean cartoon.** It is not the quality of a feature film studio, and Cinematic means film light, lens and grading, not photorealism.
 - **Generated voices carry little emotion.** Emotion changes speed, loudness and pitch, plus face and body. For real acting, record the lines.
-- **No generated Kannada voice.** Record or upload those lines.
+- **Kannada voices are few: one female, one male.** They read in a calm voice and only Kannada letters. The model's author measured the male voice as the weaker one. No Kannada speaker has judged them here yet.
 - **Six places, five props and 27 actions.** Directions beyond these are listed as skipped, so you can reword them.
 - **Physics is calculated for animation** (weight, gravity, balance, contact, swinging ears and scarves). There is no cloth, water or crowd simulation.
 - **Music and effects are made by the studio's own synthesiser.** They fit the timing, but they are simple. You can export the sound tracks and replace the music.
@@ -31,4 +31,4 @@
 - **One user, one computer.** There is no login. Other people who use the same computer at the same time could open the studio's address.
 
 ## Ideas for later
-More places, props and body types; your own music files; Kannada voices when one with a clear, free licence appears; importing 3D characters.
+More places, props and body types; your own music files; importing 3D characters.

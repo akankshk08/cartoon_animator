@@ -49,7 +49,7 @@ Leo: No, it is behind you.
 |---|---|---|---|
 | English | yes | yes | yes |
 | Hindi | yes | yes | yes |
-| Kannada | no free, clearly licensed local voice was found | yes | yes |
+| Kannada | yes, one female and one male; Kannada letters only | yes | yes |
 
 Draft translations need Ollama or Claude Code. Please have a speaker check them.
 

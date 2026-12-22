@@ -38,7 +38,7 @@ export async function create(go) {
   const set = (name, list) => h('fieldset.choices', {}, h('legend', {}, name === 'mode' ? 'Style' : 'Story'), list.map(([v, t, d]) => h('label.choice', {}, h('input', { type: 'radio', name, value: v, checked: n[name] === v, onchange: () => { n[name] = v; } }), h('span', {}, h('b', {}, t), h('span.soft', {}, d)))));
   const err = h('p.err', { role: 'alert' });
   return h('form.stack.big.narrow', { onsubmit: (e) => e.preventDefault() }, h('h1', {}, 'New film'), field('Title', title), err, set('mode', MODES), set('story_mode', how),
-    h('div.fields', {}, select('Language', [['en', 'English'], ['hi', 'Hindi'], ['kn', 'Kannada (your own recordings)']], n.language, (v) => { n.language = v; }), select('Format', [['standalone', 'Single film'], ['short_film', 'Short film'], ['episode', 'Episode in a series']], n.format, (v) => { n.format = v; }), select('Audience', ['preschool', 'kids', 'family', 'teen'].map((x) => [x, words(x)]), n.audience, (v) => { n.audience = v; })),
+    h('div.fields', {}, select('Language', [['en', 'English'], ['hi', 'Hindi'], ['kn', 'Kannada']], n.language, (v) => { n.language = v; }), select('Format', [['standalone', 'Single film'], ['short_film', 'Short film'], ['episode', 'Episode in a series']], n.format, (v) => { n.format = v; }), select('Audience', ['preschool', 'kids', 'family', 'teen'].map((x) => [x, words(x)]), n.audience, (v) => { n.audience = v; })),
     h('div.row', {}, button('Create film', async () => {
       if (!title.value.trim()) { fill(err, 'Give the film a title. You can change it later.'); title.focus(); return; }
       n.title = title.value; const d = await post('/projects', n); go(`/film/${d.project.id}/story`);

@@ -58,7 +58,7 @@ class Appearance(Strict):
 
 class Voice(Strict):
     engine: Literal["kokoro", "recording"] = "kokoro"
-    voices: dict[Lang, str] = {"en": "af_bella", "hi": "hf_alpha"}
+    voices: dict[Lang, str] = {"en": "af_bella", "hi": "hf_alpha", "kn": "kn_female"}
     pitch: float = Field(0, ge=-8, le=8, description="semitones, moves formants too")
     speed: float = Field(1.0, ge=0.6, le=1.6)
     energy: float = Field(1.0, ge=0.4, le=1.6)

@@ -40,7 +40,7 @@ Open **Report**. It names the shot and the reason, and can render only that shot
 Spell out numbers and short forms ("twenty", not "20"). Try another tempo, or record the line yourself.
 
 ## Kannada lines have no voice
-That is expected. Record or upload them on the Dialogue page.
+Run the installer once more: the Kannada voices are a separate download of about 90 MB. The voices read Kannada letters only, so write numbers and English words in Kannada letters.
 
 ## Start again from nothing
 Close the studio and rename the `data` folder. A new one is made at the next start.

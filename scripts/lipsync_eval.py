@@ -9,7 +9,10 @@ from animora.audio import dsp, lipsync, voice                                   
 from animora.schemas import Beat                                                  # noqa: E402
 
 SAID = {"en": ["Mama bought a purple umbrella, maybe on Monday.", "Is that the last mango?", "No, it is a very small cat.", "We found my boat behind the bamboo bridge."],
-        "hi": ["मम्मी ने बाज़ार से पपीता और बड़ा आम खरीदा।", "क्या यह आखिरी आम है?", "नहीं, यह एक छोटी सी बिल्ली है।", "मेरी नाव पुल के पीछे मिली।"]}
+        "hi": ["मम्मी ने बाज़ार से पपीता और बड़ा आम खरीदा।", "क्या यह आखिरी आम है?", "नहीं, यह एक छोटी सी बिल्ली है।", "मेरी नाव पुल के पीछे मिली।"],
+        "kn": ["ಅಮ್ಮ ಮಾವಿನ ಹಣ್ಣು ಮತ್ತು ಬೆಲ್ಲ ಬೇಕು ಎಂದರು.", "ಇದು ಕೊನೆಯ ಮಾವಿನ ಹಣ್ಣಾ?", "ಇಲ್ಲ, ಇದು ತುಂಬಾ ಚಿಕ್ಕ ಬೆಕ್ಕು.", "ನಮ್ಮ ದೋಣಿ ಸೇತುವೆಯ ಹಿಂದೆ ಸಿಕ್ಕಿತು."]}
+if len(sys.argv) > 1:
+    SAID = {k: v for k, v in SAID.items() if k in sys.argv[1:]}
 people, out = {c.id: c for c in (demo.ZUZU, demo.GRUMBO)}, {}
 for lang, said in SAID.items():
     d = Path(tempfile.mkdtemp())

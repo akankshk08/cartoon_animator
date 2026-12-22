@@ -9,7 +9,7 @@ ZUZU = Character(
     relationships={"grumbo": "best friend, and the only one who laughs at the jokes"},
     appearance=Appearance(height=.98, head=.245, girth=.165, legs=.20, limb=.040, ears="long", topper="sprout", clothing="scarf", tail="puff",
                           brow=.8, palette=Palette(fur="#F58A3C", belly="#FFE4B5", accent="#1FA59A", nose="#5B2A2A", iris="#2E8B57")),
-    voice=Voice(voices={"en": "af_bella", "hi": "hf_alpha"}, pitch=3.6, speed=.90, energy=1.1, expressiveness=1.3),
+    voice=Voice(voices={"en": "af_bella", "hi": "hf_alpha", "kn": "kn_female"}, pitch=3.6, speed=.90, energy=1.1, expressiveness=1.3),
     motion=MotionStyle(bounce=1.35, weight=.75, exaggeration=1.25))
 
 GRUMBO = Character(
@@ -19,7 +19,7 @@ GRUMBO = Character(
     relationships={"zuzu": "a menace, and also his favourite person"},
     appearance=Appearance(height=1.55, head=.185, girth=.205, legs=.19, limb=.046, ears="horns", topper="tuft", clothing="vest", tail="none",
                           brow=1.9, palette=Palette(fur="#6C6FC9", belly="#C9C8F2", accent="#E0A526", nose="#2D2A55", iris="#8A5A20")),
-    voice=Voice(voices={"en": "am_fenrir", "hi": "hm_omega"}, pitch=-3.4, speed=.88, energy=1.0, expressiveness=1.0),
+    voice=Voice(voices={"en": "am_fenrir", "hi": "hm_omega", "kn": "kn_male"}, pitch=-3.4, speed=.88, energy=1.0, expressiveness=1.0),
     motion=MotionStyle(bounce=.9, weight=1.35, exaggeration=1.05))
 
 

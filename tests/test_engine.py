@@ -154,11 +154,12 @@ def test_licence_rules(people):
 
 # ---- sound ----
 SAID = {"en": ["Mama bought a purple umbrella, maybe on Monday.", "Is that the last mango?", "No, it is a very small cat."],
-        "hi": ["मम्मी ने बाज़ार से पपीता और बड़ा आम खरीदा।", "क्या यह आखिरी आम है?", "नहीं, यह एक छोटी सी बिल्ली है।"]}
+        "hi": ["मम्मी ने बाज़ार से पपीता और बड़ा आम खरीदा।", "क्या यह आखिरी आम है?", "नहीं, यह एक छोटी सी बिल्ली है।"],
+        "kn": ["ಅಮ್ಮ ಮಾವಿನ ಹಣ್ಣು ಮತ್ತು ಬೆಲ್ಲ ಬೇಕು ಎಂದರು.", "ಇದು ಕೊನೆಯ ಮಾವಿನ ಹಣ್ಣಾ?", "ಇಲ್ಲ, ಇದು ತುಂಬಾ ಚಿಕ್ಕ ಬೆಕ್ಕು."]}
 
 
 @needs_voice
-@pytest.mark.parametrize("lang", ["en", "hi"])
+@pytest.mark.parametrize("lang", ["en", "hi", "kn"])
 def test_generated_speech_and_lip_sync(people, tmp_path, lang):
     beats = [Beat(id=f"b{i}", kind="line", character=("zuzu", "grumbo")[i % 2], text=t, translations={lang: t}) for i, t in enumerate(SAID[lang])]
     wavs = voice.synthesise(beats, people, lang, tmp_path, tmp_path)
@@ -169,10 +170,32 @@ def test_generated_speech_and_lip_sync(people, tmp_path, lang):
     assert abs(lipsync.timing_offset(list(wavs.values()))) <= .042                # within one frame of film
 
 
-def test_kannada_without_a_recording_is_refused_honestly(people, tmp_path):
-    b = Beat(id="k1", kind="line", character="zuzu", text="ನಮಸ್ಕಾರ", translations={"kn": "ನಮಸ್ಕಾರ"})
-    with pytest.raises(voice.VoiceError, match="[Rr]ecord"):
+@needs_voice
+def test_kannada_numbers_are_refused_with_a_reason(people, tmp_path):
+    b = Beat(id="k1", kind="line", character="zuzu", text="25 ಮಾವು", translations={"kn": "25 ಮಾವು"})
+    with pytest.raises(voice.VoiceError, match="Write numbers"):
         voice.synthesise([b], people, "kn", tmp_path, tmp_path)
+
+
+def test_a_missing_voice_is_explained_and_recordings_still_work(people, tmp_path, monkeypatch):
+    import soundfile as sf
+    monkeypatch.setattr(voice.settings, "models", tmp_path / "none")
+    b = Beat(id="k1", kind="line", character="zuzu", text="ನಮಸ್ಕಾರ", translations={"kn": "ನಮಸ್ಕಾರ"})
+    with pytest.raises(voice.VoiceError, match="recordings"):
+        voice.synthesise([b], people, "kn", tmp_path, tmp_path)
+    (tmp_path / "recordings").mkdir()
+    t = np.arange(48000) / 48000
+    sf.write(tmp_path / "recordings" / "me.wav", .4 * np.sin(2 * np.pi * 180 * t), 48000)
+    b.recording = "me.wav"
+    b.translations = {}
+    assert voice.synthesise([b], people, "kn", tmp_path, tmp_path)["k1"].exists()
+
+
+def test_kannada_letters_become_sounds():
+    from animora.audio.kn_worker import sounds, tidy
+    t = tidy("ಅಮ್ಮ  ಬಂಪರ್…")
+    assert t == "ಅಮ್ಮ ಬಂಪರ್."
+    assert "".join(s for s, *_ in sounds(t, np.arange(len(t)) * .1, len(t) * .1)) == "amma bampaɾ."
 
 
 # ---- story writers, against stand-ins ----

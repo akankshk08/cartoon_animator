@@ -8,7 +8,7 @@ Three styles: **2D Cartoon** (drawn), **3D Cartoon** (Blender) and **Cinematic**
 
 1. Download this project (green **Code** button, **Download ZIP**) and unzip it, for example into Documents.
 2. Open the **Terminal** app, type `bash ` (with a space), drag the file `scripts/install.sh` into the window and press Return.
-3. Wait for "Animora Studio is ready". It downloads about 1.5 GB and makes a small test film in every style.
+3. Wait for "Animora Studio is ready". It downloads about 1.6 GB and makes a small test film in every style.
 4. Double-click **Start (Mac).command**. If macOS blocks it, see [Troubleshooting](docs/TROUBLESHOOTING.md#macos-says-the-file-cannot-be-opened).
 
 ## Install on Windows 10 or 11

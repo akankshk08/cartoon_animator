@@ -190,7 +190,8 @@
      },
      "default": {
       "en": "af_bella",
-      "hi": "hf_alpha"
+      "hi": "hf_alpha",
+      "kn": "kn_female"
      },
      "propertyNames": {
       "enum": [
@@ -312,7 +313,8 @@
     "engine": "kokoro",
     "voices": {
      "en": "af_bella",
-     "hi": "hf_alpha"
+     "hi": "hf_alpha",
+     "kn": "kn_female"
     },
     "pitch": 0.0,
     "speed": 1.0,

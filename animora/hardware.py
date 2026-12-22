@@ -60,7 +60,7 @@ def capabilities() -> list[dict]:
     from .audio.voice import available
     for lang, label in (("en", "English"), ("hi", "Hindi"), ("kn", "Kannada")):
         ok, why = available(lang)
-        add(f"voice_{lang}", f"{label} voices", "working" if ok else "unavailable", "Kokoro 82M, local" if ok else why, "Dialogue")
+        add(f"voice_{lang}", f"{label} voices", "working" if ok else "unavailable", ("Indic Tiny TTS, local" if lang == "kn" else "Kokoro 82M, local") if ok else why, "Dialogue")
     add("rhubarb", "Rhubarb Lip Sync", "working" if settings.rhubarb else "optional", settings.rhubarb or "Not installed. Recordings use built-in audio analysis instead.", "Lip sync for uploaded recordings")
     tags = _http(f"{settings.ollama_url}/api/tags")
     names = [t["name"] for t in (tags or {}).get("models", [])]

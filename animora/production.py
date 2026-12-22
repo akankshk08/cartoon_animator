@@ -13,8 +13,8 @@ from .engines.performance import bake as make_bake
 from .engines.shots import Cancelled
 from .schemas import Beat, Character, Project
 
-LAUGHS = {"en": "Ha ha ha ha! Hee hee!", "hi": "हा हा हा हा!"}
-GASPS = {"en": "Oh!", "hi": "ओह!"}
+LAUGHS = {"en": "Ha ha ha ha! Hee hee!", "hi": "हा हा हा हा!", "kn": "ಹಾ ಹಾ ಹಾ ಹಾ!"}
+GASPS = {"en": "Oh!", "hi": "ओह!", "kn": "ಅಯ್ಯೋ!"}
 
 
 class ProductionError(RuntimeError):
@@ -88,7 +88,7 @@ def record_reactions(p: Project, chars, out: Path, project_dir: Path) -> dict[st
     if not voice.available(lang)[0]:
         return {}
     fake = [Beat(id=b.id, kind="line", character=b.character, text=t[lang], translations={lang: t[lang]}, emotion=e)
-            for s in p.scenes for b in s.beats if b.kind == "action" and b.character in chars and chars[b.character].voice.voices.get(lang)
+            for s in p.scenes for b in s.beats if b.kind == "action" and b.character in chars
             for v, t, e in (("laugh", LAUGHS, "laughing"), ("gasp", GASPS, "surprised")) if b.verb == v]
     return voice.synthesise(fake, chars, lang, out, project_dir) if fake else {}
 

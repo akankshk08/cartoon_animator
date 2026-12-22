@@ -13,7 +13,7 @@ def manifest() -> dict:
 def film_report(p: Project, chars: dict[str, Character]) -> dict:
     """Which components this film really uses, who to credit, and what blocks a commercial export."""
     lines = [b for s in p.scenes for b in s.beats if b.kind == "line"]
-    tags = {"all", p.mode} | ({"voice:recording"} if any(b.recording for b in lines) else set()) | ({"voice:kokoro"} if any(not b.recording for b in lines) else set())
+    tags = {"all", p.mode} | ({"voice:recording"} if any(b.recording for b in lines) else set()) | ({"voice:kannada" if p.output.language == "kn" else "voice:kokoro"} if any(not b.recording for b in lines) else set())
     used = [c for c in manifest()["components"] if tags & set(c["used_by"])]
     blockers = [f"{c['name']}: commercial use is not confirmed ({c['licence']})" for c in used if c["commercial"] != "yes" or not c["verified"]]
     for cid in p.characters:
