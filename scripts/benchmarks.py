@@ -5,6 +5,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 NAMES = {"2d": "2D Cartoon", "3d": "3D Cartoon", "cinematic": "Cinematic"}
 reps = {m: json.loads((ROOT / "demo" / m / "report.json").read_text(encoding="utf-8")) for m in NAMES if (ROOT / "demo" / m / "report.json").exists()}
+for m, r in reps.items():        # a film put together again from finished pictures keeps the cost of making those pictures
+    first = ROOT / "demo" / m / "first_render.json"
+    if first.exists():
+        r["performance"] = json.loads(first.read_text(encoding="utf-8"))
 
 
 def motion(r, key, best=max):

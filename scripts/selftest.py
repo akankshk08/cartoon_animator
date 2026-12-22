@@ -9,8 +9,8 @@ from animora import demo, hardware, production                                  
 
 
 class Quiet(production.Control):
-    def frames(self, item, fraction):
-        pass
+    def log(self, text):
+        print(f"                {text}", flush=True)
 
 
 def small(mode: str):
@@ -28,7 +28,7 @@ def main() -> int:
     a.add_argument("--keep")
     arg = a.parse_args()
     m = hardware.machine()
-    print(f"{m['system']} {m['version']}, {m['chip']}, {m['memory_gb']} GB memory, graphics: {m['accelerator']}")
+    print(f"{m['system']} {m['version']}, {m['chip']}, {m['memory_gb']} GB memory, graphics: {m['accelerator']}", flush=True)
     rows, bad = [], 0
     for mode in arg.modes:
         root = Path(tempfile.mkdtemp(prefix="animora_"))
@@ -37,7 +37,7 @@ def main() -> int:
             rep = production.produce(small(mode), {c.id: c for c in (demo.ZUZU, demo.GRUMBO)}, root / "p", root / "out", Quiet())
             f = rep["performance"]
             per = f" ({f['seconds_per_frame_3d']} s per frame)" if f.get("seconds_per_frame_3d") else ""
-            print(f"     {mode:>9}: {rep['status']}, {rep['duration_s']:.1f} s of film in {time.time() - t:.0f} s{per}, {f['peak_memory_gb']} GB memory, on {f['device']}")
+            print(f"     {mode:>9}: {rep['status']}, {rep['duration_s']:.1f} s of film in {time.time() - t:.0f} s{per}, {f['peak_memory_gb']} GB memory, on {f['device']}", flush=True)
             bad += rep["status"] != "passed"
             for e in rep["technical"]["errors"]:
                 print("               ", e["where"], e["detail"])
@@ -48,7 +48,7 @@ def main() -> int:
         except Exception as e:
             bad += 1
             rows.append({"mode": mode, "status": "failed", "error": str(e)[:600]})
-            print(f"     {mode:>9}: failed. {type(e).__name__}: {e}")
+            print(f"     {mode:>9}: failed. {type(e).__name__}: {e}", flush=True)
         finally:
             shutil.rmtree(root, ignore_errors=True)
     if arg.keep:
