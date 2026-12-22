@@ -288,8 +288,9 @@ def lights(scene, data, mode):
     s.data.energy, s.data.color, s.data.angle = power * (1.1 if cin else .9), lin(colour), math.radians(2 if cin else 5)
     s.rotation_euler = (math.radians(90 - el), 0, math.radians(az))
     scene.collection.objects.link(s)
+    night = 1 if data.time != "night" else .45 if not cin else 1.7 if data.location == "cave" else .8      # cinematic nights are dark around the actors, not on their faces
     # back light separates characters from the background; soft key keeps faces readable
-    for name, loc, size, power, c in (("rim", (-3.5, 4.0, 4.2), 3, 260 if cin else 130, colour if data.time != "day" else "#FFFFFF"), ("key", (2.5, -6.0, 3.8), 5, (120 if cin else 150) * (.45 if data.time == "night" else 1), "#FFF0DD" if data.time != "night" else "#A8BCFF")):
+    for name, loc, size, power, c in (("rim", (-3.5, 4.0, 4.2), 3, 260 if cin else 130, colour if data.time != "day" else "#FFFFFF"), ("key", (2.5, -6.0, 3.8), 5, (120 if cin else 150) * night, "#FFF0DD" if data.time != "night" else "#A8BCFF")):
         o = bpy.data.objects.new(name, bpy.data.lights.new(name, "AREA"))
         o.data.energy, o.data.size, o.data.color = power, size, lin(c)
         o.location = loc

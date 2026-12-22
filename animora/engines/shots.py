@@ -11,7 +11,7 @@ from ..schemas import Character, Scene
 from . import edit, render2d
 from .camera import Camera
 
-RENDER_VERSION = 8          # raise when a renderer's look changes, so old cached shots are not reused
+RENDER_VERSION = 9          # raise when a renderer's look changes, so old cached shots are not reused
 
 
 # Seconds without a finished picture before the graphics chip is given up. The first one includes preparing the chip, once per computer.

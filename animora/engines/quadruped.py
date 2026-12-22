@@ -12,7 +12,11 @@ PITCH_UP = np.array([0, 0, 1.0])
 
 class QuadBody(Body):
     legs = 4
-    turn_rate = 4.2
+
+    @property
+    def turn_rate(self) -> float:
+        """Radians per second. A heavy animal needs longer to bring its body round; a light one is as quick as before."""
+        return 4.2 / max(1.0, self.style.weight) ** .9
 
     def stance(self, f, pos, yaw):
         s, front = (1 if f % 2 == 0 else -1), f >= 2
@@ -30,7 +34,7 @@ class QuadBody(Body):
         dy = abs(wrap(go - self.yaw[a]))
         lead = 0.0
         if dy > .25:
-            lead = min((t1 - t0) * .45, max(.30, dy / self.turn_rate))
+            lead = min((t1 - t0) * .55, max(.30, dy / self.turn_rate))
             self.turn(t0, go, lead)
         super().travel(t0 + lead, t1, to, gait, go, avoid, prog)
         if face is not None and abs(wrap(face - go)) > .2:

@@ -42,6 +42,9 @@ def piece(scene, st, p, r, data, box, cached):
         Z = 6.6 * np.sin(ang) ** .8 + rough * .30 - .2
         hole = np.hypot((a + 3.4) / 2.4, (Z - 3.7) / 1.6) < 1
         f = [q for q in grid_faces(M, N, False) if not all(hole.ravel()[k] and Y.ravel()[k] > y - 3 for k in q)]
+        r = np.hypot((a + 3.4) / 2.4, (Z - 3.7) / 1.6)            # points inside the opening move out to its edge, or the squares of the mesh show
+        out = np.where(hole & (Y > y - 3), 1 / np.maximum(r, .05), 1)
+        a, Z = -3.4 + (a + 3.4) * out, 3.7 + (Z - 3.7) * out
         o = new_mesh("cavewall", np.c_[a.ravel(), Y.ravel(), Z.ravel()], f, rockm(), scene)
         o.visible_shadow = False                                   # the key light still reaches the actors
     elif kind == "stalagmite":

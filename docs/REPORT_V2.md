@@ -26,9 +26,11 @@ The new films were watched, not only measured. The first version of the 3D film 
 - An elephant's trunk hung in front of a penguin's face for ten seconds. Trunks and long snouts now count for spacing, contact and framing.
 - A speaking close shot showed a bare profile. Near shots now need more of the face than that.
 - A penguin's hips reached the ground while it danced. How far a body can crouch now depends on its legs.
+- An elephant spun half way round in half a second. Heavy animals now need longer to turn, and the check no longer calls such a big movement "flicker".
+- In the Cinematic night cave, faces were too dark to read and the opening in the rock had a stepped edge. Both are corrected.
 - Grey characters were reported as "162 degrees of colour drift". Grey has no hue; that measurement was wrong and is gone.
 
-Each has a test in `tests/test_faces.py` with other characters than those in the film.
+The faults in movement, framing and measuring have tests in `tests/test_faces.py`, with other scenes than those in the film.
 
 ## Validated, and how
 

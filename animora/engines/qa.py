@@ -89,9 +89,9 @@ def check_camera(shot, cam, bake, a: int, b: int, chars) -> list[dict]:
 
 
 def has_hue(colour: str) -> bool:
-    """Grey, white and black have no hue of their own: they take the colour of the light, so a drift cannot be measured."""
+    """Grey, white and very dark colours have no hue of their own: they take the colour of the light, so a drift cannot be measured."""
     _, s, v = colorsys.rgb_to_hsv(*(int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)))
-    return s >= .22 and v >= .20
+    return s >= .22 and v >= .35
 
 
 def hue_at(img: np.ndarray, x: float, y: float, r: int):
@@ -158,7 +158,11 @@ def check_frames(shot, path, cam, bake, a: int, b: int, chars, size, expect: int
             spikes.append(i)
     if spikes:
         out.append(issue("damaged_frames", "error", shot.id, f"Frames that do not match their neighbours: {spikes[:8]}", {"frames": spikes}))
-    fl = np.abs(np.diff(luma, 2)) if len(luma) > 2 else np.zeros(1)
+    # flicker is the whole picture pulsing. A big body that swings past changes the average too, but only where it is,
+    # so the picture is measured in 8 x 8 fields and at least half of them must pulse
+    h8, w8 = (g.shape[1] // 8) * 8, (g.shape[2] // 8) * 8
+    fields = g[:, :h8, :w8].reshape(len(g), 8, h8 // 8, 8, w8 // 8).mean(axis=(2, 4)).reshape(len(g), 64)
+    fl = np.minimum(np.abs(np.diff(luma, 2)), np.median(np.abs(np.diff(fields, 2, axis=0)), axis=1)) if len(luma) > 2 else np.zeros(1)
     flick = float(np.percentile(fl, 95)) if len(fl) else 0.0
     if flick > 3.0:
         out.append(issue("flicker", "warning", shot.id, f"Brightness flickers by {flick:.1f} levels", "more_samples"))
