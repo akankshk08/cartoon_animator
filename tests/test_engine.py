@@ -1,5 +1,5 @@
 """Storage, queue, bridge to ComfyUI, licences, voices and lip sync."""
-import json, threading, time
+import json, subprocess, sys, threading, time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import numpy as np
 import pytest
@@ -233,3 +233,31 @@ def test_local_story_model(monkeypatch):
             writer.translate(["Hello"], "kn", "ollama")
     finally:
         srv.shutdown()
+
+
+class FakeBlender:
+    """Speaks like the Blender worker: silent on a graphics chip, normal on the processor."""
+    def __init__(self, crash):
+        self.crash = crash
+
+    def __call__(self, cmd, **kw):
+        code = ("import json,sys,time,pathlib;j=json.load(open(sys.argv[1]));g=j['device']!='cpu'\n"
+                "print(json.dumps({'device':'METAL' if g else 'CPU'}),flush=True)\n"
+                f"if g: sys.exit(3) if {self.crash} else time.sleep(60)\n"
+                "[print(json.dumps({'shot':s['id'],'frame':i,'seconds':.1}),flush=True) for s in j['shots'] for i in s['frames']]")
+        return REAL_POPEN([sys.executable, "-c", code, cmd[-1]], **kw)
+
+
+REAL_POPEN = subprocess.Popen
+
+
+@pytest.mark.parametrize("crash", [True, False])
+def test_a_graphics_chip_that_fails_is_replaced_by_the_processor(baked, tmp_path, monkeypatch, crash):
+    from animora.engines import shots
+    s = baked[0][0]
+    monkeypatch.setattr(shots.subprocess, "Popen", FakeBlender(crash))
+    monkeypatch.setattr(shots, "GPU_FIRST", 1)
+    monkeypatch.setattr(shots, "_gpu_trouble", [])
+    item = {**s["items"][0], "a": 0, "b": 3, "frames": tmp_path / "f"}
+    info = shots.render_3d([item], s["scene"], s["chars"], s["bake"], (64, 36), "3d", {"samples": 1, "renderer": "cycles"}, tmp_path / "w", production.Control())
+    assert info["frames"] == 3 and info["device"] == "CPU, because the graphics chip " + ("failed" if crash else "stopped answering")

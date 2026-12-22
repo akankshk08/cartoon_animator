@@ -1,6 +1,6 @@
 """Renders individual shots with a content-addressed cache, so an unchanged shot is never rendered twice."""
 from __future__ import annotations
-import hashlib, json, multiprocessing, os, shutil, subprocess, time
+import hashlib, json, multiprocessing, os, queue, shutil, subprocess, threading, time
 from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 from dataclasses import replace
 from pathlib import Path
@@ -14,7 +14,16 @@ from .camera import Camera
 RENDER_VERSION = 3          # raise when a renderer's look changes, so old cached shots are not reused
 
 
+# Seconds without a finished picture before the graphics chip is given up. The first one includes preparing the chip, once per computer.
+GPU_FIRST, GPU_NEXT = 600, 240
+_gpu_trouble: list[str] = []          # remembered for the rest of this film
+
+
 class Cancelled(Exception):
+    pass
+
+
+class GpuTrouble(Exception):
     pass
 
 
@@ -78,38 +87,70 @@ def render_3d(items: list[dict], scene: Scene, chars, bake, size, mode: str, opt
         np.savez(cp, **vars(it["cam"]))
         shots.append({"id": it["shot"].id, "start": it["a"], "camera": str(cp), "out": str(it["frames"]), "frames": list(range(it["a"], it["b"]))})
     job = {"mode": mode, "size": list(size), "samples": opts["samples"], "engine": opts["renderer"], "scene": scene.model_dump(), "characters": [c.model_dump() for c in chars.values()],
-           "bake": str(work / "bake.npz"), "shots": shots, "save_blend": str(save_blend) if save_blend else None}
+           "bake": str(work / "bake.npz"), "shots": shots, "save_blend": str(save_blend) if save_blend else None, "device": "cpu" if _gpu_trouble else settings.blender_device}
+    try:
+        info = _blender(job, items, work, ctl)
+    except GpuTrouble as e:
+        _gpu_trouble.append(str(e))
+        ctl.log(f"The graphics chip {e}. Continuing on the processor.")
+        info = _blender(job | {"device": "cpu"}, items, work, ctl)
+    if _gpu_trouble and info["device"] == "CPU":
+        info["device"] = f"CPU, because the graphics chip {_gpu_trouble[0]}"
+    return info
+
+
+def _lines(pipe, box: queue.Queue) -> None:
+    for ln in pipe:
+        box.put(ln)
+    box.put(None)
+
+
+def _blender(job: dict, items: list[dict], work: Path, ctl) -> dict:
     jp = work / "job.json"
     jp.write_text(json.dumps(job), encoding="utf-8")
-    log = (work / "blender.log").open("w", encoding="utf-8")
-    proc = subprocess.Popen([settings.python3d, "-m", "animora.engines.worker3d", str(jp)], cwd=ROOT, stdout=subprocess.PIPE, stderr=log, text=True, encoding="utf-8", errors="replace")
-    info, secs, by_id = {"device": "?"}, [], {it["shot"].id: it for it in items}
+    info, secs, by_id, gpu = {"device": "?"}, [], {it["shot"].id: it for it in items}, False
     done = {it["shot"].id: len(list(it["frames"].glob("[0-9]*.png"))) for it in items}
-    try:
-        for ln in proc.stdout:
-            if ctl.cancelled():
-                raise Cancelled()
-            if not ln.startswith("{"):
-                continue
-            r = json.loads(ln)
-            if "device" in r:
-                info.update(r)
-                ctl.log(f"Blender {r.get('blender', '')} is rendering on {r['device']}")
-            elif "frame" in r:
-                it = by_id[r["shot"]]
-                secs.append(r["seconds"])
-                done[r["shot"]] += 1
-                ctl.frames(it, done[r["shot"]] / (it["b"] - it["a"]))
-        code = proc.wait()
-    finally:
-        if proc.poll() is None:
-            proc.terminate()
-            try:
-                proc.wait(10)
-            except subprocess.TimeoutExpired:
-                proc.kill()
-        log.close()
+    box: queue.Queue = queue.Queue()
+    with (work / "blender.log").open("w", encoding="utf-8") as log:
+        proc = subprocess.Popen([settings.python3d, "-m", "animora.engines.worker3d", str(jp)], cwd=ROOT, stdout=subprocess.PIPE, stderr=log, text=True, encoding="utf-8", errors="replace")
+        threading.Thread(target=_lines, args=(proc.stdout, box), daemon=True).start()
+        heard = time.monotonic()
+        try:
+            while True:
+                if ctl.cancelled():
+                    raise Cancelled()
+                try:
+                    ln = box.get(timeout=.5)
+                except queue.Empty:
+                    if gpu and time.monotonic() - heard > (GPU_NEXT if secs else GPU_FIRST):
+                        raise GpuTrouble("stopped answering")
+                    continue
+                if ln is None:
+                    break
+                if not ln.startswith("{"):
+                    continue
+                r, heard = json.loads(ln), time.monotonic()
+                if "device" in r:
+                    info.update(r)
+                    gpu = r["device"] not in ("CPU", "EEVEE")
+                    ctl.log(f"Blender {r.get('blender', '')} is rendering on {r['device']}")
+                elif "frame" in r:
+                    it = by_id[r["shot"]]
+                    secs.append(r["seconds"])
+                    done[r["shot"]] += 1
+                    ctl.frames(it, done[r["shot"]] / (it["b"] - it["a"]))
+            code = proc.wait()
+        finally:
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(10)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait()
     if code:
+        if gpu:
+            raise GpuTrouble("failed")
         tail = (work / "blender.log").read_text(encoding="utf-8", errors="replace").strip()[-500:]
         raise RuntimeError(f"Blender stopped unexpectedly: {tail or 'exit code ' + str(code)}")
     info["frames"], info["seconds_per_frame"] = len(secs), round(float(np.mean(secs)), 2) if secs else None

@@ -39,6 +39,9 @@ Open **Report**. It names the shot and the reason, and can render only that shot
 ## A line sounds wrong
 Spell out numbers and short forms ("twenty", not "20"). Try another tempo, or record the line yourself.
 
+## 3D films stop or stay on the first picture
+The first 3D film on a Mac prepares the graphics chip, which can take several minutes, once. If the chip fails or stays silent for ten minutes, the studio continues on the processor by itself and says so in the quality report. To use the processor from the start, put `ANIMORA_BLENDER_DEVICE=cpu` in the `.env` file.
+
 ## Kannada lines have no voice
 Run the installer once more: the Kannada voices are a separate download of about 90 MB. The voices read Kannada letters only, so write numbers and English words in Kannada letters.
 

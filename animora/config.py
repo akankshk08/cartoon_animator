@@ -47,6 +47,8 @@ class Settings:
     lemo_path: str = field(default_factory=lambda: os.environ.get("ANIMORA_LEMO_PATH", ""))
     blender_python: str = field(default_factory=lambda: os.environ.get("ANIMORA_BLENDER_PYTHON", ""))
 
+    blender_device: str = field(default_factory=lambda: os.environ.get("ANIMORA_BLENDER_DEVICE", "auto").lower())   # auto or cpu
+
     def __post_init__(self) -> None:
         for d in (self.data, self.data / "projects", self.data / "characters", self.models):
             d.mkdir(parents=True, exist_ok=True)

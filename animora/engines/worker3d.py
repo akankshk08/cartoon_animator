@@ -15,9 +15,9 @@ from animora.engines.set3d import build_set
 from animora.schemas import Character, Scene
 
 
-def choose_device(scene) -> str:
+def choose_device(scene, wanted: str = "auto") -> str:
     """Metal on Apple Silicon, CUDA/OptiX/HIP elsewhere, otherwise the processor."""
-    prefs = bpy.context.preferences.addons.get("cycles")
+    prefs = bpy.context.preferences.addons.get("cycles") if wanted != "cpu" else None
     if prefs:
         p = prefs.preferences
         for kind in ("METAL", "OPTIX", "CUDA", "HIP", "ONEAPI"):
@@ -26,10 +26,10 @@ def choose_device(scene) -> str:
                 p.get_devices()
             except (TypeError, RuntimeError):
                 continue
-            gpus = [d for d in p.devices if d.type == kind]
+            gpus = [d for d in p.devices if d.type == kind and "paravirtual" not in d.name.lower()]      # a virtual Mac has no real one
             if gpus:
                 for d in p.devices:
-                    d.use = d.type == kind
+                    d.use = d in gpus
                 scene.cycles.device = "GPU"
                 return kind
     scene.cycles.device = "CPU"
@@ -67,7 +67,7 @@ def setup(job, scene):
     scene.view_settings.exposure = job.get("exposure", 0.0)
     if job["mode"] == "cinematic":
         r.use_motion_blur = False                      # meshes are rebuilt per frame; blur is added in the grade
-    return "EEVEE" if eevee else choose_device(scene)
+    return "EEVEE" if eevee else choose_device(scene, job.get("device", "auto"))
 
 
 def camera_object(scene):
