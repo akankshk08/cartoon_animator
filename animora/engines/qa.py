@@ -4,6 +4,7 @@ import colorsys, math, re
 import numpy as np
 from ..schemas import Character, Scene
 from . import edit
+from .camera import whole
 from .qa_motion import check_bake, issue                                # noqa: F401  (part of this module's interface)
 from .skeleton import J, Dims
 
@@ -50,19 +51,37 @@ def check_camera(shot, cam, bake, a: int, b: int, chars) -> list[dict]:
         lost = [c for c in shot.group if c in bake.actors and c != who and seen(c) < .7]
         if lost:
             out.append(issue("group_cropped", "warning", shot.id, f"{', '.join(chars[c].name for c in lost)} should be in this shot and is not", "widen"))
-        return out
     ks = range(0, len(cam.eye), 5)
-    hid = back = 0
+    hid = back = lens = block = 0
     for k in ks:
         hd = bake.actors[who].joints[a + k, J["head"]]
         xy, z = cam.project(hd[None], k)
-        hid += any(covers(cam, k, o.joints[a + k], Dims(chars[q]).head * .8, xy[0], z[0] - .2) for q, o in bake.actors.items() if q != who)
+        hid += any(covers(cam, k, whole(o, a + k), Dims(chars[q]).head * .8, xy[0], z[0] - .2) for q, o in bake.actors.items() if q != who)
+        for q, o in bake.actors.items():                         # somebody right in front of the lens fills the picture
+            if q != who:
+                pt, near = cam.project(whole(o, a + k), k)
+                r = Dims(chars[q]).girth / np.maximum(near, .05) * .5 / math.tan(math.radians(cam.fov[k]) / 2)
+                if ((near > 0) & (r > .42) & (np.abs(pt[:, 0]) - r < .3 * cam.aspect) & (np.abs(pt[:, 1]) - r < .3)).any():
+                    lens += 1
+                    break
+        for q in bake.props.values():                            # a big object can hide a face as well as a neighbour can
+            if q["held"][a + k] or q["gone"][a + k] >= 1:
+                continue
+            pt, near = cam.project(np.asarray(q["pos"][a + k])[None], k)
+            r = max(.06, float(q["pos"][a + k][2])) / max(near[0], .05) * .5 / math.tan(math.radians(cam.fov[k]) / 2)
+            if .05 < near[0] < z[0] and np.linalg.norm(pt[0] - xy[0]) < r + d.head * .3 / z[0]:
+                block += 1
+                break
         y0 = bake.actors[who].head[a + k, 0]
         away = cam.eye[k, :2] - hd[:2]
         back += (np.cos(y0) * away[0] + np.sin(y0) * away[1]) / max(1e-6, np.linalg.norm(away)) < -.5
     if hid / len(ks) > .35:
         out.append(issue("face_hidden", "warning", shot.id, f"Somebody stands in front of {chars[who].name} for {hid / len(ks):.0%} of the shot", "turn", depth=hid / len(ks)))
-    if back / len(ks) > .6:
+    if block / len(ks) > .35:
+        out.append(issue("face_hidden", "warning", shot.id, f"An object stands in front of {chars[who].name} for {block / len(ks):.0%} of the shot", "turn", depth=block / len(ks)))
+    if lens / len(ks) > .12:
+        out.append(issue("lens_blocked", "warning", shot.id, f"Somebody passes right in front of the camera for {lens / len(ks):.0%} of the shot", "turn", depth=lens / len(ks)))
+    if back / len(ks) > .6 and shot.type not in ("establishing", "wide", "two_shot"):
         out.append(issue("back_of_head", "warning", shot.id, f"{chars[who].name} faces away from the camera for {back / len(ks):.0%} of the shot", "turn", depth=back / len(ks)))
     return out
 
@@ -142,7 +161,7 @@ def check_frames(shot, path, cam, bake, a: int, b: int, chars, size, expect: int
             got = []
             for q0 in (p, p + side, p - side, p - [0, 0, d.head * .3], hd + [0, 0, d.head * .3]):
                 xy, z = cam.project(q0[None], k)
-                if any(covers(cam, k, o.joints[a + k], Dims(chars[q]).head, xy[0], z[0]) for q, o in bake.actors.items() if q != c):
+                if any(covers(cam, k, whole(o, a + k), Dims(chars[q]).head, xy[0], z[0]) for q, o in bake.actors.items() if q != c):
                     continue                                   # somebody stands in front
                 s = hue_at(F[k], xy[0, 0] * H + W / 2, xy[0, 1] * H + H / 2, 1)
                 if s and s[1] > .15:

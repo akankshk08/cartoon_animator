@@ -47,7 +47,7 @@ class Ink:
     """Light direction, palette tint and line weight for one shot."""
 
     def __init__(self, shade, light_dir=(-.45, -.8), light="#FFFFFF", tint=0.0, look="cartoon"):
-        self.shade, self.dir, self.light, self.tint, self.anime = shade, light_dir, light, tint, look == "anime"
+        self.shade, self.dir, self.light, self.tint, self.anime = shade, light_dir, light, tint, look.startswith("anime")
 
     def c(self, h):
         return mix(h, self.light, self.tint) if self.tint else rgb(h)

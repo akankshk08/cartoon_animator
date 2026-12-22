@@ -166,7 +166,7 @@ def render_scene(s: dict, items, size, p: Project, work: Path, corrections, prob
     for att in range(settings.max_retries + 1):
         fresh = [i for i in todo if not i["clip"].exists()]
         if p.mode == "2d":
-            shotlib.render_2d(fresh, s["scene"], s["chars"], s["bake"], size, work / s["scene"].id, ctl, p.output.look)
+            shotlib.render_2d(fresh, s["scene"], s["chars"], s["bake"], size, work / s["scene"].id, ctl)
         elif fresh:
             opts = fresh[0]["opts"]
             info = shotlib.render_3d(fresh, s["scene"], s["chars"], s["bake"], size, p.mode, opts, work / s["scene"].id, ctl)
@@ -180,13 +180,20 @@ def render_scene(s: dict, items, size, p: Project, work: Path, corrections, prob
             metrics[it["shot"].id] = {**m, "attempts": att + 1}
             fixable = [f for f in found if f["fix"] != "flag"]
             if fixable and att < settings.max_retries:
-                for f in fixable:
-                    corrections.append({"where": it["shot"].id, "problem": f"{f['code']}: {f['detail']}", "action": "re-rendered the damaged frames" if isinstance(f["fix"], dict) else "doubled the samples" if f["fix"] == "more_samples" else "re-rendered the shot", "attempt": att + 1})
                 only = [k for f in fixable if isinstance(f["fix"], dict) for k in f["fix"]["frames"]]
                 if any(f["fix"] == "more_samples" for f in fixable):
-                    it["opts"]["samples"] *= 2
                     only = None
+                    if p.mode != "2d":
+                        it["opts"]["samples"] *= 2
+                    elif it["opts"].get("look") == "anime":     # drawing the same thing again would flicker again
+                        it["opts"]["look"] = "anime-soft"
+                    else:
+                        problems += [{**f, "fix": "flag"} for f in found]
+                        continue
                 shotlib.drop_frames(it, only if only and all(isinstance(f["fix"], dict) for f in fixable) else None)
+                for f in fixable:
+                    what = "re-rendered the damaged frames" if isinstance(f["fix"], dict) else "re-rendered the shot" if f["fix"] != "more_samples" else "doubled the light samples" if p.mode != "2d" else "drew calmer speed lines"
+                    corrections.append({"where": it["shot"].id, "problem": f"{f['code']}: {f['detail']}", "action": what, "attempt": att + 1})
                 again.append(it)
                 ctl.log(f"Repairing {it['shot'].id}: {fixable[0]['detail']}")
             else:

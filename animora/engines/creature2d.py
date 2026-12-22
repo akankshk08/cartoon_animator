@@ -4,7 +4,7 @@ import math
 import numpy as np
 import skia
 from . import anatomy as A
-from .anatomy_head import colours, head_parts
+from .anatomy_head import hairline, colours, head_parts
 from .draw2d import Ink, blob, fill, ink, mix, rgb
 from .face import FI
 from .skeleton import J, Dims
@@ -175,7 +175,7 @@ def draw_creature(cv, ch, act, i, cam, ci, ik: Ink, H, cam_yaw):
         end = (1 if k >= 2 else -1) * face_on
         return (side if abs(side) > .30 else end) * d.H
     face_on = float(np.array([math.cos(act.yaw[i]), math.sin(act.yaw[i]), 0]) @ lens.toward)
-    limbs = sorted(((nearness(g, v), g) for g, v in groups.items() if g not in ("body", "over", "behind")))
+    limbs = sorted(((nearness(g, v), g) for g, v in groups.items() if g not in ("body", "over", "behind", "skirt")))
     edge = -.02 * d.H if d.family == "quad" else 0.0
     tail_first = face_on > -.25
     if tail_first and "behind" in groups:
@@ -193,6 +193,8 @@ def draw_creature(cv, ch, act, i, cam, ci, ik: Ink, H, cam_yaw):
         draw_head(br, ch, act, i, head, hp, lens, shape, k)
     trunk = groups.get("body", [])
     br.group([*trunk, *[q for g in legs for q in groups[g]]], crease=.38)
+    if "skirt" in groups:                                      # cloth hangs over the legs
+        br.group([*[q for q in trunk if q[0].name == "shirt"], *groups["skirt"]])
     if not tail_first and "behind" in groups:
         br.group(groups["behind"])
     if "over" in groups:
@@ -263,8 +265,24 @@ def draw_head(br: Brush, ch, act, i, h, parts, lens, shape, k):
         br.group(named["mane"])
     if "over" in named:
         br.group([x for x in named["over"] if facing > -.5 or z(x[0]) > 0])
+    if a.hair in ("short", "long", "bun") and ik.anime:
+        shine(br, h, lens)
     if a.glasses and facing > -.1:
         glasses(br, h, lens, k)
+
+
+def shine(br, h, lens):
+    """The band of light on drawn hair, broken into strokes."""
+    s = hairline(h)
+    f = np.arange(-6, 7) % 32                                              # around the front of the crown
+    lo, hi = s.pts[6, f], s.pts[7, f]
+    see = s.normal[6, f] @ lens.toward > .1
+    if see.sum() < 4:
+        return
+    lift = h.B[:, 2] * h.R * .16 + lens.toward * h.R * .1
+    a, _ = lens(lo[see] + lift)
+    b, _ = lens(np.where(np.arange(len(f))[:, None] % 2 == 0, hi, lo + (hi - lo) * .45)[see] + lift)
+    br.cv.drawPath(blob([*a, *b[::-1]]), fill(mix(br.c("pattern"), "#FFFFFF", .55), .55))
 
 
 def eyes(br, h, lens, k, under=False):
@@ -292,6 +310,14 @@ def eyes(br, h, lens, k, under=False):
             brow(br, h, lens, a, n, size, s, tilt, get, skin, w, R)
             continue
         from .draw2d import ellipse_pts
+        if lid < .14:                                                          # shut: one curved line, not a ring
+            up = -1 if get("smile") > .45 else 1
+            c, z = math.cos(rot), math.sin(rot)
+            u = np.linspace(-1, 1, 9)
+            px, py = u * rx * 1.05, up * ry * .34 * (1 - u * u) + ry * (.30 if up < 0 else .10)
+            cv.drawPath(blob(np.c_[x + px * c - py * z, y + px * z + py * c], False), ink(ik.line(skin), w * 1.9))
+            brow(br, h, lens, a, n, size, s, tilt, get, skin, w, R)
+            continue
         eye = blob(ellipse_pts(x, y, rx, ry, rot))
         slit = a.snout in ("serpent", "jaw") or a.species in ("cat", "fox")
         cv.drawPath(eye, fill("#FFFFFF" if a.snout != "serpent" else "#FFF6C8"))

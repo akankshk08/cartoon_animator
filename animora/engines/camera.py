@@ -20,11 +20,15 @@ class Camera:
     aspect: float
 
     def basis(self, i: int):
-        f = self.look[i] - self.eye[i]
-        f = f / np.linalg.norm(f)
-        r = np.cross(f, [0, 0, 1.0])
-        r = r / np.linalg.norm(r)
-        return r, np.cross(r, f), f
+        kept = self.__dict__.setdefault("_kept", {})
+        now = self.look[i].tobytes() + self.eye[i].tobytes()      # a camera that has been moved is worked out again
+        if i not in kept or kept[i][3] != now:
+            f = self.look[i] - self.eye[i]
+            f = f / np.linalg.norm(f)
+            r = np.array([f[1], -f[0], 0.0])                       # f x up
+            r = r / np.linalg.norm(r)
+            kept[i] = r, np.array([r[1] * f[2], -r[0] * f[2], r[0] * f[1] - r[1] * f[0]]), f, now
+        return kept[i][:3]
 
     def project(self, p: np.ndarray, i: int):
         """World points -> (x right, y down) in frame heights from the centre, and depth."""
@@ -128,14 +132,19 @@ def plan(shot: Shot, bake, chars: dict[str, Character], a: int, b: int, aspect: 
         eye[:, 2] = np.minimum(eye[:, 2], np.maximum(.16, look[:, 2] * .30))
     eye[:, 2] = np.maximum(eye[:, 2], .14)
     if m == "shake":
-        q = np.exp(-t * 2.2) * d.H * .05
-        look += np.c_[np.sin(t * 47) * q, 0 * q, np.sin(t * 61 + 1) * q]
+        q = np.exp(-t * 2.2) * d.H * .045                             # slower than the frame rate, or it reads as a broken picture
+        look += np.c_[np.sin(t * 23) * q, 0 * q, np.sin(t * 29 + 1) * q]
     focus = np.linalg.norm(head - eye, axis=1)
     if m == "rack_focus" and len(ids) > 1:
         o = next(c for c in ids if c != subj)
         focus = np.linalg.norm(seg[o][:, J["head"]] - eye, axis=1) * (1 - ease) + focus * ease
     fw = np.full(n, float(fov))
     return Camera(eye, look, fw, focus, shot.depth_of_field, aspect)
+
+
+def whole(act, i: int) -> np.ndarray:
+    """Every known point of a body in one frame, back and tail included."""
+    return np.concatenate([act.joints[i]] + [np.asarray(q)[i].reshape(-1, 3) for q in (act.x_spine, act.x_tail, act.x_neckline) if q is not None])
 
 
 def extent(act, d, a: int, b: int):

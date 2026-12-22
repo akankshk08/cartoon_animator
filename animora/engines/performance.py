@@ -383,6 +383,62 @@ def _gaze(c, body, timed, n, fps, speaking, prop, head_pos, heads):
     return yaw, pitch
 
 
+def listen(c, body, timed, n, fps, ex, calm, A, H) -> None:
+    """What people do while others act: they take a line in, answer it with the body, shift their weight, tilt the head. Never the same twice."""
+    own = np.zeros(n)
+    for x in timed:
+        if x.beat.character == c:
+            own[max(0, int((x.t0 - .15) * fps)):int((x.t1 + .1) * fps)] = 1
+    free = calm * (1 - smooth(own[:, None], fps * .12)[:, 0]) * (body.lying < .02) * (1 - .6 * body.sitting)
+    rng = np.random.default_rng(zlib.crc32(c.encode()))
+    todo = []
+    for x in timed:                                              # reactions belong to what was just said or done
+        b = x.beat
+        if b.character in (None, c) or b.kind == "pause":
+            continue
+        lag = rng.uniform(.12, .40)
+        if b.emotion in ("angry", "afraid") or b.verb in ("roar", "fall", "punch"):
+            todo.append((x.t0 + lag, .9, "flinch"))
+        elif b.emotion in ("laughing", "excited", "happy"):
+            todo.append((x.t0 + lag, 1.0, "bob"))
+        elif b.emotion in ("sad", "sarcastic", "confused", "surprised"):
+            todo.append((x.t0 + lag, 1.6, "tilt"))
+        if b.kind == "line" and x.t1 - x.t0 > 1.3:
+            todo.append((x.t1 - rng.uniform(.1, .5), .8, rng.choice(["nod", "tilt", "shift"])))
+    t = rng.uniform(.3, 1.4)
+    while t < n / fps:                                           # and small things of their own in between
+        if all(abs(t - q[0]) > .8 for q in todo):
+            todo.append((t, rng.uniform(.9, 1.7), rng.choice(["shift", "tilt", "nod", "lookaway", "settle"], p=[.34, .2, .14, .14, .18])))
+        t += rng.uniform(.9, 1.9)
+    s = np.arange(n) / fps
+    for t0, dur, what in todo:
+        u = np.clip((s - t0) / dur, 0, 1)
+        w = np.sin(np.pi * np.clip(u * 1.25, 0, 1) ** .7) ** 1 * free * ex * rng.uniform(.75, 1.2)
+        way = rng.choice([-1, 1])
+        if what == "flinch":
+            A["lean"] -= .13 * w
+            A["hp"] -= .10 * w
+            A["drop"] += .035 * H * w
+        elif what == "bob":
+            A["drop"] += .022 * H * w * (1 - np.cos(u * 4 * np.pi)) * .6
+            A["wag"] += .4 * w
+        elif what == "nod":
+            A["hp"] += .16 * w * np.abs(np.sin(u * 2 * np.pi))
+            A["lean"] += .03 * w
+        elif what == "tilt":
+            A["hr"] += .17 * way * w
+            A["lean"] += .035 * w
+        elif what == "lookaway":
+            A["hy"] += .42 * way * w
+            A["side"] += .02 * way * w
+        elif what == "shift":
+            A["side"] += .075 * way * w
+            A["drop"] += .012 * H * w
+        else:
+            A["drop"] += .028 * H * w
+            A["lean"] += .05 * w
+
+
 def _actor(c, ch, chars, body, timed, n, fps, energy, speaking, cues, emo, prop, reach, head_pos, rooms) -> Actor:
     d, st = body.d, ch.motion
     t = np.arange(n) / fps
@@ -450,6 +506,7 @@ def _actor(c, ch, chars, body, timed, n, fps, energy, speaking, cues, emo, prop,
             hp[k] += g["pitch"] * w
             hy[k] += g["yaw"] * w
             hr[k] += g["roll"] * w
+    listen(c, body, timed, n, fps, ex, calm, {"lean": lean, "side": side, "drop": drop, "hp": hp, "hy": hy, "hr": hr, "wag": wag}, d.H)
     # wild arms while tripping
     ly = body.lying
     heads0 = np.c_[body.root, np.full(n, d.H * .78)]

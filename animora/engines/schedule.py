@@ -77,7 +77,7 @@ class Marks:
                     continue
                 ox, oy = self.pos[c]
                 wide = self._room(who) + self._room(c) + .12
-                deep = (self.dims[who].girth + self.dims[c].girth) * 1.15 + .1
+                deep = (self.dims[who].girth + self.dims[c].girth) * 1.15 + .55      # room on the screen as well as on the ground
                 if abs(x - ox) < wide and abs(y - oy) < deep:
                     side = (x - ox) or (ox - self.pos[who][0]) or 1.0
                     x, moved = ox + math.copysign(wide, side), True

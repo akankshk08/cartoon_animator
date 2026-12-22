@@ -7,7 +7,7 @@ import skia
 from ..config import settings
 from ..schemas import Character, Scene
 from . import anime2d, backdrop2d as B
-from .camera import Camera
+from .camera import Camera, whole
 from .creature2d import draw_creature
 from .draw2d import Ink, col, draw_character, fill, ink, mix
 from .props2d import draw_prop
@@ -48,7 +48,7 @@ def effects(cv, pg, bake, chars, i, t, H, surface_colour):
                 u = dt / (.28 * big)
                 a = rng.uniform(-1, 1)
                 x, y, k, d = pg.at(x0 + a * .30 * big * u, j[J["hips"], 1] - .05, .05 + .10 * big * u * rng.random())
-                cv.drawCircle(x, y, k * .06 * big * (.5 + u) * rng.uniform(.6, 1.2), fill(surface_colour, .55 * (1 - u)))
+                cv.drawCircle(x, y, min(H * .035, k * .06 * big * (.5 + u)) * rng.uniform(.6, 1.2), fill(surface_colour, .45 * (1 - u)))
         elif e["kind"] == "bonk" and who is not None:
             h = who.joints[i][J["head"]]
             top = Dims(chars[e["who"]]).head * 1.15
@@ -62,6 +62,36 @@ def effects(cv, pg, bake, chars, i, t, H, surface_colour):
                 cv.drawPath(st, ink("#5A3A10", max(1, H * .003)))
 
 
+def stacking(bake, chars, cam: Camera, i: int, ci: int) -> list[str]:
+    """Who is drawn first, far to near. Where two bodies meet in the picture the depth of the parts that meet decides:
+    a tail that points away belongs behind a neighbour even when its owner stands in front."""
+    who = sorted(bake.actors, key=lambda c: -float(cam.project(bake.actors[c].joints[i, [J["hips"]]], ci)[1][0]))
+    if len(who) < 2:
+        return who
+    pts = {c: cam.project(whole(bake.actors[c], i), ci) for c in who}
+    wide = {c: max(Dims(chars[c]).girth, Dims(chars[c]).head * .7) for c in who}
+    behind: dict[str, set] = {c: set() for c in who}                       # behind[a] = everybody who must be drawn before a
+    for n, a in enumerate(who):
+        for b in who[n + 1:]:
+            (p, zp), (q, zq) = pts[a], pts[b]
+            gap = np.linalg.norm(p[:, None] - q[None], axis=2)
+            zoom = .5 / math.tan(math.radians(cam.fov[ci]) / 2)
+            meet = (gap < zoom * (wide[a] / np.maximum(zp, .2)[:, None] + wide[b] / np.maximum(zq, .2)[None]) * .8) & (zp[:, None] > 0) & (zq[None] > 0)
+            # the front of one against the front of the other, wherever they cross
+            i1, i2 = np.flatnonzero(meet.any(axis=1)), np.flatnonzero(meet.any(axis=0))
+            if not len(i1):                                                 # apart in the picture: the order does not matter
+                continue
+            if np.median([zp[meet[:, k]].min() - zq[k] for k in i2]) + np.median([zp[k] - zq[meet[k]].min() for k in i1]) < -.2:
+                behind[a].add(b)
+            else:
+                behind[b].add(a)
+    out: list[str] = []
+    while len(out) < len(who):
+        left = [c for c in who if c not in out]
+        out.append(next((c for c in left if not (behind[c] - set(out))), left[0]))
+    return out
+
+
 def paint(scene: Scene, chars: dict[str, Character], bake, cam: Camera, i: int, ci: int, W: int, H: int, static: dict, look: str = "cartoon") -> np.ndarray:
     """One finished frame. i indexes the scene bake, ci the camera."""
     surf = static.setdefault("surface", skia.Surface(W, H))
@@ -71,7 +101,8 @@ def paint(scene: Scene, chars: dict[str, Character], bake, cam: Camera, i: int, 
     top, bot, near, far, sun, shade, light = TIMES[scene.time]
     ik = Ink(shade, light=sun if scene.time != "night" else shade, tint={"morning": .05, "day": 0, "sunset": .16, "night": .42}[scene.time],
              light_dir=(.45, -.8) if scene.location != "room" else (-.4, -.8), look=look)
-    anime, first = look == "anime", static.setdefault("first", i)
+    soft = .4 if look == "anime-soft" else 1.0              # calmer speed lines, chosen when a finished shot flickers
+    anime, first = look.startswith("anime"), static.setdefault("first", i)
     at = {c: anime2d.held(a, i, first, bake.fps) if anime else i for c, a in bake.actors.items()}
     wind = {"windy": 1.0, "rain": .5}.get(scene.weather, .15)
     f = cam.basis(ci)[2]
@@ -96,12 +127,12 @@ def paint(scene: Scene, chars: dict[str, Character], bake, cam: Camera, i: int, 
     lead = max(rush, key=rush.get, default=None)
     if lead and rush[lead] > 2.6 and cam.fov[ci] < 40:
         v = bake.actors[lead].joints[i, J["hips"]] - bake.actors[lead].joints[max(0, i - 2), J["hips"]]
-        anime2d.streaks(cv, W, H, i, min(1, (rush[lead] - 2.6) / 2), math.degrees(math.atan2(-float(v @ cam.basis(ci)[1]), abs(float(v @ cam.basis(ci)[0])) + 1e-6)) * .6)
+        anime2d.streaks(cv, W, H, i, soft * min(1, (rush[lead] - 2.6) / 2), math.degrees(math.atan2(-float(v @ cam.basis(ci)[1]), abs(float(v @ cam.basis(ci)[0])) + 1e-6)) * .6)
     hit = next((e for e in bake.events if e["kind"] in ("impact", "bonk", "punch") and 0 <= t - e["t"] < .30), None) if anime else None
     if hit:
         who = bake.actors.get(hit.get("who")) or next(iter(bake.actors.values()))
         px, py, *_ = pg.at(*who.joints[i, J["chest"]])
-        anime2d.focus(cv, W, H, i, (px, py), 1 - (t - hit["t"]) / .30)
+        anime2d.focus(cv, W, H, i, (px, py), soft * (1 - (t - hit["t"]) / .30))
     sh = mix(near, shade, .75)
     for c, a in bake.actors.items():
         d = Dims(chars[c])
@@ -119,7 +150,7 @@ def paint(scene: Scene, chars: dict[str, Character], bake, cam: Camera, i: int, 
             continue
         p = pr["pos"][i]
         shadow(cv, pg, [(p[0], p[1], next(q.size for q in scene.props if q.id == pid), p[2])], sh)
-    order = sorted(bake.actors, key=lambda c: -bake.actors[c].joints[i][J["hips"], 1])
+    order = stacking(bake, chars, cam, i, ci)
     drawn = set()
     for c in order:
         a = bake.actors[c]

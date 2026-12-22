@@ -11,7 +11,7 @@ from ..schemas import Character, Scene
 from . import edit, render2d
 from .camera import Camera
 
-RENDER_VERSION = 6          # raise when a renderer's look changes, so old cached shots are not reused
+RENDER_VERSION = 7          # raise when a renderer's look changes, so old cached shots are not reused
 
 
 # Seconds without a finished picture before the graphics chip is given up. The first one includes preparing the chip, once per computer.
@@ -48,7 +48,7 @@ def _paint_job(scene, chars, bake, cam, a, b, size, clip, stop: str, look: str) 
     render2d.render_shot(scene, chars, bake, cam, a, b, size, clip, cancelled=lambda: Path(stop).exists(), look=look)
 
 
-def render_2d(items: list[dict], scene, chars, bake, size, work: Path, ctl, look: str = "cartoon") -> None:
+def render_2d(items: list[dict], scene, chars, bake, size, work: Path, ctl) -> None:
     """Paints several shots at once, one process per shot, within the memory and cores that are free."""
     if not items:
         return
@@ -60,7 +60,7 @@ def render_2d(items: list[dict], scene, chars, bake, size, work: Path, ctl, look
     n = max(1, min(len(items), (os.cpu_count() or 2) - 1, 6, spare))
     pool = ProcessPoolExecutor(n, mp_context=multiprocessing.get_context("spawn"))
     try:
-        todo = {pool.submit(_paint_job, scene, chars, lean, i["cam"], i["a"], i["b"], size, i["clip"], str(stop), look): i for i in items}
+        todo = {pool.submit(_paint_job, scene, chars, lean, i["cam"], i["a"], i["b"], size, i["clip"], str(stop), i["opts"].get("look", "cartoon")): i for i in items}
         while todo:
             done, _ = wait(todo, timeout=.4, return_when=FIRST_COMPLETED)
             if ctl.cancelled():

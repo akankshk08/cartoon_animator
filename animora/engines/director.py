@@ -68,6 +68,11 @@ class Board:
         xs = [self.marks.pos[o][0] for o in self.chars]
         return 1 if self.marks.pos[c][0] > sum(xs) / len(xs) else -1
 
+    def level(self, a, b) -> bool:
+        """Heads at about the same height; otherwise the nearer body would fill the picture without a face."""
+        x, y = (self.marks.dims[c].H for c in (a, b))
+        return max(x, y) / min(x, y) < 1.35
+
     def near(self, *who, reach: float = 3.2) -> list[str]:
         """These people, and whoever stands close to them."""
         who = [w for w in dict.fromkeys(who) if w in self.chars]
@@ -113,6 +118,12 @@ def direct(scene: Scene, chars: dict[str, Character], mode: Mode) -> list[Shot]:
                 lines += 1
                 if dur > 3:
                     d.add(b, "medium", me, at=.45, azimuth=-16 * d.side(me), note="Closer, once the place is clear")
+            elif dur > 2.6 and me:                               # a long first action deserves more than the view from afar
+                z, s = min(.4, 1.6 / dur), d.side(me)
+                d.add(b, "wide", me, "track", at=z, height="low", group=[me], azimuth=8 * s, note="In with the one who acts")
+                if b.verb in ("push", "pull") and dur > 4:
+                    d.add(b, "insert", me, at=.55, azimuth=-14 * s, note="Hands on it: this is what makes it move")
+                    d.add(b, "wide", me, "track", at=.76, group=d.near(me), note="It gives way")
             continue
         if b.kind == "pause":
             if (b.duration or .6) >= .9 and talk:
@@ -149,7 +160,7 @@ def line_shot(d: Board, b, me, other, s, hot, dur, lines, crowd, final, cine) ->
         d.add(b, "extreme_close_up" if d.mode != "3d" and b.emotion in ("angry", "afraid") else "close_up", me, "push_in", azimuth=-12 * s, height="high" if b.emotion == "afraid" else "low" if b.emotion == "angry" else "eye", note="A short, strong line: read the eyes")
     elif b.emotion == "angry":
         d.add(b, "medium", me, height="low", azimuth=-15 * s, move="push_in", note="From below, so the anger has weight")
-    elif other and lines % 3 == 2 and last and last.type != "over_shoulder":
+    elif other and lines % 3 == 2 and last and last.type != "over_shoulder" and d.level(me, other):
         d.add(b, "over_shoulder", me, group=[me, other], azimuth=-28 * s, note="Past the listener's shoulder")
     else:
         d.add(b, "medium", me, "push_in" if b.emotion in ("sarcastic", "confused") else "dolly" if cine else "static", azimuth=(-18 if lines % 2 else -26) * s, note="On the speaker")

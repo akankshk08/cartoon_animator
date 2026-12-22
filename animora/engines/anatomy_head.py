@@ -182,7 +182,7 @@ def ears(h: Head, T, ):
         return
     D = (h.drag @ h.B) / h.R
     back = np.clip(-h.get("smile") * .5 + max(0, -h.get("brow_h")) * .3, 0, .6)       # sad, scared or cross ears fold back
-    k = {"elephant": 1.9, "mouse": 1.45}.get(a.species, 1.0)
+    k = {"elephant": 1.9, "mouse": 1.45, "owl": .55}.get(a.species, 1.0)
     for s in (1, -1):
         if a.ears == "long":
             b = np.array([.02, s * .42, .84])
@@ -193,7 +193,7 @@ def ears(h: Head, T, ):
             p, r, flat = [b * .72, b + np.array([-.02, s * .20, .20]) * k, b + np.array([-.04, s * .42, .44]) * k], np.array([.24, .36, .34, .20]) * k, .36
         elif a.ears == "pointed":
             b = np.array([.02 - back * .2, s * .56, .74])
-            p, r, flat = [b - (0, 0, .12), b + (-.02 - back * .2, s * .10, .34), b + (-.08 - back * .5, s * .20, .86 - back * .35) + D * .4], [.34, .27, .02], .36
+            p, r, flat = [b - (0, 0, .12), b + np.array([-.02 - back * .2, s * .10, .34]) * k, b + np.array([-.08 - back * .5, s * .20 / k, .86 - back * .35]) * k + D * .4], np.array([.34, .27, .02]) * k ** .6, .36
         elif a.ears == "flop":
             b = np.array([.02, s * .66, .66])
             drop = {"pig": (.52, .30, -.02), "elephant": (-.40, .80, -1.35)}.get(a.species, (.06, .48, -1.0))
@@ -206,7 +206,7 @@ def ears(h: Head, T, ):
             p, r, flat = [b, b + (-.18, s * .22, .42), b + (-.05, s * .30, .95)], [.17, .12, .015], 1.0
         colour = "horn" if a.ears == "horns" else "fur"
         T(f"ear{s}", p, r, colour, 12, up=h.B[:, 0], tall=flat, group="ear")
-        if a.ears in ("long", "round", "pointed", "flop") and a.species != "pig":
+        if a.ears in ("long", "round", "pointed", "flop") and a.species not in ("pig", "owl"):
             q = np.asarray(p) + np.array([.055 * k, 0, .02])
             T(f"inner{s}", q, np.asarray(r) * .62, "inner", 10, up=h.B[:, 0], tall=flat * .9, group="ear", line=0, on=f"ear{s}")
 

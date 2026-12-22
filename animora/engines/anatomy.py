@@ -55,6 +55,12 @@ class Sheet:
     ribs: int = 0
 
 
+def cross(a, b) -> np.ndarray:
+    """np.cross for 3-vectors, several times faster on the small arrays used here."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    return np.stack([a[..., 1] * b[..., 2] - a[..., 2] * b[..., 1], a[..., 2] * b[..., 0] - a[..., 0] * b[..., 2], a[..., 0] * b[..., 1] - a[..., 1] * b[..., 0]], axis=-1)
+
+
 def grid(n: int) -> np.ndarray:
     """Positions along a tube, closer together at the ends so that they are round."""
     x = np.linspace(0, 1, n)
@@ -86,14 +92,14 @@ def frames(path, up):
     t = np.gradient(path, axis=0)
     t /= np.maximum(np.linalg.norm(t, axis=1, keepdims=True), 1e-9)
     u = np.broadcast_to(up, path.shape)
-    a = np.cross(u, t)
+    a = cross(u, t)
     m = np.linalg.norm(a, axis=1, keepdims=True)
     weak = m[:, 0] < .12
     if weak.any():
-        a[weak] = np.cross(np.broadcast_to(np.array([.94, .31, .13]), path.shape), t)[weak]
+        a[weak] = cross(np.broadcast_to(np.array([.94, .31, .13]), path.shape), t)[weak]
         m = np.linalg.norm(a, axis=1, keepdims=True)
     a = a / np.maximum(m, 1e-9)
-    return t, a, np.cross(t, a)
+    return t, a, cross(t, a)
 
 
 def caps(n, a=1.0, b=1.0):
@@ -211,7 +217,7 @@ def tail_parts(ch, d, act, i, g, group="behind") -> list[Part]:
 def quad(ch, d, act, i, fwd, left, g):
     a, sp, out = ch.appearance, act.x_spine[i], []
     aim = unit(sp[-1] - sp[0])
-    up = np.cross(aim, left)
+    up = cross(aim, left)
     prof = np.array(BUILD[a.build]) * g
     ends = [sp[0] - aim * g * .75, *sp, sp[-1] + aim * g * .62]
     neck = act.x_neckline[i]
@@ -284,7 +290,7 @@ def dino(ch, d, act, i, fwd, left, g):
     j, a = act.joints[i], ch.appearance
     hips, chest, neck, nl = j[J["hips"]], j[J["chest"]], j[J["neck"]], act.x_neckline[i]
     axis = unit(neck - hips)
-    up = np.cross(axis, left)
+    up = cross(axis, left)
     tp = act.x_tail[i][::-1]
     path = [*tp, hips, (hips + chest) / 2, chest, *nl[1:], nl[-1] + (j[J["head"]] - nl[-1]) * .4]
     rad = [g * .04, *(g * np.linspace(.10, .72, len(tp) - 1)), g * 1.02, g * 1.0, g * .90, *np.linspace(g * .66, d.head * .60, len(nl) - 1), d.head * .58]
@@ -320,7 +326,7 @@ def bird(ch, d, act, i, fwd, left, g):
     j = act.joints[i]
     hips, chest, neck, nl = j[J["hips"]], j[J["chest"]], j[J["neck"]], act.x_neckline[i]
     axis = unit(neck - hips)
-    up = np.cross(axis, left)
+    up = cross(axis, left)
     path = [hips - axis * g * 1.0, hips, (hips + chest) / 2, chest, neck, nl[-1] + (j[J["head"]] - nl[-1]) * .5]
     out = [tube("trunk", path, [g * .55, g * 1.0, g * 1.06, g * .95, d.head * .80, d.head * .78], "fur", 20, .92, 1.0, up=up, ends=(1, 0)),
            tube("belly", [q - up * g * .20 + fwd * g * .10 for q in path[1:5]], [g * .7, g * .95, g * .9, d.head * .62], "belly", 14, .86, .95, up=up, on="trunk")]
@@ -343,7 +349,7 @@ def upright(ch, d, act, i, fwd, left, g):
     j, a = act.joints[i], ch.appearance
     hips, chest, neck, hd = (j[J[q]] for q in ("hips", "chest", "neck", "head"))
     axis = unit(neck - hips)
-    f = unit(np.cross(left, axis))
+    f = unit(cross(left, axis))
     human = a.rig == "human"
     prof = np.array(BUILD[a.build] if not human else (.84, .92, .80, 1.04, .80)) * g
     out = [tube("trunk", [hips - axis * g * .50, hips, (hips + chest) / 2, chest, neck + axis * g * .05], prof, "cloth2" if human else "fur", 20, 1.0, .80 if human else .92, up=-f),
@@ -366,8 +372,8 @@ def upright(ch, d, act, i, fwd, left, g):
 def hand_parts(d, elb, hand, fwd, left, sg, h) -> list[Part]:
     """A cartoon hand: palm, three fingers and a thumb, slightly curled."""
     q = unit(hand - elb)
-    side = unit(np.cross(q, UP), tuple(fwd))                      # across the fingers
-    palm = np.cross(side, q)
+    side = unit(cross(q, UP), tuple(fwd))                      # across the fingers
+    palm = cross(side, q)
     r, out = d.limb, []
     out.append(ball(f"palm{h}", hand + q * r * .45, np.c_[q, side, palm], (r * 1.15, r * 1.02, r * .66), "fur", group=f"arm{h}"))
     for k in (-1, 0, 1):
@@ -393,7 +399,7 @@ def wings(ch, d, act, i, fwd, left) -> list:
         for u in np.linspace(0, 1, 6):
             edge = 1 - (.17 * np.abs(np.sin(np.linspace(0, math.pi * (3 if dragon else 4), 9))) if not dragon else .22 * np.abs(np.sin(np.linspace(0, math.pi * 3, 9)))) * (u > .9)
             taper = np.linspace(1.0, .42, 9) * edge
-            bulge = np.cross(unit(w[-1] - w[0]), unit(chord)) * math.sin(math.pi * u) * d.H * .03 * s
+            bulge = cross(unit(w[-1] - w[0]), unit(chord)) * math.sin(math.pi * u) * d.H * .03 * s
             rows.append(lead + np.outer(taper * u, chord) + bulge)
         out.append(Sheet(f"wing{h}", np.array(rows), "accent" if dragon else "pattern", group=f"wing{h}", ribs=3 if dragon else 4))
         out.append(tube(f"wingbone{h}", lead, np.array([1.1, .8, .6, .35]) * d.limb, "fur", 12, group=f"wing{h}"))
@@ -418,7 +424,7 @@ def clothes(ch, d, act, i, fwd, left, g, parts) -> list:
             hips, knee = j[J["hips"]], (j[J["l_knee"]] + j[J["r_knee"]]) / 2
             low = hips + (knee - hips) * 1.15 + drag * .30
             spread = max(g * 1.35, .62 * abs(float((j[J["l_knee"]] - j[J["r_knee"]]) @ fwd)) + g * .9)
-            out.append(tube("skirt", [hips + (hips - knee) * .35, hips, low], [g * .80, g * 1.05, spread], "cloth", 12, 1.0, .92, up=-fwd, ends=(.3, 0)))
+            out.append(tube("skirt", [hips + (hips - knee) * .55, hips, low], [g * .98, g * 1.10, spread], "cloth", 12, 1.0, .92, up=-fwd, ends=(0, 0), group="skirt"))
     if a.clothing == "scarf":
         if d.family == "snake":
             k = int(len(trunk.path) * .88)
