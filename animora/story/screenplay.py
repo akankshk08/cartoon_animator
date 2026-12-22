@@ -52,18 +52,35 @@ def heading(raw: str, n: int, draft: Draft) -> dict:
 
 
 def clauses(text: str) -> list[str]:
-    return [c.strip() for c in re.split(r"[.;!]+\s*|,\s*(?:and\s+)?(?:then\s+)?|\s+and\s+then\s+|\s+then\s+|\s+and\s+(?=\w+(?:s|es)\b)|\s+while\s+|\s+as\s+(?=[A-Z])", text) if c and c.strip()]
+    parts = [c.strip() for c in re.split(r"[.;!]+\s*|,\s*(?:and\s+)?(?:then\s+)?|\s+and\s+then\s+|\s+then\s+|\s+and\s+(?=\w+(?:s|es)\b)|\s+while\s+|\s+as\s+(?=[A-Z])", text) if c and c.strip()]
+    out = []
+    for c in parts:                                          # "Asha trips and Bo falls": two people, two actions
+        m = re.search(r"\s+and\s+(?=[A-Z]\w+\s+\w+(?:s|es)\b)", c)
+        out += [c[:m.start()], c[m.end():]] if m and any(re.search(rf"\b(?:{r})\b", c[:m.start()], re.I) for _, r in VERBS) else [c]
+    return out
+
+
+MISHAPS = {"fall", "stumble"}
+
+
+def same_accident(before: list[dict], doers: list[str], verb: str, words: str) -> bool:
+    """"Trips and falls" is one accident told with two words. "Falls again" is a second one, and so is a fall after getting up."""
+    told = [b["who"] for b in before]
+    return bool(told and verb in MISHAPS and all(b["verb"] in MISHAPS for b in before) and (doers == told or doers == told[:1]) and not re.search(r"\b(again|twice|once more|another|a second)\b", words, re.I))
 
 
 def actions(text: str, names: list[str], scene: dict, draft: Draft) -> None:
     """Finds who does what to whom in a stage direction."""
     rx = re.compile(r"(?<!\w)(" + "|".join(sorted(map(re.escape, names), key=len, reverse=True)) + r")(?!\w)", re.I) if names else None
-    who, found, team = None, False, []
-    for c in clauses(text):
+    who, found, team, last = None, False, [], []
+    for c in (c for sentence in re.split(r"[.;!?]+\s+", text) for c in [None, *clauses(sentence)]):
+        if c is None:                                        # a new sentence tells a new event
+            last = []
+            continue
         said = [next(n for n in names if n.lower() == m.lower()) for m in rx.findall(c)] if rx else []
         verb = next(((v, m) for v, r in VERBS if (m := re.search(rf"\b(?:{r})\b", c, re.I))), None)
         if verb is None:
-            who = said[0] if said else who
+            who, last = said[0] if said else who, [] if said else last
             continue
         v, m = verb
         before = [n for n in said if c.lower().find(n.lower()) < m.start()]
@@ -76,6 +93,10 @@ def actions(text: str, names: list[str], scene: dict, draft: Draft) -> None:
         if len(said) > 1:
             team = said
         if not doers:
+            continue
+        if same_accident(last, doers, v, c):
+            for b in last if v == "fall" else ():
+                b["verb"] = "fall"                           # "stumbles and falls": the fall begins with the stumble
             continue
         who, rest = doers[0], c[m.start():]
         others = [n for n in said if n not in doers]
@@ -111,7 +132,7 @@ def actions(text: str, names: list[str], scene: dict, draft: Draft) -> None:
         for i, d in enumerate(doers):
             scene["beats"].append({"kind": "action", "who": d, "verb": v, "target": others[0] if v in ("throw", "give") and others else target, "to": to, "emotion": emotion(c), "with_previous": i > 0,
                                    "outcome": "bonk" if v == "toss_up" and re.search(r"\b(miss\w*|drops?|loses?|head|bonk\w*)\b", text, re.I) else "catch" if v in ("toss_up", "throw") else ""})
-        found = True
+        found, last = True, scene["beats"][-len(doers):]
     tells = rx and all(re.match(rf"\s*(?:{rx.pattern})\s+(?:is|was)\s+(?:an?|the)\b", q, re.I) for q in re.split(r"(?<=[.!?])\s+", text.strip()) if q)
     if not found and text.strip() and not tells:             # "Hana is a girl." describes her for the designer; there is nothing to act
         draft.skipped.append(text.strip()[:200])

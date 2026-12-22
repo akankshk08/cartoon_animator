@@ -24,19 +24,22 @@ class QuadBody(Body):
         w = self.d.hipw * (.92 if front else 1.0) * s
         return np.array([pos[0] + math.cos(yaw) * along - math.sin(yaw) * w, pos[1] + math.sin(yaw) * along + math.cos(yaw) * w, self.d.foot])
 
-    def travel(self, t0, t1, to, gait, face=None, avoid=(), prog=None):
+    def travel(self, t0, t1, to, gait, face=None, avoid=(), prog=None, way=None):
         """A long body cannot spin on the spot: it steps round first, then sets off, and squares up at the end."""
         a = self.i(t0)
         p0, p1 = self.root[a], np.array(to, float)
-        if np.linalg.norm(p1 - p0) < .05:
+        if way is None and np.linalg.norm(p1 - p0) < .05:
             return
-        go = face if prog else cheat(math.atan2(p1[1] - p0[1], p1[0] - p0[0]), .10, 2.4)
+        aim = (p1 if way is None else np.array(way[min(len(way) - 1, 6)])) - p0
+        go = face if prog else cheat(math.atan2(aim[1], aim[0]), .10, 2.4)
         dy = abs(wrap(go - self.yaw[a]))
         lead = 0.0
         if dy > .25:
             lead = min((t1 - t0) * .55, max(.30, dy / self.turn_rate))
             self.turn(t0, go, lead)
-        super().travel(t0 + lead, t1, to, gait, go, avoid, prog)
+        super().travel(t0 + lead, t1, to, gait, go if way is None else None, avoid, prog, way)
+        if way is not None:
+            go = self.yaw[self.i(t1)]
         if face is not None and abs(wrap(face - go)) > .2:
             self.turn(t1, face, abs(wrap(face - go)) / self.turn_rate)
 
@@ -60,7 +63,7 @@ class QuadBody(Body):
                 k1 = max(k0 + 2, inv(s1) if q < 1 else b)
                 final = i == len(lands) - 1
                 mid = path(D if final else min(D, s1 + duty * P / 2))[0]
-                self._swing(f, k0, min(k1, n - 1), self.stance(f, mid, end if final else go), self.d.leg * (.42 if run else .22), gait)
+                self._swing(f, k0, min(k1, n - 1), self.stance(f, mid, end if final else go(min(D, s1 + duty * P / 2))), self.d.leg * (.42 if run else .22), gait)
                 last = min(k1, n - 1)
                 self.event(last / self.fps, "footstep", (.7 if run else .38) * self.style.weight, gait=gait, x=float(mid[0]))
         for k in range(a, b):                                    # the spine stores and releases each bound

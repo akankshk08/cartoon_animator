@@ -46,7 +46,7 @@ def contact(d, p) -> Contact:
     r, top = p.size, p.size * (1 + TALL.get(p.kind, 1.0))
     if d.family == "quad":
         z = min(max(r * .9, d.head * .8), top)
-        return Contact(.25, .10 * d.leg, d.half + (d.neck + d.head * .5) * .80 + d.mouth * .80 + r, z)
+        return Contact(.45, .17 * d.leg, d.half + (d.neck + d.head * .5) * .80 + d.mouth * .80 + r, z)
     if d.family == "snake":
         return Contact(.05, d.H * .30, d.H * .28 + d.mouth * .9 + r, min(max(r, d.head * .75), top))
     if d.hands == "mouth":
@@ -101,6 +101,7 @@ class Haul:
     dest: tuple           # where the object comes to rest
     push_to: tuple        # where the object is when the hands let go
     pull: bool
+    tries: int = 1        # how often the weight is thrown in before it moves
 
     def progress(self, t):
         """Share of the hauled distance covered at time t: builds up from rest, so force comes before motion."""
@@ -130,11 +131,12 @@ def haul(d, ch, p, who, obj, dest, verb: str, speed: float, style: str, need: fl
     if walk and abs(float(np.dot(np.array(spot) - who, [-n[1], n[0]]))) < p.size and np.dot(np.array(who) - obj, spot - np.array(obj)) < 0:
         walk += 2.2 * p.size / speed
     grip = walk + .34
-    move = grip + .12 + min(1.3, .55 * load) * st.strain
+    tries = 2 if load > .45 else 1                                  # brace, then effort that does not move it yet
+    move = grip + .34 * tries + min(1.3, .55 * load) * st.strain
     end = move + 1.2 * hauled / (speed / (1 + .5 * load))
     if need and need > end - walk:
         end = walk + need
-    return Haul(tuple(spot), tuple(n), c, load, walk, grip, move, end, end + .45, tuple(obj), tuple(dest), tuple(np.array(obj) + n * hauled), pull)
+    return Haul(tuple(spot), tuple(n), c, load, walk, grip, move, end, end + .60, tuple(obj), tuple(dest), tuple(np.array(obj) + n * hauled), pull, tries)
 
 
 def coast(h: Haul, fps: float) -> np.ndarray:

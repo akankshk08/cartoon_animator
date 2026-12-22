@@ -159,7 +159,7 @@ def roar(rng, size=1.0, kind="roar", d=1.35):
     """An animal voice made of a rough source and moving throat resonances. size 1 = a lion, below = smaller and higher."""
     t = tt(d)
     base = {"roar": 82, "hiss": 0, "screech": 620, "growl": 64, "squeal": 480}[kind] / max(.45, size) ** .55
-    env = np.minimum(1, t / .09) * np.clip((d - t) / (.45 * d), 0, 1) ** .8
+    env = np.minimum(1, t / .045) ** .7 * (1 - .22 * np.clip((t - .05) / .18, 0, 1)) * np.where(t < .5 * d, 1, np.exp(-(t - .5 * d) / (.16 * d)))      # bites at once, settles, then dies away
     if kind == "hiss":
         return fade(filt(noise(len(t), rng), "highpass", 3200) * env * (.8 + .2 * np.sin(TAU * 17 * t)) * .22, .02, .1)
     u = t / d

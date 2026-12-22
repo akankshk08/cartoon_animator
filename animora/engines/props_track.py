@@ -160,6 +160,9 @@ class Track:
         body = self.bodies[who]
         t0 = x.t1 - DUR["give"] if b.verb == "give" and not b.duration else x.t0        # walks up to somebody first
         t_rel = t0 + (.45 if b.verb != "drop" else .15)
+        to = b.to or b.target
+        if b.verb == "give" and to in self.bodies and to != who and x.land is None:
+            return self.hand_over(t0, x.t1, who, to)
         k0 = self.f(t0)
         self.fill(k0)
         z = self.f(t_rel)
@@ -173,21 +176,19 @@ class Track:
         goal = b.to or b.target
         other = goal if goal in self.bodies and goal != who else None
         if other and b.verb != "drop" and x.land is None:
-            T = .45 if b.verb == "give" else flight(math.dist(p0[:2], self.bodies[other].root[min(self.n - 1, z)]))
+            T = flight(math.dist(p0[:2], self.bodies[other].root[min(self.n - 1, z)]))
             kc = min(self.n - 1, self.f(t_rel + T))
             end = carry_point(self.bodies[other], kc, r)
             m = kc - z
-            path = np.array([p0 + (end - p0) * float(ss(q / max(1, m))) for q in range(m + 1)]) if b.verb == "give" else P.arc(p0, end, T, fps)
-            if b.verb == "throw":
-                self.ev(t_rel, "toss", 1, prop=self.p.kind, who=who)
-                self.roll[z:] += np.minimum(np.arange(self.n - z) / fps, T) * 7
+            path = P.arc(p0, end, T, fps)
+            self.ev(t_rel, "toss", 1, prop=self.p.kind, who=who)
+            self.roll[z:] += np.minimum(np.arange(self.n - z) / fps, T) * 7
             m = min(self.n - z, len(path))
-            self.pos[z:z + m], self.free[z:z + m] = path[:m], b.verb == "throw"
+            self.pos[z:z + m], self.free[z:z + m] = path[:m], True
             self.k = z + m
             self.holder, self.grip = other, self.k
             self.hold(other, self.k - int(.3 * fps), self.k, int(.25 * fps))
-            if b.verb == "throw":
-                impulses.append((other, t_rel + T, -.10 * min(2, mass(self.p))))
+            impulses.append((other, t_rel + T, -.10 * min(2, mass(self.p))))
             self.ev(t_rel + T, "catch", .7, prop=self.p.kind, who=other)
             return
         if other:                                            # thrown at somebody who does not catch it
@@ -208,6 +209,25 @@ class Track:
         if b.verb == "throw":
             self.ev(t_rel, "toss", 1, prop=self.p.kind, who=who)
         self.loose(t_rel, p0, x.land, 2.4 if b.verb == "throw" else 0.0, max(.9, math.dist(x.land, p0[:2]) / 2.2))
+
+    def hand_over(self, t0, t1, who, other):
+        """Held out, taken hold of by the other, let go, drawn in: for a moment both have it, and it is never in the air by itself."""
+        fps, r = self.fps, self.p.size
+        a, z = self.f(t0), max(self.f(t0) + 8, self.f(t1))
+        self.fill(a)
+        m = z - a
+        k_out, k_take, k_free = (a + int(v * m) for v in (.32, .46, .60))
+        end = min(self.n - 1, z)
+        p0, p1 = carry_point(self.bodies[who], a, r), carry_point(self.bodies[other], end, r)
+        between = (p0 + p1) / 2 + np.array([0, 0, .05])
+        for k in range(a, min(self.n, z)):
+            u, v = float(ss((k - a) / max(1, k_out - a))), float(ss((k - k_free) / max(1, z - k_free)))
+            self.pos[k] = p0 + (between - p0) * u + (p1 - between) * v
+            self.held[k] = who if k < (k_take + k_free) // 2 else other
+        self.hold(who, self.grip, k_free, 0, int(.22 * fps), carry=True)
+        self.hold(other, k_out - int(.10 * fps), z, max(2, k_take - k_out + int(.10 * fps)))
+        self.k, self.holder, self.grip = min(self.n, z), other, min(self.n, z)
+        self.ev(k_take / fps, "grab", .5, prop=self.p.kind, who=other)
 
     def haul(self, x, who):
         """Pushed or pulled. Hands (or a forehead) touch first, effort builds, then the object breaks loose and follows."""

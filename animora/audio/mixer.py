@@ -194,6 +194,14 @@ def mixdown(tr: Tracks, prof: dict, duck_db: float = 11.0, target: float = -16.0
     return y, {"loudness_lufs": round(loudness(y), 2), "peak_dbfs": round(20 * np.log10(max(1e-9, np.abs(y).max())), 2), "voice_over_bed_db": round(float(gap), 1) if gap is not None else None}
 
 
+def hush(tr: Tracks, spans: list[tuple[float, float]], level: float = .42, ramp: float = .7) -> None:
+    """The music thins out under quiet, tender lines and comes back slowly. The words carry the moment."""
+    g, t = np.ones(tr.n), np.arange(tr.n) / SR
+    for a, b in spans:
+        g = np.minimum(g, 1 - (1 - level) * np.clip((t - a + ramp) / ramp, 0, 1) * np.clip((b + 1.6 * ramp - t) / (1.6 * ramp), 0, 1))
+    tr.t["music"] *= g[:, None]
+
+
 STEMS = ("dialogue", "sfx", "ambience", "music")
 
 

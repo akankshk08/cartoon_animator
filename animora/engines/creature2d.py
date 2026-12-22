@@ -45,6 +45,8 @@ def silhouette(part, lens) -> skia.Path:
     if isinstance(part, A.Sheet):
         q, _ = lens(part.pts)
         g = q.reshape(*part.pts.shape[:2], 2)
+        if part.closed:
+            return hulls(np.concatenate([g[:-1], g[1:]], axis=1), out)
         edge = np.vstack([g[0], g[1:, -1], g[-1, ::-1][1:], g[1:-1, 0][::-1]])
         poly(out, edge)
         return out
@@ -53,7 +55,11 @@ def silhouette(part, lens) -> skia.Path:
     ring = part.path[:, None] + a[:, None] * c * part.r[:, None, :1] + b[:, None] * s * part.r[:, None, 1:]
     q, _ = lens(ring)
     q = q.reshape(len(part.path), len(RINGS), 2)
-    pair = np.concatenate([q[:-1], q[1:]], axis=1)                          # (n-1, 2m, 2)
+    return hulls(np.concatenate([q[:-1], q[1:]], axis=1), out)
+
+
+def hulls(pair, out) -> skia.Path:
+    """Adds the convex outline of each row of points: (rows, points, 2)."""
     far = np.argmax(np.einsum("kpi,di->kdp", pair, DIRS), axis=2)
     hull = np.take_along_axis(pair, far[:, :, None], axis=1)
     for h in hull:
@@ -285,7 +291,8 @@ def shine(br, h, lens):
     br.cv.drawPath(blob([*a, *b[::-1]]), fill(mix(br.c("pattern"), "#FFFFFF", .55), .55))
 
 
-def eyes(br, h, lens, k, under=False):
+def eyes(br, h, lens, k, under=False, only=0):
+    """only: draw just that eye (1 = the character's left, -1 = the right)."""
     cv, ik, w, a = br.cv, br.ik, br.w, h.a
     get, R = h.get, h.R * k
     lid, tilt = get("lid"), get("brow_tilt")
@@ -293,7 +300,7 @@ def eyes(br, h, lens, k, under=False):
     roll = float(h.act.head[h.i, 2])
     right = lens.cam.basis(lens.ci)[0]
     lr = 1 if float(h.B[:, 1] @ right) >= 0 else -1                              # which way the character's left lies on the page
-    for s in (1, -1):
+    for s in (only,) if only else (1, -1):
         p, n, size = h.eye(s)
         see = float((h.B @ n) @ lens.toward)
         if see < (.34 if a.snout == "serpent" else .10):

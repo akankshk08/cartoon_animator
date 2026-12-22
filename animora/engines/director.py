@@ -1,5 +1,6 @@
 """Automatic direction: first a plan for the scene, then shots that serve it. The user can edit every result."""
 from __future__ import annotations
+import math
 from ..schemas import Beat, Character, Mode, Scene, ScenePlan, Shot
 from .schedule import TRAVEL, Marks, beat_duration
 
@@ -91,6 +92,20 @@ class Board:
                                depth_of_field=kw.pop("dof", self.dof * (1 if single else .35)), **kw))
 
 
+def heard_by(beats: list[Beat], i: int, talk: list[str], marks) -> str | None:
+    """Who a line is meant for: the one just approached or touched, then the one who answers, then the one who spoke before."""
+    b = beats[i]
+    if b.target in marks.dims and b.target != b.character:
+        return b.target
+    for q in reversed(beats[max(0, i - 2):i]):
+        if q.kind == "action" and q.character == b.character and q.target in marks.dims and q.target != b.character:
+            return q.target
+    nxt = beats[i + 1] if i + 1 < len(beats) else None
+    if nxt is not None and nxt.kind == "line" and nxt.character != b.character:
+        return nxt.character
+    return next((t for t in talk if t != b.character), None) or next((x.character for x in beats[i + 1:] if x.kind == "line" and x.character != b.character), None)
+
+
 def direct(scene: Scene, chars: dict[str, Character], mode: Mode) -> list[Shot]:
     """Camera choices follow what each moment is for: who acts, who is affected, and how tense it is.
     All cameras stay on the audience's side of the action, so screen direction never flips."""
@@ -106,7 +121,7 @@ def direct(scene: Scene, chars: dict[str, Character], mode: Mode) -> list[Shot]:
         if b.kind == "action":
             d.marks.handle(b)
         hot = tension[scene.beats.index(b)] if tension else .3
-        other = b.target if b.target in chars and b.target != me else next((t for t in talk if t != me), None) or next((x.character for x in beats[i + 1:] if x.kind == "line" and x.character != me), None)
+        other = heard_by(beats, i, talk, d.marks) if b.kind == "line" else b.target if b.target in chars and b.target != me else next((t for t in talk if t != me), None) or next((x.character for x in beats[i + 1:] if x.kind == "line" and x.character != me), None)
         if i == 0:
             fast = b.verb in ("run", "chase", "fall", "fly")
             if fast:
@@ -165,7 +180,7 @@ def line_shot(d: Board, b, me, other, s, hot, dur, lines, crowd, final, cine) ->
     else:
         d.add(b, "medium", me, "push_in" if b.emotion in ("sarcastic", "confused") else "dolly" if cine else "static", azimuth=(-18 if lines % 2 else -26) * s, note="On the speaker")
     if dur > 3.1 and other and not final:                          # a long line belongs partly to the person who hears it
-        d.add(b, "reaction", other, at=.58, azimuth=-14 * d.side(other), note="The listener takes it in")
+        d.add(b, "reaction", other, at=min(.86, max(.60, 1 - 1.15 / dur)), azimuth=-14 * d.side(other), note="The meaning has landed; the listener takes it in")
 
 
 def action_shot(d: Board, b, me, other, s, hot, dur, before, cine, i) -> None:
@@ -229,12 +244,20 @@ def shot_ranges(scene: Scene, bake_timed, total_frames: int, fps: float, min_len
     items = sorted(((time[s.start_beat].t0 + s.at * (time[s.start_beat].t1 - time[s.start_beat].t0), s) for s in scene.shots if s.start_beat in time), key=lambda q: q[0])
     if not items:
         raise ValueError(f"Scene '{scene.title}' has no shots that point at one of its beats")
-    kept = []
+    kept, need = [], min_len * fps
     for t, s in items:
         f = 0 if not kept else max(0, int(round((t - (.10 if not s.at else 0)) * fps)))
-        if kept and f - kept[-1][1] < min_len * fps:
-            continue                                  # too short to read: stay on the previous shot
+        if kept and f - kept[-1][1] < need:
+            if s.at:
+                continue                              # a second look at the same beat has no time to be read: stay on the shot before
+            if kept[-1][0].at and len(kept) > 1:
+                kept.pop()                            # the next beat matters more than a last look at the one before
+            if f - kept[-1][1] < need:
+                f = int(math.ceil(kept[-1][1] + need))              # two short beats: the second one starts a moment later
+                x = time[s.start_beat]
+                if x.t1 * fps - f < need * .6:
+                    continue
         kept.append((s, f))
-    if len(kept) > 1 and total_frames - kept[-1][1] < min_len * fps:
+    if len(kept) > 1 and total_frames - kept[-1][1] < need:
         kept.pop()
     return [(s, f, kept[i + 1][1] if i + 1 < len(kept) else total_frames) for i, (s, f) in enumerate(kept)]

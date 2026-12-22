@@ -19,6 +19,18 @@
      "title": "Rig",
      "type": "string"
     },
+    "drawing": {
+     "default": "auto",
+     "description": "how 2D films draw this body, whatever its skeleton: toon = rubber-hose cartoon, flowing = one soft outline, jointed = every body part outlined; auto = toon for the toon skeleton, flowing for all others",
+     "enum": [
+      "auto",
+      "toon",
+      "flowing",
+      "jointed"
+     ],
+     "title": "Drawing",
+     "type": "string"
+    },
     "species": {
      "default": "",
      "maxLength": 40,
@@ -539,6 +551,7 @@
    "$ref": "#/$defs/Appearance",
    "default": {
     "rig": "toon",
+    "drawing": "auto",
     "species": "",
     "build": "athletic",
     "length": 0.0,

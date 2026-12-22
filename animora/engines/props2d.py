@@ -1,11 +1,13 @@
 """Objects in the 2D style. Coordinates are in units of the object's radius, y down."""
 from __future__ import annotations
 import math
+import cv2
 import numpy as np
 import skia
 from .draw2d import blob, col, fill, form, ink, mix
 from .physics import TALL
 
+LOG = 2.2                      # half the length of a log, in radii
 CIRCLE = [(math.cos(q), math.sin(q)) for q in np.linspace(0, 2 * math.pi, 12, endpoint=False)]
 MANGO = ((-.98, .10), (-.72, -.62), (-.05, -.88), (.72, -.62), (1.06, .02), (.80, .62), (.10, .90), (-.68, .72))
 APPLE = ((-.95, -.10), (-.68, -.74), (0, -.62), (.68, -.74), (.95, -.10), (.62, .72), (0, .82), (-.62, .72))
@@ -68,13 +70,7 @@ def draw_prop(cv, pg, scene, pid, pr, i, ik, H):
         for u in (-.34, .34):
             cv.drawPath(blob([rot(u * .86, -tall * .98), rot(u * 1.12, 0), rot(u * .86, tall * .98)], False), ink(ik.line(p.colour), w * .7, .6))
     elif p.kind == "log":
-        end = float(abs(math.sin(float(pr["axis"][i]))))                 # 1 = seen along its length
-        L = 2.2 * (.35 + .65 * end)
-        paint(flat(((-L, -1), (L, -1), (L, 1), (-L, 1))) if end > .5 else soft(CIRCLE), p.colour)
-        for u, colour in ((1.0, "#E3C08E"), (.62, "#C79A62"), (.28, "#E3C08E")):
-            ox = L if end > .5 else 0
-            path = blob([rot(ox + math.cos(q) * u * (.34 if end > .5 else .92), math.sin(q) * u * .96) for q in np.linspace(0, 2 * math.pi, 12, endpoint=False)])
-            paint(path, colour, .3, .7)
+        log(cv, pg, pr["pos"][i], p.size, float(pr["axis"][i]), float(pr["roll"][i]), p.colour, ik, w)
     elif p.kind == "rock":
         paint(soft(ROCK), p.colour)
         cv.drawPath(blob([rot(-.40, -.80), rot(-.10, -.30), rot(.42, -.18), rot(.98, .08)], False), ink(ik.line(p.colour), w * .8, .7))
@@ -118,3 +114,29 @@ def _poly(pts):
 
 def glint(cv, x, y, r):
     cv.drawOval(skia.Rect.MakeXYWH(x - r * .20, y - r * .12, r * .40, r * .22), fill("#FFFFFF", .6))
+
+
+def log(cv, pg, at, r, axis, roll, colour, ik, w) -> None:
+    """A real cylinder, seen as the camera sees it: both ends are projected, the bark spans them, and the near end is an ellipse.
+    It lies across the way it rolls, turned a little so that its length shows."""
+    q = axis + .42
+    lie, up = np.array([-math.sin(q), math.cos(q), 0]), np.array([0, 0, 1.0])
+    out = np.array([math.cos(q), math.sin(q), 0])
+    f = np.linspace(0, 2 * math.pi, 24, endpoint=False)
+    ring = lambda s, k: np.array([pg.at(*(at + lie * s * LOG * r + (out * math.cos(v) + up * math.sin(v)) * r * k))[:2] for v in f])
+    ends = {s: ring(s, 1.0) for s in (1, -1)}
+    depth = {s: pg.at(*(at + lie * s * LOG * r))[3] for s in ends}
+    near = min(depth, key=depth.get)
+    cloud = np.concatenate([ends[1], ends[-1]]).astype(np.float32)
+    form(cv, _poly(cv2.convexHull(cloud)[:, 0]), colour, ik, w, r * pg.at(*at)[2])
+    for v in np.arange(6) * math.pi / 3 - roll:                    # grooves in the bark, on the side that is seen, turn with it
+        p0, p1 = (at + lie * s * LOG * r * .96 + (out * math.cos(v) + up * math.sin(v)) * r for s in (near, -near * .55))
+        n = out * math.cos(v) + up * math.sin(v)
+        eye = pg.cam.eye[pg.i] - at
+        if float(n @ eye) / np.linalg.norm(eye) > .12:
+            cv.drawLine(*pg.at(*p0)[:2], *pg.at(*p1)[:2], ink(ik.line(colour), w * .8, .6))
+    for k, c in ((1.0, "#E3C08E"), (.64, "#C79A62"), (.30, "#E3C08E")):
+        form(cv, blob(ring(near, k * .97)), c, ik, w * .7, r * pg.at(*at)[2] * .3)
+    c0 = at + lie * near * LOG * r
+    for v in (-roll, 2.2 - roll):                                  # a crack in the wood, so that the turning can be seen
+        cv.drawLine(*pg.at(*(c0 + (out * math.cos(v) + up * math.sin(v)) * r * .25))[:2], *pg.at(*(c0 + (out * math.cos(v) + up * math.sin(v)) * r * .85))[:2], ink(ik.line("#C79A62"), w * .8, .8))

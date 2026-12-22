@@ -3,6 +3,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, replace
 from ..schemas import Beat, Character, Scene
+from . import pursuit
 from .physics import Haul, flight, haul
 from .skeleton import Dims
 
@@ -10,8 +11,9 @@ HEAD, TAIL = 0.4, 0.8            # quiet time before the first beat / after the 
 WALK, RUN = 0.95, 2.6            # metres per second for a character 1 m tall
 DUR = {"jump": 1.1, "sit": .9, "stand": .8, "fall": 1.5, "turn": .5, "climb": 1.8, "grab": .8, "hold": .3, "throw": 1.3,
        "toss_up": 2.3, "drop": 1.4, "dance": 3.0, "wave": 1.3, "point": 1.1, "shrug": 1.0, "laugh": 1.7, "gasp": 1.0,
-       "nod": .8, "shake_head": .9, "look": .7, "give": 1.0, "cheer": 1.5, "facepalm": 1.3, "push": 2.2, "pull": 2.4,
-       "eat": 2.2, "roar": 1.9, "fly": 2.2, "punch": .95, "dodge": .9, "hug": 1.8, "high_five": 1.1, "sniff": 1.4, "cry": 2.2, "stumble": 1.2}
+       "nod": .8, "shake_head": .9, "look": .7, "give": 1.7, "cheer": 1.5, "facepalm": 1.3, "push": 2.2, "pull": 2.4,
+       "eat": 2.2, "roar": 1.9, "fly": 2.2, "punch": .95, "dodge": .9, "hug": 2.5, "high_five": 1.1, "sniff": 1.4, "cry": 2.2, "stumble": 1.2}
+LED = "_lead"                   # marks a movement that follows from somebody else's action
 TRAVEL = ("walk", "run", "chase", "sneak")
 
 
@@ -23,6 +25,8 @@ class Timed:
     haul: Haul | None = None
     prop: str | None = None                    # the object this action moves
     land: tuple[float, float] | None = None    # where a loose object comes to rest
+    way: tuple | None = None                   # a path with turns, when it is not a straight line
+    led: bool = False                          # follows from somebody else's action; the script has no beat for it
 
 
 def parse_xy(target: str | None) -> tuple[float, float] | None:
@@ -41,6 +45,8 @@ class Marks:
         self.physics, self.props = physics, {p.id: p for p in scene.props}
         self.dims = {c: Dims(ch) for c, ch in chars.items()}
         self.hauls: dict[str, Haul] = {}
+        self.chases: dict[str, pursuit.Pursuit] = {}
+        self.scene, self.way = scene, {}
         self.holder = {p.id: p.held_by if p.held_by in chars else None for p in scene.props}
         n = len(chars)
         for i, cid in enumerate(chars):
@@ -66,14 +72,13 @@ class Marks:
             return (x, y)
         return (tx - (tx - x) / d * stop, ty - (ty - y) / d * stop)
 
-
-    def clear(self, who: str, at: tuple[float, float]) -> tuple[float, float]:
+    def clear(self, who: str, at: tuple[float, float], but: str = "") -> tuple[float, float]:
         """The nearest free place: nobody stops inside somebody else."""
         x, y = at
         for _ in range(3):
             moved = False
             for c in self.chars:
-                if c == who:
+                if c in (who, but):
                     continue
                 ox, oy = self.pos[c]
                 wide = self._room(who) + self._room(c) + .12
@@ -187,16 +192,23 @@ def beat_duration(b: Beat, marks: Marks, chars: dict[str, Character], audio: dic
             return b.duration or DUR[b.verb]
         marks.hauls[b.id] = h
         return h.total
+    if b.verb == "chase" and (q := pursuit.plan(marks, b, gait_speed)):
+        marks.chases[b.id] = q
+        marks.pos[b.character], marks.way[b.character] = q.trail[-1], q.trail
+        if q.lead:
+            marks.pos[q.leader], marks.way[q.leader] = q.lead[-1], q.lead
+        return q.total
     if b.verb in TRAVEL:
         to = marks.resolve(b.character, b.target)
+        marks.way[b.character] = (marks.pos[b.character], to)
         d = math.dist(marks.pos[b.character], to)
         travel = d / gait_speed(c, b.verb) + .25
         marks.pos[b.character] = to
         return b.duration or max(.5, travel)
     if b.verb == "throw" and b.target in chars and not b.duration:
         return .85 + flight(math.dist(marks.pos[b.character], marks.pos[b.target]))
-    if b.verb in ("hug", "high_five", "punch", "give") and b.target in chars and b.target != b.character:
-        gap = math.dist(marks.pos[b.character], marks.pos[b.target])
+    if b.verb in ("hug", "high_five", "punch", "give") and partner(b, chars):
+        gap = math.dist(marks.pos[b.character], marks.pos[partner(b, chars)])
         near = touch(marks, b)
         if gap > near + .05:
             marks.pos[b.character] = step_to(marks, b, near)
@@ -212,15 +224,20 @@ def beat_duration(b: Beat, marks: Marks, chars: dict[str, Character], audio: dic
     return b.duration or DUR.get(b.verb, 1.0)
 
 
+def partner(b: Beat, chars) -> str | None:
+    """The other person of an action for two. "Gives X the lamp" and "gives the lamp to X" name them in different places."""
+    return next((c for c in (b.to if b.verb == "give" else None, b.target) if c in chars and c != b.character), None)
+
+
 def touch(marks: Marks, b: Beat) -> float:
     """How close two characters stand to touch."""
-    a, o = marks.dims[b.character], marks.dims[b.target]
-    room = marks._room(b.character) + marks._room(b.target)
-    return room + {"hug": .10, "high_five": .32, "punch": .30, "give": .16}[b.verb] * (a.H + o.H) / 2
+    a, o = marks.dims[b.character], marks.dims[partner(b, marks.chars)]
+    room = marks._room(b.character) + marks._room(partner(b, marks.chars))
+    return room + {"hug": .12, "high_five": .32, "punch": .30, "give": .30}[b.verb] * (a.H + o.H) / 2
 
 
 def step_to(marks: Marks, b: Beat, gap: float) -> tuple[float, float]:
-    (x, y), (tx, ty) = marks.pos[b.character], marks.pos[b.target]
+    (x, y), (tx, ty) = marks.pos[b.character], marks.pos[partner(b, marks.chars)]
     d = max(1e-6, math.hypot(tx - x, ty - y))
     return (tx - (tx - x) / d * gap, ty - (ty - y) / d * gap)
 
@@ -234,7 +251,11 @@ def schedule(scene: Scene, chars: dict[str, Character], audio: dict[str, float],
         d = beat_duration(b, marks, chars, audio)
         pid, land = marks.handle(b) if b.kind == "action" else (None, None)
         start = max(0.0, (prev_start if b.with_previous else busy) + b.offset)
-        out.append(Timed(b, start, start + d, marks.hauls.get(b.id), pid, land))
+        q = marks.chases.get(b.id)
+        if q and q.lead:                                       # the one who is chased runs too, though the script has no line for it
+            flee = Beat(id=f"{b.id}{LED}", kind="action", character=q.leader, verb="run", target=f"{q.lead[-1][0]:.3f},{q.lead[-1][1]:.3f}", with_previous=True, reason=f"runs from {chars[b.character].name}")
+            out.append(Timed(flee, start, start + q.run, way=q.lead, led=True))
+        out.append(Timed(b, start + (pursuit.DELAY if q else 0), start + d, marks.hauls.get(b.id), pid, land, q and q.trail))
         busy, prev_start = max(busy, start + d), start
         t = max(t, start + d)
     return out, t + TAIL

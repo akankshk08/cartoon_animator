@@ -48,6 +48,7 @@ class Palette(Strict):
 
 class Appearance(Strict):
     rig: Rig = Field("toon", description="skeleton family; each has its own anatomy, gaits and way of holding things")
+    drawing: Literal["auto", "toon", "flowing", "jointed"] = Field("auto", description="how 2D films draw this body, whatever its skeleton: toon = rubber-hose cartoon, flowing = one soft outline, jointed = every body part outlined; auto = toon for the toon skeleton, flowing for all others")
     species: str = Field("", max_length=40)
     build: Literal["slim", "athletic", "barrel", "pear", "round"] = "athletic"
     length: float = Field(0, ge=0, le=6, description="body length / height for animals; 0 = usual for the species")

@@ -6,17 +6,25 @@ REST = (.12, .30, -.86)
 RESTS = {"human": (.07, .20, -.92), "dinosaur": (.52, .20, -.42), "bird": (-.45, .16, -.50)}
 
 
-def env(u: float, a: float = .22, b: float = .25) -> float:
-    """Ease in, hold, ease out over u in 0..1."""
+SNAP = {"wave", "point", "gasp", "cheer", "facepalm", "shrug", "roar", "high_five", "hug", "laugh"}      # gestures with a clear pose to arrive at
+
+
+def env(u: float, a: float = .22, b: float = .25, snap: bool = False) -> float:
+    """Ease in, hold, ease out over u in 0..1. With snap: first a small move the other way, then past the pose, then settle into it."""
     def s(x):
         x = min(1, max(0, x))
         return x * x * (3 - 2 * x)
-    return min(s(u / a), s((1 - u) / b))
+    out = s((1 - u) / b)
+    if not snap:
+        return min(s(u / a), out)
+    ready = -.14 * math.sin(math.pi * min(1, u / (.42 * a)))
+    past = .09 * math.sin(math.pi * min(1, max(0, (u - a) / (.75 * a))))
+    return min((ready if u < .42 * a else s((u - .42 * a) / (.58 * a))) + past, out)
 
 
 def gesture(verb: str, u: float, t: float, amp: float = 1.0, side: int = 0, energy: float = 0.0, emotion: str = "neutral") -> dict:
     """Returns hands l/r (or None), weight w, and body offsets for progress u and time t in seconds."""
-    w, s = env(u), math.sin
+    w, s = env(u, snap=verb in SNAP), math.sin
     g = {"w": w, "l": None, "r": None, "lean": 0., "side": 0., "drop": 0., "pitch": 0., "yaw": 0., "roll": 0., "twist": 0.}
     if verb == "wave":
         g.update(r=(.22, .55 + .22 * s(t * 15), .72), roll=.10, side=.05)

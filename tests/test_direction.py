@@ -118,9 +118,9 @@ def test_the_critic_tells_dull_from_lively(tmp_path):
     a = next(iter(ch))
     dull = Scene(id="dull", location="room", marks={c: (i * 1.5 - 1.5, 0) for i, c in enumerate(ch)}, beats=[Beat(id=f"l{i}", kind="line", character=a, text="And then I counted the next brick in the very long wall.", emotion="neutral") for i in range(8)])
     d, g = look(dull), look(story(ch))
-    for k in ("emotional_range", "physical_acting"):
+    for k in ("emotional_range", "action_variety"):
         assert g[k]["score"] > d[k]["score"], k
-    assert d["physical_acting"].get("advice")
+    assert d["action_variety"].get("advice")
 
 
 def test_a_clean_film_is_still_not_called_published():

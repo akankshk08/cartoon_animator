@@ -5,12 +5,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 import numpy as np
 from ..schemas import Character, Scene
-from . import quadruped, serpent
+from . import cloth, contact, quadruped, serpent
 from .face import FI, face_tracks, smooth
 from .gestures import POSTURE, REST, RESTS, gesture
 from .locomotion import CAMERA_YAW, Body, cheat, ss, wrap
 from .physics import footprint, separate
-from .schedule import DUR, TRAVEL, Marks, Timed, parse_xy, schedule, step_to, touch
+from .schedule import DUR, TRAVEL, Marks, Timed, parse_xy, partner, schedule, step_to, touch
 from .skeleton import J, JOINTS, Dims, ik, unit
 from .rigs import spec
 
@@ -35,6 +35,7 @@ class Actor:
     x_neckline: np.ndarray = None
     x_tail: np.ndarray = None
     x_wings: np.ndarray = None
+    x_cloth: np.ndarray = None    # rings of a skirt, from the hips to the hem
 
 
 @dataclass
@@ -46,6 +47,7 @@ class Bake:
     events: list[dict]
     timed: list[Timed] = field(default_factory=list)
     sizes: dict[str, float] = field(default_factory=dict)      # radius of every object
+    contacts: list[dict] = field(default_factory=list)         # planned touches between two people, and how close they came
 
     def save(self, path: Path) -> None:
         arr = {f"a|{c}|{k}": v for c, a in self.actors.items() for k, v in vars(a).items() if v is not None}
@@ -131,14 +133,21 @@ def _bodies(scene, chars, timed, n, fps, physics="cartoon"):
             for k in range(ka, kb):                              # brace, strain, lean into it, straighten up
                 t = k / fps - x.t0
                 w = float(ss((t - h.t_walk) / .32) * ss((h.total - t) / .40))
-                shake = .02 * min(1.5, h.load) * math.sin(t * 38) * (h.t_grip < t < h.t_move)
-                body.lean[k] = body.lean[k] * (1 - w) + (h.c.lean * (1 if not h.pull else .55 if body.d.hands != "mouth" else -.3) + shake) * w
-                body.drop[k] += h.c.drop * w
+                try_ = np.clip((t - h.t_grip) / max(.1, h.t_move - h.t_grip), 0, 1)      # rocks back and throws its weight in, once or twice, before the load gives
+                heave = -.13 * math.sin(2 * math.pi * try_ * h.tries) * (1 - .4 * try_) + .012 * min(1.5, h.load) * math.sin(t * 38) * (0 < try_ < 1)
+                gone = np.clip((t - h.t_end) / .42, 0, 1)                                # the resistance is suddenly gone: a lurch, then upright
+                heave += .10 * math.sin(math.pi * min(1, gone * 1.6)) * min(1, h.load + .4)
+                body.lean[k] = body.lean[k] * (1 - w) + (h.c.lean * (1 if not h.pull else .55 if body.d.hands != "mouth" else -.3) + heave * (-1 if h.pull else 1)) * w
+                body.drop[k] += (h.c.drop + .05 * body.d.leg * math.sin(math.pi * try_)) * w
             marks.plan_haul(who, b)
             marks.handle(b)
             busy[who] = max(busy[who], x.t1)
             continue
-        if v in TRAVEL:
+        if x.way:                                                # a chase: both paths were planned together
+            back = yaw_to(who, near, x.t1) if x.led else None
+            body.travel(x.t0, x.t1, x.way[-1], "run", None if back is None else cheat(back, .30), way=x.way)
+            marks.pos[who], marks.way[who] = x.way[-1], x.way
+        elif v in TRAVEL:
             to = marks.resolve(who, b.target)
             end = None
             if b.target in marks.pos:
@@ -182,10 +191,11 @@ def _bodies(scene, chars, timed, n, fps, physics="cartoon"):
             side = np.array(to) - np.array(marks.pos[who]) if to else np.array([0, .55 * body.d.H])
             body.hop(x.t0, x.t1, side, 1.0)
             marks.pos[who] = tuple(body.root[-1])
-        elif v in ("hug", "high_five", "punch", "give") and b.target in chars and b.target != who:
+        elif v in ("hug", "high_five", "punch", "give") and partner(b, chars):
+            mate = partner(b, chars)
             near = touch(marks, b)
-            gap = math.dist(marks.pos[who], marks.pos[b.target])
-            y = yaw_to(who, b.target, x.t0)
+            gap = math.dist(marks.pos[who], marks.pos[mate])
+            y = yaw_to(who, mate, x.t0)
             if gap > near + .05:
                 to = step_to(marks, b, near)
                 t1 = x.t1 - (b.duration or DUR[v])
@@ -194,13 +204,16 @@ def _bodies(scene, chars, timed, n, fps, physics="cartoon"):
             else:
                 body.turn(x.t0, cheat(y, .12, 1.4), .25)
             if v == "punch":
-                bodies[b.target].knock(x.t1 - .50, float(np.sign(np.cos(y)) or 1) * .20 * body.style.weight / bodies[b.target].style.weight)
+                bodies[mate].knock(x.t1 - .50, float(np.sign(np.cos(y)) or 1) * .20 * body.style.weight / bodies[mate].style.weight)
                 body.event(x.t1 - .50, "punch", 1.0)
                 body.event(x.t1 - .72, "swish", .8)
             elif v == "high_five":
                 body.event(x.t1 - .62, "clap", 1.0)
             elif v == "hug":
-                body.event(x.t1 - 1.0, "swish", .5)
+                body.event(x.t1 - 1.9, "swish", .5)
+                back, o = yaw_to(mate, who, x.t1 - (b.duration or DUR[v]) - .05), bodies[mate]
+                if back is not None:
+                    o.turn(x.t1 - (b.duration or DUR[v]) - .05, cheat(back, .12, 1.4), .3)
         elif v == "roar":
             if body.legs == 4:
                 body.reachup[body.i(x.t0):body.i(x.t1)] += .5 * np.sin(np.pi * np.linspace(0, 1, body.i(x.t1) - body.i(x.t0))) ** .5
@@ -247,16 +260,19 @@ def keep_apart(bodies, timed, scene, chars, n, fps) -> None:
     busy = {c: np.zeros(n) for c in bodies}
     tracks, size = {c: b.root for c, b in bodies.items()}, {c: footprint(b.d, b.yaw) for c, b in bodies.items()}
     moving = {c: bool((b.moving > 0).any()) for c, b in bodies.items()}
-    props = {p.id: p for p in scene.props}
+    free = {}
     for x in timed:
         who, other = x.beat.character, x.beat.target
         k = slice(int(x.t0 * fps), int(x.t1 * fps) + 1)
         if x.haul:                                               # whoever pushes keeps to the line, and so does the load
             busy[who][max(0, k.start - int(.5 * fps)):k.stop] = 1      # back on the line before the push starts
-        elif x.beat.verb in ("hug", "high_five", "punch", "fight") and other in bodies:
+        elif x.beat.verb == "hug" and other in bodies:           # they stay close until one of them moves on
+            z = next((y.t0 for y in timed if y.t0 >= x.t1 - .01 and y.beat.character in (who, other) and (y.beat.verb in TRAVEL or y.haul)), n / fps)
+            m = free.setdefault(frozenset((who, other)), np.zeros(n, bool))
+            m[max(0, int((x.t1 - (x.beat.duration or DUR["hug"]) - .5) * fps)):int(z * fps) + 1] = True
+        elif x.beat.verb in ("high_five", "punch", "fight") and other in bodies:
             for c in (who, other):
                 size[c][1][k] *= .3
-    free = {}
     for p in scene.props:                                        # big objects are in the way all the time, not only while they move
         pushed = [x for x in timed if x.haul and x.prop == p.id]
         if p.held_by or p.size < .19 and not pushed:
@@ -303,6 +319,8 @@ def bake(scene: Scene, chars: dict[str, Character], lines: dict[str, dict], fps:
     prop, reach, prop_events, impulses = prop_tracks(scene, chars, bodies, timed, n, fps, physics)
     for c, t, k in impulses:
         bodies[c].squash.append((t, k))
+    sizes = {p.id: p.size for p in scene.props}
+    contacts = contact.embrace(timed, bodies, prop, reach, sizes, fps, n)
     actors, events = {}, list(prop_events)
     head_pos = {c: np.c_[b.root, np.full(n, b.d.H - b.d.head)] for c, b in bodies.items()}
     rooms = {c: max(b.d.head * 1.15, b.d.girth, b.d.space * .8) for c, b in bodies.items()}
@@ -310,11 +328,12 @@ def bake(scene: Scene, chars: dict[str, Character], lines: dict[str, dict], fps:
         actors[c] = _actor(c, ch, chars, bodies[c], timed, n, fps, energy[c], speaking, cues[c], emo[c], prop, reach.get(c, []), head_pos, rooms)
         events += [{**e, "who": c} for e in bodies[c].events]
     attach_mouths(prop, actors, bodies, scene, fps)
-    touching = {x.beat.character: (int(x.t0 * fps), int(x.t1 * fps) + 1) for x in timed if x.beat.verb in ("hug", "high_five", "punch")}
+    touching = {c: (int(x.t0 * fps), int(x.t1 * fps) + 1) for x in timed if x.beat.verb in ("hug", "high_five", "punch") for c in (x.beat.character, x.beat.target if x.beat.verb == "hug" else None) if c}
     for _ in range(3):
         clear_hands(actors, chars, fps, touching)
+    contact.gaps(contacts, actors, {c: b.d for c, b in bodies.items()})
     events.sort(key=lambda e: e["t"])
-    return Bake(fps, n, actors, {k: {q: v[q] for q in ("pos", "roll", "axis", "held", "gone")} for k, v in prop.items()}, events, timed, {p.id: p.size for p in scene.props})
+    return Bake(fps, n, actors, {k: {q: v[q] for q in ("pos", "roll", "axis", "held", "gone")} for k, v in prop.items()}, events, timed, sizes, contacts)
 
 
 def clear_hands(actors: dict[str, Actor], chars, fps: float, touching: dict = {}) -> None:
@@ -359,14 +378,16 @@ def _gaze(c, body, timed, n, fps, speaking, prop, head_pos, heads):
     for x in timed:
         if x.beat.character == c and x.beat.kind == "action" and x.beat.target and x.beat.verb in ("look", "point", "grab", "run", "walk", "turn", "chase", "sneak", "sniff", "punch", "hug", "high_five", "throw", "give", "push", "pull", "roar", "eat"):
             for k in range(int(x.t0 * fps), min(n, int(x.t1 * fps))):
-                look[k] = x.beat.target
+                look[k] = x.beat.target if not x.way or not x.led else np.array([*body.root[min(n - 1, k + int(.4 * fps))], body.d.H * .8])      # runs with the eyes on the way ahead
     flying = [p for p in prop.values()]
     for k in range(n):
         got = None
         for p in flying:
             if p["free"][k]:
                 got = p["pos"][k]
-        if got is None and look.get(k):
+        if got is None and isinstance(look.get(k), np.ndarray):
+            got = look[k]
+        if got is None and look.get(k) is not None:
             q = look[k]
             xy = parse_xy(q)
             got = prop[q]["pos"][k] if q in prop else head_pos[q][k] if q in head_pos else np.array([*xy, body.d.H * .6]) if xy else None
@@ -383,7 +404,20 @@ def _gaze(c, body, timed, n, fps, speaking, prop, head_pos, heads):
     return yaw, pitch
 
 
-def listen(c, body, timed, n, fps, ex, calm, A, H) -> None:
+def late(x: np.ndarray, sec: float, fps: float) -> np.ndarray:
+    """The same movement, arriving a little later."""
+    k = np.arange(len(x))
+    return np.interp(k - sec * fps, k, x)
+
+
+def temper(ch) -> tuple[float, float]:
+    """(seconds between small movements, size): heavy and calm bodies move seldom and slowly, light and bouncy ones often."""
+    st = ch.motion
+    pace = float(np.clip(2.6 * st.weight ** .8 / (.45 + .55 * st.bounce), 1.5, 5.5))
+    return pace, float(np.clip(.75 + .25 * st.exaggeration, .6, 1.3))
+
+
+def listen(c, body, timed, n, fps, ex, calm, A, H, pace=2.6) -> None:
     """What people do while others act: they take a line in, answer it with the body, shift their weight, tilt the head. Never the same twice."""
     own = np.zeros(n)
     for x in timed:
@@ -405,12 +439,20 @@ def listen(c, body, timed, n, fps, ex, calm, A, H) -> None:
             todo.append((x.t0 + lag, 1.6, "tilt"))
         if b.kind == "line" and x.t1 - x.t0 > 1.3:
             todo.append((x.t1 - rng.uniform(.1, .5), .8, rng.choice(["nod", "tilt", "shift"])))
-    t = rng.uniform(.3, 1.4)
-    while t < n / fps:                                           # and small things of their own in between
-        if all(abs(t - q[0]) > .8 for q in todo):
-            todo.append((t, rng.uniform(.9, 1.7), rng.choice(["shift", "tilt", "nod", "lookaway", "settle"], p=[.34, .2, .14, .14, .18])))
-        t += rng.uniform(.9, 1.9)
     s = np.arange(n) / fps
+    t, foot = rng.uniform(.4, 1.0) * pace * .5, rng.choice([-1.0, 1.0])
+    rest_on = np.zeros(n)
+    while t < n / fps:                                           # in between: the weight goes to one foot and stays there; the pose is held until the next change
+        if all(abs(t - q[0]) > .8 for q in todo):
+            foot = -foot
+            m = .28 + .10 * pace
+            rest_on += (foot * rng.uniform(.030, .055) - (rest_on[min(n - 1, int(t * fps))])) * ss((s - t) / m)
+            A["drop"] += .016 * H * np.sin(np.pi * np.clip((s - t) / m, 0, 1)) * calm
+            if rng.random() < .35:
+                todo.append((t + .15, rng.uniform(1.0, 1.6), rng.choice(["tilt", "lookaway"])))
+        t += rng.uniform(.75, 1.35) * pace
+    A["side"] += rest_on * calm
+    A["hr"] -= rest_on * calm * .5
     for t0, dur, what in todo:
         u = np.clip((s - t0) / dur, 0, 1)
         w = np.sin(np.pi * np.clip(u * 1.25, 0, 1) ** .7) ** 1 * free * ex * rng.uniform(.75, 1.2)
@@ -463,14 +505,13 @@ def _actor(c, ch, chars, body, timed, n, fps, energy, speaking, cues, emo, prop,
     calm = 1 - np.clip(smooth((body.moving > 0).astype(float)[:, None], fps * .08)[:, 0], 0, 1)
     breath = np.sin(t * 2 * np.pi * .32 + phase)
     lean += .012 * breath * calm
-    side += .030 * np.sin(t * 2 * np.pi * .17 + phase) * calm
     drop += (.004 + .004 * breath) * d.H * calm
     holds = []
     for q, x in enumerate(timed):
         b = x.beat
-        if b.character != c:
+        if b.character != c and not (b.verb == "hug" and b.target == c):
             continue
-        k0, k1 = body.i(x.t0), body.i(x.t1)
+        k0, k1 = body.i(x.t0 if b.character == c else max(x.t0, x.t1 - (b.duration or DUR["hug"])) + .16), body.i(x.t1)
         verb = b.verb if b.kind == "action" else "talk" if b.kind == "line" else None
         if verb == "roar":
             holds.append((x.t0 + .34, x.t1 - .25, "D"))
@@ -495,7 +536,7 @@ def _actor(c, ch, chars, body, timed, n, fps, energy, speaking, cues, emo, prop,
             if d.family != "biped":                          # other bodies act with a paw, the front end or the tail tip
                 if verb in ("wave", "point", "facepalm", "high_five", "punch"):
                     paw[k] = max(paw[k], w)
-                rear[k] += w * {"cheer": .75, "gasp": .22, "punch": .28, "roar": .10, "dance": .16 + .16 * math.sin(t[k] * 9), "hug": .30, "high_five": .35}.get(verb, 0)
+                rear[k] += max(-.4, w) * {"cheer": .75, "gasp": .22, "punch": .28, "roar": .10, "dance": .16 + .16 * math.sin(t[k] * 9), "hug": .30, "high_five": .35}.get(verb, 0)
             for h, key in ((0, "l"), (1, "r")):
                 if g[key]:
                     hand[k, h] = hand[k, h] * (1 - w) + np.array(g[key]) * w
@@ -506,7 +547,11 @@ def _actor(c, ch, chars, body, timed, n, fps, energy, speaking, cues, emo, prop,
             hp[k] += g["pitch"] * w
             hy[k] += g["yaw"] * w
             hr[k] += g["roll"] * w
-    listen(c, body, timed, n, fps, ex, calm, {"lean": lean, "side": side, "drop": drop, "hp": hp, "hy": hy, "hr": hr, "wag": wag}, d.H)
+    slow = .75 + .35 * st.weight                                 # hips lead, ribs follow, the head comes last; heavy bodies take longer
+    twist, side = late(twist, .035 * slow, fps), late(side, .035 * slow, fps)
+    lean = late(lean, .045 * slow, fps)
+    hp, hy, hr = (late(v, .085 * slow, fps) for v in (hp, hy, hr))
+    listen(c, body, timed, n, fps, ex, calm, {"lean": lean, "side": side, "drop": drop, "hp": hp, "hy": hy, "hr": hr, "wag": wag}, d.H, temper(ch)[0])
     # wild arms while tripping
     ly = body.lying
     heads0 = np.c_[body.root, np.full(n, d.H * .78)]
@@ -523,6 +568,8 @@ def _actor(c, ch, chars, body, timed, n, fps, energy, speaking, cues, emo, prop,
         joints, head, err, extra = _biped(ch, body, act, reach, hand, twist, head_pos, rooms, c, n, fps)
     else:
         joints, head, err, extra = (quadruped if d.family == "quad" else serpent).pose(ch, body, act, reach, hand, n, fps)
+    if ch.appearance.clothing == "dress" and d.family == "biped":
+        extra["cloth"] = cloth.skirt(ch, joints, body.yaw, sq, fps)
     face = face_tracks(n, fps, emo, cues, energy, zlib.crc32(c.encode()), holds)
     # eyes lead the head: gaze = where it should look minus where the head points now
     face[:, FI["gaze_x"]] = np.clip((want - lag[:, 0]) * 1.1 + want * .12, -.55, .55)
@@ -644,7 +691,7 @@ def rest_z(ch):
 def _hold(reach, k, h, tl, goal):
     """Blend a hand toward whatever it is holding, catching or reaching for."""
     for r in reach:
-        if r["k0"] <= k < r["k1"]:
+        if r["k0"] <= k < r["k1"] and r.get("only", h) == h and not (h == 0 and any(a <= k < z for a, z in r.get("free", ()))):
             w = min(1, (k - r["k0"]) / max(1, r["in"])) if r["in"] else 1.0
             w = min(w, (r["k1"] - k) / max(1, r["out"])) if r["out"] else w
             p = r["pts"][k, h] if "pts" in r else r["pos"][k] + tl * (1 if h == 0 else -1) * r["size"] * .92

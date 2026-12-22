@@ -108,12 +108,16 @@ class Body:
         for f in self.F:
             self._swing(f, a, a + m, self.stance(f, self.root[a], self.yaw[a]), .02)
 
-    def travel(self, t0: float, t1: float, to, gait: str, face: float | None = None, avoid: list = (), prog=None) -> None:
-        """Walk or run to a point. Footfalls sit at fixed distances along the path."""
+    def travel(self, t0: float, t1: float, to, gait: str, face: float | None = None, avoid: list = (), prog=None, way=None) -> None:
+        """Walk or run to a point, straight or along a given way. Footfalls sit at fixed distances along the path."""
         self.stand_up(t0)
         a, b = self.i(t0), max(self.i(t0) + 2, self.i(t1))
         p0, p1 = self.root[a].copy(), np.array(to, float)
-        D = float(np.linalg.norm(p1 - p0))
+        if way is not None:
+            way = np.array(way, float)
+            way += np.linspace(1, 0, len(way))[:, None] * (p0 - way[0])      # from where the body really is
+            along = np.r_[0, np.cumsum(np.linalg.norm(np.diff(way, axis=0), axis=1))]
+        D = float(np.linalg.norm(p1 - p0)) if way is None else float(along[-1])
         if D < .05:
             return
         run = gait == "run"
@@ -138,32 +142,43 @@ class Body:
         else:
             dist = np.array([D * s_of(min(T, k / self.fps)) for k in range(self.n - a)])
         self.gait[a:] = self.gait[a] + dist / (2 * S)
-        ahead, across = (p1 - p0) / D, np.array([-(p1 - p0)[1], (p1 - p0)[0]]) / D
+        flat = max(1e-6, float(np.linalg.norm(p1 - p0)))
+        ahead, across = (p1 - p0) / flat, np.array([-(p1 - p0)[1], (p1 - p0)[0]]) / flat
         bends = []                                    # step around anybody standing on the path
-        for o, room, along in avoid:
+        for o, room, deep in avoid if way is None else ():
             rel = np.asarray(o, float) - p0
             s0, l0 = float(rel @ ahead), float(rel @ across)
             if .15 < s0 < D - .15 and abs(l0) < room:
-                bends.append((s0, l0 - math.copysign(room, l0 or -1.0), max(room, along) * 1.15))
+                bends.append((s0, l0 - math.copysign(room, l0 or -1.0), max(room, deep) * 1.15))
 
         def path(s):
             s = np.atleast_1d(np.asarray(s, float))
+            if way is not None:
+                return np.c_[np.interp(s, along, way[:, 0]), np.interp(s, along, way[:, 1])]
             side = sum((A * np.exp(-((s - c) / w) ** 2) for c, A, w in bends), np.zeros_like(s))
             side = side * np.array([ss(q / .35) * ss((D - q) / .35) for q in s])
             return p0 + s[:, None] * ahead + side[:, None] * across
         self.root[a:] = path(dist)
+        if way is not None and not prog:                # the body faces along the curve, and leans into it
+            v = path(np.minimum(along + .12, D)) - path(np.maximum(along - .12, 0))
+            turnings = np.unwrap([cheat(math.atan2(q[1], q[0]), .10, 2.4) for q in v])
+            heading = lambda s: float(np.interp(s, along, turnings))
+            end = heading(D) if face is None else face
+        else:
+            heading = lambda s: go
         y0, turn_in, turn_out = self.yaw[a], .24, .30
+        off = wrap(y0 - heading(0))
         for k in range(a, self.n):
             t = (k - a) / self.fps
-            y = y0 + wrap(go - y0) * ss(t / turn_in)
-            self.yaw[k] = y + wrap(end - go) * ss((t - (T - turn_out)) / turn_out)
+            y = heading(dist[k - a]) + off * (1 - ss(t / turn_in))
+            self.yaw[k] = y + wrap(end - heading(D)) * ss((t - (T - turn_out)) / turn_out)
         self.moving[a:b] = 2 if run else 1
         lean = (.30 if run else .07) * self.style.exaggeration
         for k in range(a, b):
             t = (k - a) / self.fps
             self.lean[k] += lean * ss(t / .2) * ss((T - t) / .25) - (.16 if run else .05) * math.exp(-((T - t - .06) / .08) ** 2)
         inv = lambda d: a + int(np.searchsorted(dist[: b - a + 1], min(d, D * .9995)))
-        self._steps(a, b, D, S, N, path, go, end, inv, run, gait)
+        self._steps(a, b, D, S, N, path, heading, end, inv, run, gait)
 
     def _steps(self, a, b, D, S, N, path, go, end, inv, run, gait) -> None:
         width = (1.36 if run else .84) * S
@@ -180,7 +195,7 @@ class Body:
                 k0, k1 = inv(lo), max(inv(lo) + 2, inv(hi) if hi < D else b)
                 k0 = max(k0, contact[f])
                 k1 = max(k1, k0 + 2)
-                y = go if land < N else end
+                y = go(land * S) if land < N else end
                 at = path(land * S)[0]
                 target = self.stance(f, at, y) if land == N else np.array([at[0] - math.sin(y) * self.d.hipw * (1 if f == 0 else -1) * .8, at[1] + math.cos(y) * self.d.hipw * (1 if f == 0 else -1) * .8, self.d.foot])
                 self._swing(f, k0, min(k1, self.n - 1), target, lift, gait)

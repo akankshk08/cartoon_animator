@@ -2,6 +2,7 @@
 from __future__ import annotations
 import re
 from ..schemas import Beat, Character, Project, new_id
+from .gaps import gaps
 
 LOUD = {"fall", "toss_up", "throw", "jump"}
 
@@ -11,6 +12,8 @@ def suggest(p: Project, chars: dict[str, Character]) -> list[dict]:
 
     def add(kind, sc, at_beat, why, **patch):
         out.append({"id": new_id("sg"), "kind": kind, "scene": sc.id, "beat": at_beat.id if at_beat else None, "why": why, "patch": patch})
+    for g in gaps(p, chars):
+        add(g["kind"], g["scene"], g["beat"], g["why"], **g["patch"])
     for s in p.scenes:
         who = list(dict.fromkeys(b.character for b in s.beats if b.character))
         for i, b in enumerate(s.beats):
@@ -60,6 +63,13 @@ def apply(p: Project, s: dict) -> Project:
         b.emotion = q["emotion"]
     elif s["kind"] in ("insert", "insert_first"):
         scene.beats.insert(k + (s["kind"] == "insert"), Beat.model_validate(q["beat"]))
+    elif s["kind"] == "insert_all":
+        scene.beats[k + 1:k + 1] = [Beat.model_validate(x) for x in q["beats"]]
+    elif s["kind"] == "merge":
+        if k + 1 >= len(scene.beats) or scene.beats[k + 1].id != q["with"]:
+            raise ValueError("That part of the script has changed, so the suggestion no longer fits.")
+        b.verb = "fall"
+        del scene.beats[k + 1]
     elif s["kind"] == "split":
         if p.dialogue_locked:
             raise ValueError("Dialogue is locked. Unlock it to accept changes to spoken lines.")

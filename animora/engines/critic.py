@@ -40,7 +40,7 @@ def review(built: list[dict], fps: float) -> dict:
         run = run + 1 if x.beat.kind == "line" else 0
         best = max(best, run)
     verbs = Counter(a.verb for a in acts)
-    add("physical_acting", band(best, 0, 4, 6) * .5 + .5 * min(1, len(verbs) / 6), f"{len(acts)} actions of {len(verbs)} kinds, up to {best} lines without one", "Characters mostly stand and talk. Give them something to do with their bodies.")
+    add("action_variety", band(best, 0, 4, 6) * .5 + .5 * min(1, len(verbs) / 6), f"{len(acts)} actions of {len(verbs)} kinds, up to {best} lines without one", "Characters mostly stand and talk. Give them something to do with their bodies.")
     moods = Counter(b.emotion for b in lines)
     add("emotional_range", min(1, len([m for m in moods if m != "neutral"]) / 4) * (1 - .5 * moods.get("neutral", 0) / max(1, len(lines))), f"{len(moods)} moods in {len(lines)} lines", "Most lines are played the same way. Mark the mood in brackets after the name.")
     still = []
@@ -60,15 +60,18 @@ def review(built: list[dict], fps: float) -> dict:
     return out
 
 
-def readiness(errors: list, warnings: list, craft: dict, rights: dict, output, commercial: bool) -> dict:
+def readiness(errors: list, warnings: list, craft: dict, rights: dict, output, commercial: bool, acted: dict | None = None) -> dict:
     """Three separate answers. None of them replaces a person who watches the film."""
     low = [k for k, v in craft.items() if v["score"] < 50]
     need = []
     if errors:
         need.append(f"{len(errors)} technical fault(s) must be solved")
+    lost = [x for x in (acted or {}).get("not_shown", [])]
+    if lost:                                                       # named one by one: no average may hide them
+        need.append("actions that cannot be seen clearly: " + ", ".join(f"{x['action']} ({', '.join(x['shots']) or x['scene']})" for x in lost))
     if output.height < 1080:
         need.append(f"rendered at {output.height}p; most platforms expect 1080p")
     if commercial and rights["blockers"]:
         need.append("a licence question is open")
-    return {"technical": "passed" if not errors else "failed", "technical_warnings": len(warnings), "craft_score": round(sum(v["score"] for v in craft.values()) / max(1, len(craft))), "weak_points": low,
+    return {"technical": "passed" if not errors else "failed", "technical_warnings": len(warnings), "craft_score": round(sum(v["score"] for v in craft.values()) / max(1, len(craft))), "weak_points": low, "missing_actions": len(lost),
             "publication": "not ready" if need else "ready for a person to watch and approve", "still_needed": need + ["a person watches the whole film with sound"]}

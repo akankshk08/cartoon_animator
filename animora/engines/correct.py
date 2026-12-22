@@ -6,9 +6,10 @@ touched; changes live in the copy that is being produced and each one is written
 from __future__ import annotations
 import math
 from ..schemas import Beat, Scene
-from . import camera, qa
+from . import camera, qa, staging
 from .performance import bake as make_bake
-from .schedule import TRAVEL, parse_xy
+from .skeleton import Dims
+from .schedule import LED, TRAVEL, parse_xy
 
 WEIGHT = {"error": 10.0, "warning": 1.0}
 
@@ -18,7 +19,7 @@ def cost(found: list[dict]) -> float:
 
 
 def _beat(scene: Scene, bid: str) -> Beat | None:
-    return next((b for b in scene.beats if b.id == bid), None)
+    return next((b for b in scene.beats if b.id == bid.removesuffix(LED)), None)
 
 
 def _mark(scene, bake, c, dx=0.0, dy=0.0) -> None:
@@ -38,7 +39,7 @@ def _shift(b: Beat, bake, dx: float, dy: float) -> None:
 
 
 def _last_move(bake, who: str, t: float) -> str | None:
-    hit = [x for x in bake.timed if x.beat.character == who and x.beat.verb in TRAVEL and x.t0 <= t]
+    hit = [x for x in bake.timed if x.beat.character == who and x.beat.verb in TRAVEL and not x.way and x.t0 <= t]
     return hit[-1].beat.id if hit else None
 
 
@@ -143,7 +144,8 @@ def frame(shot, bake, chars, a: int, b: int, aspect: float) -> tuple:
     Returns (shot, camera, findings left, change made or None)."""
     def attempt(sh, wide):
         cam = camera.plan(sh, bake, chars, a, b, aspect, wide)
-        return cam, qa.check_camera(sh, cam, bake, a, b, chars)
+        return cam, qa.check_camera(sh, cam, bake, a, b, chars) + staging.check_action(sh, cam, bake, a, b, dims)
+    dims = {c: Dims(chars[c]) for c in bake.actors}
     cam, bad = attempt(shot, 1.0)
     if not bad:
         return shot, cam, bad, None
@@ -164,3 +166,47 @@ def frame(shot, bake, chars, a: int, b: int, aspect: float) -> tuple:
         if not bad:
             break
     return best[1:]
+
+
+def restage(scene: Scene, chars, lines: dict, bk, found, m, fps: float, aspect: float, physics: str, ranges, tries: int = 6, stop=lambda: False):
+    """Moves a bystander who covers an action out of the way, before any camera is widened. Only people who take no part in the beat
+    are moved, only by where they stand or end a walk, and only when more can be seen afterwards and no motion check gets worse."""
+    dims, log, worst0 = {c: Dims(chars[c]) for c in chars}, [], cost(found)
+
+    def view(s, b):
+        items = []
+        for sh, i, j in ranges(s, b):
+            sh2, cam, left, _ = frame(sh, b, chars, i, j, aspect)
+            items.append({"shot": sh2, "cam": cam, "a": i, "b": j, "bad": left})
+        bad = staging.in_the_way(b, items, dims)
+        return bad, sum(1 + f["facts"]["depth"] for it in items for f in staging.check_action(it["shot"], it["cam"], b, it["a"], it["b"], dims)) + .5 * sum(cost(it["bad"]) for it in items)
+    bad, now = view(scene, bk)
+    done = set()
+    while bad and tries > 0 and not stop():
+        f = next((q for q in bad if (q["facts"]["beat"], q["facts"]["blocker"]) not in done), None)
+        if f is None:
+            break
+        who, beat, win = f["facts"]["blocker"], f["facts"]["beat"], None
+        done.add((beat, who))
+        t = next(x.t0 for x in bk.timed if x.beat.id == beat)
+        move, space = staging.last_place(bk, who, t), .8 + dims[who].space
+        for text, dx, dy in (("stands further back", 0, space), ("steps aside", -space, .3), ("steps aside", space, .3)):
+            if tries <= 0 or stop():
+                break
+            tries -= 1
+            s = scene.model_copy(deep=True)
+            _shift(_beat(s, move), bk, dx, dy) if move else _mark(s, bk, who, dx, dy)
+            try:
+                b2 = make_bake(s, chars, lines, fps, physics)
+            except (ValueError, ZeroDivisionError, IndexError):
+                continue
+            f2, m2 = qa.check_bake(s, chars, b2)
+            if cost(f2) > worst0 + .01:
+                continue
+            bad2, score = view(s, b2)
+            if score < now - .1 and (win is None or score < win[0]):
+                win = (score, text, s, b2, f2, m2, bad2)
+        if win:
+            now, text, scene, bk, found, m, bad = win
+            log.append({"where": f["where"], "problem": f["detail"], "action": f"{chars[who].name} {text}, so that {chars[f['facts']['who']].name} can be seen", "attempt": 1, "solved": not any(q["facts"]["beat"] == beat for q in bad)})
+    return scene, bk, found, m, log

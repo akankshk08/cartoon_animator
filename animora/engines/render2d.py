@@ -10,6 +10,7 @@ from . import anime2d, backdrop2d as B, puppet2d
 from .camera import Camera, whole
 from .creature2d import draw_creature
 from .draw2d import Ink, col, draw_character, fill, ink, mix, rgb
+from .figure_ink import draw_figure
 from .props2d import draw_prop
 from .sets import TIMES, pieces
 from .skeleton import J, Dims
@@ -92,6 +93,24 @@ def stacking(bake, chars, cam: Camera, i: int, ci: int) -> list[str]:
     return out
 
 
+def hand_of(look):
+    """Which hand draws this character. The drawing style does not depend on the skeleton; "auto" picks the usual one for it."""
+    style = look.drawing if look.drawing != "auto" else "toon" if look.rig == "toon" else "flowing"
+    if style == "toon" and look.rig not in ("toon", "human", "biped"):         # that drawing knows two arms and two legs only
+        style = "flowing"
+    return {"toon": draw_character, "flowing": draw_figure, "jointed": draw_creature}[style]
+
+
+def effect_strength(look: str) -> float:
+    """How strong speed and impact lines are. The calmer look is chosen when a finished shot flickers."""
+    return .4 if look == "anime-soft" else 1.0
+
+
+def background_blur(cam: Camera, ci: int, H: int) -> float:
+    """Softness of the scenery in pixels: depends on the lens and on nothing else."""
+    return max(0.0, (34 - float(cam.fov[ci])) * .10) * H / 720 + cam.dof * H / 300
+
+
 def paint(scene: Scene, chars: dict[str, Character], bake, cam: Camera, i: int, ci: int, W: int, H: int, static: dict, look: str = "cartoon") -> np.ndarray:
     """One finished frame. i indexes the scene bake, ci the camera."""
     surf = static.setdefault("surface", skia.Surface(W, H))
@@ -101,7 +120,7 @@ def paint(scene: Scene, chars: dict[str, Character], bake, cam: Camera, i: int, 
     top, bot, near, far, sun, shade, light = TIMES[scene.time]
     ik = Ink(shade, light=sun if scene.time != "night" else shade, tint={"morning": .05, "day": 0, "sunset": .16, "night": .42}[scene.time],
              light_dir=(.45, -.8) if scene.location != "room" else (-.4, -.8), look=look)
-    soft = .4 if look == "anime-soft" else 1.0              # calmer speed lines, chosen when a finished shot flickers
+    calm = effect_strength(look)
     anime, first = look.startswith("anime"), static.setdefault("first", i)
     at = {c: anime2d.held(a, i, first, bake.fps) if anime else i for c, a in bake.actors.items()}
     wind = {"windy": 1.0, "rain": .5}.get(scene.weather, .15)
@@ -109,7 +128,7 @@ def paint(scene: Scene, chars: dict[str, Character], bake, cam: Camera, i: int, 
     cam_yaw = math.atan2(f[1], f[0])
     stage = static.setdefault("pieces", pieces(scene))
     # softened background layer: keeps attention on the actors in closer shots
-    soft = max(0.0, (34 - float(cam.fov[ci])) * .10) * H / 720 + cam.dof * H / 300
+    blur = background_blur(cam, ci, H)
     back = skia.Surface(W, H) if "back" not in static else static["back"]
     static["back"] = back
     bc = back.getCanvas()
@@ -122,17 +141,17 @@ def paint(scene: Scene, chars: dict[str, Character], bake, cam: Camera, i: int, 
             B.piece(bc, pg, q, ik, scene, scene.time, t, wind)
     cv.clear(0xFFFFFFFF)
     im = back.makeImageSnapshot()
-    cv.drawImage(im, 0, 0, skia.SamplingOptions(), skia.Paint(ImageFilter=skia.ImageFilters.Blur(soft, soft, skia.TileMode.kClamp)) if soft > .3 else None)
+    cv.drawImage(im, 0, 0, skia.SamplingOptions(), skia.Paint(ImageFilter=skia.ImageFilters.Blur(blur, blur, skia.TileMode.kClamp)) if blur > .3 else None)
     rush = {c: float(np.linalg.norm(a.joints[i, J["hips"]] - a.joints[max(0, i - 2), J["hips"]])) * bake.fps / 2 for c, a in bake.actors.items()} if anime else {}
     lead = max(rush, key=rush.get, default=None)
     if lead and rush[lead] > 2.6 and cam.fov[ci] < 40:
         v = bake.actors[lead].joints[i, J["hips"]] - bake.actors[lead].joints[max(0, i - 2), J["hips"]]
-        anime2d.streaks(cv, W, H, i, soft * min(1, (rush[lead] - 2.6) / 2), math.degrees(math.atan2(-float(v @ cam.basis(ci)[1]), abs(float(v @ cam.basis(ci)[0])) + 1e-6)) * .6)
+        anime2d.streaks(cv, W, H, i, calm * min(1, (rush[lead] - 2.6) / 2), math.degrees(math.atan2(-float(v @ cam.basis(ci)[1]), abs(float(v @ cam.basis(ci)[0])) + 1e-6)) * .6)
     hit = next((e for e in bake.events if e["kind"] in ("impact", "bonk", "punch") and 0 <= t - e["t"] < .30), None) if anime else None
     if hit:
         who = bake.actors.get(hit.get("who")) or next(iter(bake.actors.values()))
         px, py, *_ = pg.at(*who.joints[i, J["chest"]])
-        anime2d.focus(cv, W, H, i, (px, py), soft * (1 - (t - hit["t"]) / .30))
+        anime2d.focus(cv, W, H, i, (px, py), calm * (1 - (t - hit["t"]) / .30))
     sh = mix(near, shade, .75)
     for c, a in bake.actors.items():
         d = Dims(chars[c])
@@ -162,9 +181,15 @@ def paint(scene: Scene, chars: dict[str, Character], bake, cam: Camera, i: int, 
         ap = chars[c].appearance
         k = .5 / math.tan(math.radians(cam.fov[ci]) / 2) / max(.3, float(cam.project(a.joints[i, [J["chest"]]], ci)[1][0])) * H
         anime2d.smear(cv, a, i, bake.fps, lambda v: pg.at(*v)[:2], (ik.c(ap.palette.fur), ik.c(ap.palette.cloth2 if ap.rig == "human" else ap.palette.fur)), k * Dims(chars[c]).H, H)
-        near_arm = puppet2d.draw_puppet(cv, chars[c], a, j, cam, ci, H, (rgb(ik.light), ik.tint)) if puppet2d.ready(chars[c]) else (draw_character if ap.rig == "toon" else draw_creature)(cv, chars[c], a, j, cam, ci, ik, H, cam_yaw)
+        far_of = lambda pr, o: float((pr["pos"][i] - bake.actors[o].joints[i, J["chest"]]) @ f)
+        for pid, pr in bake.props.items():                    # carried on the side away from the camera, and further away than this body
+            o = pr["held"][i]
+            if o in bake.actors and pid not in drawn and far_of(pr, o) > .55 * Dims(chars[o]).girth and far_of(pr, c) > .3 * Dims(chars[c]).girth:
+                draw_prop(cv, pg, scene, pid, pr, i, ik, H)
+                drawn.add(pid)
+        near_arm = puppet2d.draw_puppet(cv, chars[c], a, j, cam, ci, H, (rgb(ik.light), ik.tint)) if puppet2d.ready(chars[c]) else hand_of(ap)(cv, chars[c], a, j, cam, ci, ik, H, cam_yaw)
         for pid, pr in bake.props.items():
-            if pr["held"][i] == c:
+            if pr["held"][i] == c and pid not in drawn:
                 draw_prop(cv, pg, scene, pid, pr, i, ik, H)
                 drawn.add(pid)
         near_arm()

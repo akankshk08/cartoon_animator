@@ -8,8 +8,9 @@ import psutil
 from . import hardware, licences, quality
 from .audio import dsp, lipsync, mixer, voice
 from .config import settings
-from .engines import camera, correct, critic, director, edit, qa, shots as shotlib
+from .engines import camera, correct, critic, director, edit, qa, shots as shotlib, staging
 from .engines.shots import Cancelled
+from .engines.skeleton import Dims
 from .schemas import Beat, Character, Project
 
 LAUGHS = {"en": "Ha ha ha ha! Hee hee!", "hi": "हा हा हा हा!", "kn": "ಹಾ ಹಾ ಹಾ ಹಾ!"}
@@ -103,7 +104,9 @@ def build_scene(scene, chars, lines, p: Project, last: bool = False, stop=lambda
     scene.shots = [x for x in scene.shots if x.start_beat in known]
     if not scene.shots or min(scene.shots, key=lambda x: [b.id for b in scene.beats].index(x.start_beat)).start_beat != scene.beats[0].id:
         scene.shots = director.direct(scene, sc, p.mode)
-    return scene, sc, bk, director.shot_ranges(scene, bk.timed, bk.n, p.output.fps), found, m, log
+    cut = lambda s, b: director.shot_ranges(s, b.timed, b.n, p.output.fps)
+    scene, bk, found, m, moved = correct.restage(scene, sc, lines, bk, found, m, p.output.fps, p.output.size[0] / p.output.size[1], p.output.physics, cut, stop=stop)
+    return scene, sc, bk, cut(scene, bk), found, m, log + moved
 
 
 def mix_audio(p: Project, built: list[dict], total: float, reactions, stems: Path, corrections: list, ctl) -> tuple[np.ndarray, dict, list]:
@@ -123,6 +126,7 @@ def mix_audio(p: Project, built: list[dict], total: float, reactions, stems: Pat
         heat = dict(zip((b.id for b in s["scene"].beats), s["scene"].plan.tension))
         action.append({"t0": t0, "t1": t0 + s["bake"].n / s["bake"].fps, "music": s["scene"].plan.music, "tension": [(t0 + x.t0, t0 + x.t1 + .3, .30 + .70 * heat.get(x.beat.id, .3)) for x in s["bake"].timed]})
     mixer.score(tr, p.output.music, total, action, p.title)
+    mixer.hush(tr, [(s["t0"] + x.t0, s["t0"] + x.t1) for s in built for x in s["bake"].timed if x.beat.kind == "line" and x.beat.emotion == "sad"])
     for k, g in p.output.mix.model_dump().items():
         tr.t[k] *= g
     depth, target = 11.0, -16.0
@@ -155,8 +159,8 @@ def plan_shots(scene, sc, bk, ranges, size, p: Project, cache: Path, corrections
         if bad and items and sh.at and items[-1]["shot"].start_beat == sh.start_beat:      # no angle works: stay on the shot before instead of cutting here
             prev = items[-1]
             keep, cam2, bad2, _ = correct.frame(prev["shot"], bk, sc, prev["a"], b, size[0] / size[1])
-            if correct.cost(bad2) < correct.cost(bad):
-                corrections.append({"where": sh.id, "problem": bad[0]["detail"], "action": "left this shot out and held the one before it", "attempt": 1, "solved": not bad2})
+            if correct.cost(bad2) < correct.cost(bad):             # the longer shot was checked for the same action, so nothing is lost silently
+                corrections.append({"where": sh.id, "problem": bad[0]["detail"], "action": f"left shot {sh.id} out and held {prev['shot'].id} before it", "attempt": 1, "solved": not bad2, "dropped_shot": sh.id})
                 items.pop()
                 sh, a, cam, bad, change = keep, prev["a"], cam2, bad2, None
         if change:
@@ -267,6 +271,11 @@ def prepare(p: Project, chars, folder: Path, ctl, corrections, problems, metrics
         problems += found
         metrics["motion"][s.id] = m
         items = plan_shots(s, sc, bk, ranges, p.output.size, p, cache, corrections, problems)
+        shown = staging.coverage(items, bk, {c: Dims(sc[c]) for c in bk.actors})
+        metrics.setdefault("actions", {})[s.id] = shown
+        for x in shown:
+            if not x["shown"] and not any(q["code"] == "action_hidden" and q.get("facts", {}).get("beat") == x["beat"] for q in problems):
+                problems.append(qa.issue("action_not_shown", "warning", ", ".join(x["shots"]) or s.id, f"{sc[x['who']].name}'s {x['action']} is in the script but no shot shows its decisive moment", beat=x["beat"]))
         built.append({"scene": s, "chars": sc, "bake": bk, "lines": lines, "t0": t0, "join": join, "items": items})
         t0 += bk.n / fps
         ctl.stage("Animating the characters", (i + 1) / len(p.scenes))
@@ -347,15 +356,17 @@ def summarise(p, built, problems, corrections, metrics, levels, lines, times, pe
     speech = {k: {"engine": v["lips"]["engine"], "energy_match": v["lips"]["score"], "mouth_closures": v["lips"]["closures"], "seconds": round(v["dur"], 2)} for k, v in lines.items()}
     warnings, craft = [x for x in problems if x["level"] != "error"], critic.review(built, p.output.fps)
     done = [c for c in corrections if c.get("solved", True)]
+    every = [{"scene": k, **x} for k, v in metrics.get("actions", {}).items() for x in v]
+    acted = {"decisive_moments": len(every), "shown": sum(x["shown"] for x in every), "not_shown": [x for x in every if not x["shown"]]}
     return {"film": p.title, "mode": p.mode, "made": datetime.now(timezone.utc).isoformat(timespec="seconds"), "status": "passed" if not errors else "needs_review",
             "duration_s": round(total, 2), "native_resolution": list(p.output.size), "upscaled": False, "fps": p.output.fps, "quality": p.output.quality, "language": p.output.language, "bytes": film.stat().st_size,
             "technical": {"errors": errors, "warnings": warnings, "audio": levels, "shots": metrics["shots"], "motion": metrics["motion"], "speech": speech},
-            "corrections": corrections, "correction_count": len(done),
+            "actions": acted, "corrections": corrections, "correction_count": len(done),
             "timeline": [{"scene": s["scene"].id, "title": s["scene"].title, "start": round(s["t0"], 3), "shots": [{"id": i["shot"].id, "type": i["shot"].type, "move": i["shot"].move, "start": round(s["t0"] + i["a"] / p.output.fps, 3), "end": round(s["t0"] + i["b"] / p.output.fps, 3)} for i in s["items"]]} for s in built],
             "performance": {**times, "total_s": round(sum(times.values()), 1), "peak_memory_gb": round(peak / hardware.GB, 2), "frames": frames, "shots_from_cache": cached, "frames_rendered_3d": rendered or None,
                             "seconds_per_frame_3d": round(float(np.mean(spf)), 2) if spf else None, "device": engine_info[0]["device"] if engine_info else "processor (2D)" if p.mode == "2d" else "cache", "samples": p.output.samples if p.mode != "2d" else None, "machine": hardware.machine()},
             "licences": {"commercial_ready": rights["commercial_ready"], "blockers": rights["blockers"]},
-            "craft": craft, "readiness": critic.readiness(errors, warnings, craft, rights, p.output, p.output.commercial),
+            "craft": craft, "readiness": critic.readiness(errors, warnings, craft, rights, p.output, p.output.commercial, acted),
             "plans": {s["scene"].id: s["scene"].plan.model_dump() for s in built},
             "artistic": "The craft numbers are indicators, not taste. Acting, humour, beauty and story quality need a person to watch the film."}
 

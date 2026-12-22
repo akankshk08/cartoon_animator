@@ -10,7 +10,7 @@ from .skeleton import J, Dims, unit
 UP = np.array([0, 0, 1.0])
 
 
-@dataclass
+@dataclass(eq=False)
 class Part:
     name: str
     path: np.ndarray                # (n,3)
@@ -22,7 +22,7 @@ class Part:
     on: str = ""                    # painted on that part: clipped to it in 2D
 
 
-@dataclass
+@dataclass(eq=False)
 class Mark:
     """A stripe, spot or whisker lying on the skin."""
     path: np.ndarray
@@ -34,7 +34,7 @@ class Mark:
     name: str = "mark"
 
 
-@dataclass
+@dataclass(eq=False)
 class Patch:
     """A coloured region of a skull, such as a hairline: a grid of points lying on the skin."""
     name: str
@@ -45,7 +45,7 @@ class Patch:
     group: str = "head"
 
 
-@dataclass
+@dataclass(eq=False)
 class Sheet:
     """Rows x columns of points: wings, capes, fins."""
     name: str
@@ -53,6 +53,7 @@ class Sheet:
     colour: str
     group: str = "near"
     ribs: int = 0
+    closed: bool = False            # the last column meets the first: a skirt, not a wing
 
 
 def cross(a, b) -> np.ndarray:
@@ -420,7 +421,18 @@ def clothes(ch, d, act, i, fwd, left, g, parts) -> list:
             for h, q in enumerate("lr"):
                 sho, elb = j[J[f"{q}_sho"]], j[J[f"{q}_elb"]]
                 out.append(tube(f"sleeve{h}", [sho, sho + (elb - sho) * .85], np.array([1.62, 1.45]) * d.limb, "cloth", 8, group=f"arm{h}", ends=(1, .15)))
-        if a.clothing == "dress":
+        if a.clothing == "dress" and getattr(act, "x_cloth", None) is not None:
+            hips = j[J["hips"]]
+            axis = unit(j[J["neck"]] - hips)
+            rings = act.x_cloth[i]
+            belt = rings[0] - rings[0].mean(axis=0)
+            belt = belt - np.outer(belt @ axis, axis)
+            belt /= np.maximum(1e-6, np.linalg.norm(belt, axis=1))[:, None]
+            deep = belt @ fwd
+            waist = hips + axis * g * .62 + (belt - np.outer(deep, fwd) * .24) * (g * .98 + d.limb * .15)
+            rows = curve(np.stack([waist, *rings]).reshape(4, -1), 8).reshape(8, -1, 3)
+            out.append(Sheet("skirt", np.concatenate([rows, rows[:, :1]], axis=1), "cloth", group="skirt", closed=True))
+        elif a.clothing == "dress":                                # films baked before the cloth had its own movement
             hips, knee = j[J["hips"]], (j[J["l_knee"]] + j[J["r_knee"]]) / 2
             low = hips + (knee - hips) * 1.15 + drag * .30
             spread = max(g * 1.35, .62 * abs(float((j[J["l_knee"]] - j[J["r_knee"]]) @ fwd)) + g * .9)
