@@ -147,10 +147,13 @@ def frame(shot, bake, chars, a: int, b: int, aspect: float) -> tuple:
         return cam, qa.check_camera(sh, cam, bake, a, b, chars) + staging.check_action(sh, cam, bake, a, b, dims)
     dims = {c: Dims(chars[c]) for c in bake.actors}
     cam, bad = attempt(shot, 1.0)
-    if not bad:
+    cut = staging.headless(shot, cam, bake, a, b, dims)
+    if not bad and not cut:
         return shot, cam, bad, None
-    best, first = (cost(bad), shot, cam, bad, None), bad[0]["detail"]
+    best, first = (cost(bad) + cut, shot, cam, bad, None), bad[0]["detail"] if bad else "Somebody's head is cut off by the edge of the picture"
     tries: list[tuple[str, dict, float]] = [(f"framed {w - 1:.0%} wider", {}, w) for w in (1.14, 1.3, 1.5)]
+    if not bad:
+        tries += [(f"camera moved round to {z:g} degrees", {"azimuth": z}, w) for z, w in ((shot.azimuth + 25, 1.0), (shot.azimuth - 25, 1.0), (shot.azimuth + 25, 1.25), (shot.azimuth - 25, 1.25))]
     if any(f["fix"] == "turn" for f in bad):
         s = 1 if shot.azimuth >= 0 else -1
         tries = [(f"camera moved round to {z:g} degrees", {"azimuth": z}, 1.0) for z in (-s * 15, s * 38, -s * 34)] + [("camera raised over the others", {"height": "high"}, 1.0), ("turned into a shot of both", {"type": "two_shot", "azimuth": 0}, 1.0)] + tries[1:2] \
@@ -161,14 +164,17 @@ def frame(shot, bake, chars, a: int, b: int, aspect: float) -> tuple:
     for text, change, wide in tries:
         sh = shot.model_copy(update=change)
         cam, bad = attempt(sh, wide)
-        if cost(bad) < best[0]:
-            best = (cost(bad), sh, cam, bad, {"where": shot.id, "problem": first, "action": text, "attempt": 1, "solved": not bad})
-        if not bad:
+        if cost(bad) >= best[0]:
+            continue
+        cut = staging.headless(sh, cam, bake, a, b, dims)
+        if cost(bad) + cut < best[0]:
+            best = (cost(bad) + cut, sh, cam, bad, {"where": shot.id, "problem": first, "action": text, "attempt": 1, "solved": not bad and not cut})
+        if not bad and not cut:
             break
     return best[1:]
 
 
-def restage(scene: Scene, chars, lines: dict, bk, found, m, fps: float, aspect: float, physics: str, ranges, tries: int = 6, stop=lambda: False):
+def restage(scene: Scene, chars, lines: dict, bk, found, m, fps: float, aspect: float, physics: str, ranges, tries: int = 9, stop=lambda: False):
     """Moves a bystander who covers an action out of the way, before any camera is widened. Only people who take no part in the beat
     are moved, only by where they stand or end a walk, and only when more can be seen afterwards and no motion check gets worse."""
     dims, log, worst0 = {c: Dims(chars[c]) for c in chars}, [], cost(found)
@@ -179,7 +185,7 @@ def restage(scene: Scene, chars, lines: dict, bk, found, m, fps: float, aspect: 
             sh2, cam, left, _ = frame(sh, b, chars, i, j, aspect)
             items.append({"shot": sh2, "cam": cam, "a": i, "b": j, "bad": left})
         bad = staging.in_the_way(b, items, dims)
-        return bad, sum(1 + f["facts"]["depth"] for it in items for f in staging.check_action(it["shot"], it["cam"], b, it["a"], it["b"], dims)) + .5 * sum(cost(it["bad"]) for it in items)
+        return bad, sum(1 + f["facts"]["depth"] for it in items for f in staging.check_action(it["shot"], it["cam"], b, it["a"], it["b"], dims)) + .5 * sum(cost(it["bad"]) for it in items) + sum(f["facts"]["depth"] + .15 for f in bad if f["code"] == "action_crowded")
     bad, now = view(scene, bk)
     done = set()
     while bad and tries > 0 and not stop():

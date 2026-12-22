@@ -137,7 +137,7 @@ def masks(cam, i: int, bake, dims, k: int) -> tuple[np.ndarray, dict[str, int], 
             if tr["held"][k] in bake.actors:
                 body = float(cam.project(bake.actors[tr["held"][k]].joints[k, [J["hips"]]], i)[1][0])
                 z = body - .01 if z < body + .55 * dims[tr["held"][k]].girth else z      # in front of its holder, unless it hangs on the far side
-            things.append((z, p, [(at[None], r)]))
+            things.append((z, p, [(bake.body_of(p, k), r)]))
     owner, ids, full = np.zeros(shape, np.uint8), {}, {}
     for n, (_, name, lines) in enumerate(sorted(things, key=lambda q: -q[0]), 1):
         ids[name] = n
@@ -196,6 +196,26 @@ def enough(s: dict, m: Moment | None = None) -> bool:
     return all(s[n] >= v for n, v in need.items() if n in s)
 
 
+def headless(shot, cam, bake, a: int, b: int, dims) -> float:
+    """How many neighbours fill a part of the picture while their head is cut off by its edge. This is about taste, not a fault: it only
+    decides between framings that are otherwise equally good."""
+    if shot.type in ("insert", "extreme_close_up", "over_shoulder", "establishing") or not hasattr(cam, "eye"):
+        return 0.0
+    k, n = (a + b) // 2, 0
+    owner, ids, _ = masks(cam, k - a, bake, dims, k)
+    inside = owner[ROWS:2 * ROWS, ROWS:owner.shape[1] - ROWS]
+    for c, act in bake.actors.items():
+        if c != shot.subject and (inside == ids[c]).mean() > .07:
+            q, _ = cam.project(act.joints[k, [J["head"]]], k - a)
+            n += abs(q[0, 1]) > .5 or abs(q[0, 0]) > cam.aspect / 2
+    return .45 * n
+
+
+def crowded(m: Moment, s: dict) -> bool:
+    """Seen well enough to be understood, and still a bystander stands in the picture of it."""
+    return bool(s["covered_by"]) and (s["actor"] < .62 or s.get("prop", 1) < .62)
+
+
 def check_action(shot, cam, bake, a: int, b: int, dims) -> list[dict]:
     """The shot that was made for a beat must show its decisive moments. A shot of somebody who watches is not asked for them."""
     if shot.type == "reaction" or not hasattr(cam, "eye"):
@@ -245,6 +265,12 @@ def in_the_way(bake, items: list[dict], dims) -> list[dict]:
         for f in check_action(it["shot"], it["cam"], bake, it["a"], it["b"], dims):
             q = f["facts"]
             out += [{**f, "facts": {**q, "blocker": c}} for c in q["covered_by"]]
+        for m in moments(bake, dims):
+            if m.beat == it["shot"].start_beat and it["shot"].type not in ("insert", "reaction"):
+                for s in look(m, it["cam"], it["a"], it["b"], bake, dims):
+                    if enough(s, m) and crowded(m, s):
+                        f = issue("action_crowded", "warning", it["shot"].id, f"Somebody stands in the picture of the {m.what}", "turn", depth=.3 * (1 - s["actor"]), beat=m.beat, who=m.who)
+                        out += [{**f, "facts": {**f["facts"], "blocker": c}} for c in s["covered_by"]]
         for f in it.get("bad", []):                              # a face that no camera could free
             if f["code"] == "face_hidden" and it["shot"].subject in bake.actors:
                 k = (it["a"] + it["b"]) // 2

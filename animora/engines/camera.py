@@ -89,6 +89,8 @@ def plan(shot: Shot, bake, chars: dict[str, Character], a: int, b: int, aspect: 
         look[:, 0] += smooth((fx * size * .10 * min(aspect, 1.2))[:, None], bake.fps * .5)[:, 0]
         if aspect < 1:
             size = np.maximum(size, d.head * 2.7 / aspect)
+        if shot.type == "medium":
+            size, look = with_heads(size, look, seg, D, subj, aspect)
         if not moving and shot.move != "track":
             look[:] = np.median(look, axis=0) * .8 + smooth(look, bake.fps * .6) * .2
         else:
@@ -140,6 +142,22 @@ def plan(shot: Shot, bake, chars: dict[str, Character], a: int, b: int, aspect: 
         focus = np.linalg.norm(seg[o][:, J["head"]] - eye, axis=1) * (1 - ease) + focus * ease
     fw = np.full(n, float(fov))
     return Camera(eye, look, fw, focus, shot.depth_of_field, aspect)
+
+
+def with_heads(size, look, seg, D, subj, aspect):
+    """Somebody who stands beside the subject is shown with a head or not at all. A giant is left cut: making room for one would lose the subject."""
+    s, x, z = (float(np.median(q)) for q in (size, look[:, 0], look[:, 2]))
+    top, floor = z + s / 2, z - s / 2
+    need = top
+    for c, q in seg.items():
+        h = np.median(q[:, J["head"]], axis=0)
+        crown = float(h[2]) + D[c].head * 1.25
+        if c != subj and abs(float(h[0]) - x) < s * aspect * .42 and crown > top and float(q[:, J["hips"], 2].mean()) < top:
+            need = max(need, crown)
+    grow = (need - floor) / s
+    if not 1.02 < grow < 1.6:
+        return size, look
+    return size * grow, look + [0, 0, s * (grow - 1) / 2]
 
 
 def whole(act, i: int) -> np.ndarray:

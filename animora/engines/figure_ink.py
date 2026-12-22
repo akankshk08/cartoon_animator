@@ -6,7 +6,7 @@ import numpy as np
 import skia
 from . import anatomy as A, figure2d
 from .anatomy import tube
-from .anatomy_head import colours, head_parts
+from .anatomy_head import colours, hairline, head_parts
 from .creature2d import Brush, Lens, eyes, glasses, mark_path, mouth, patch_path, shine, silhouette
 from .draw2d import Ink, blob, fill, ink, mix
 from .skeleton import J, Dims
@@ -27,6 +27,13 @@ def fade(p, q, a=0.0, b=1.0) -> skia.Paint | None:
         return None
     c = lambda v: skia.Color(255, 255, 255, int(255 * v))
     return skia.Paint(Shader=skia.GradientShader.MakeLinear([skia.Point(*map(float, p)), skia.Point(*map(float, q))], [c(a), c(b)]), BlendMode=skia.BlendMode.kDstIn)
+
+
+def grown(p, length) -> skia.Paint | None:
+    """A limb that grows out of the body at p: nothing there, a full line from most of its upper half on. Round, so a hand that folds back stays drawn."""
+    if length < 4:
+        return None
+    return skia.Paint(Shader=skia.GradientShader.MakeRadial(skia.Point(*map(float, p)), length * .75, [skia.Color(255, 255, 255, 0), skia.Color(255, 255, 255, 255)], [.14, 1]), BlendMode=skia.BlendMode.kDstIn)
 
 
 class Pen(Brush):
@@ -263,7 +270,7 @@ def draw_figure(cv, ch, act, i, cam, ci, ik: Ink, H, cam_yaw):
             p = named.get(g) or named.get("wingbone" + g[4:]) or groups[g][0][0]
             q = p.path if hasattr(p, "path") else p.pts.reshape(-1, 3)
             a0, a1 = page(q[0]), page(q[len(q) // 2])
-            pen.mass(groups[g], alpha=fade(a0 + (a1 - a0) * .10, a0 + (a1 - a0) * .75) if not covered or a.rig == "human" else None)
+            pen.mass(groups[g], alpha=grown(a0, float(np.hypot(*(a1 - a0)))) if not covered or a.rig == "human" else None)
             if g.startswith("wing"):
                 quills(pen, [x for x in groups[g] if x[0].name.startswith("feather")], lens)
             if f"sleeve{g[3:]}" in named:
@@ -550,7 +557,9 @@ def reshape(h, parts) -> list:
     elif a.snout == "short":
         new = [T("bridge", [(.20, 0, .30), (.72, 0, .16), (1.02, 0, -.08)], [.42, .30, .20], "fur", 12)]
         gone = {"bridge"}
-    if a.hair in ("short", "long", "bun"):                                      # a fringe that lies on the forehead
+    if a.hair in ("short", "long", "bun"):                                      # hair down to the ears at the side, and a fringe that lies on the forehead
+        new.append(hairline(h, .62 if a.hair == "long" else .40))
+        gone.add("scalp")
         for q, (y0, y1, z1) in enumerate(((.12, .74, .22), (-.05, .32, .36), (-.12, -.28, .36), (-.18, -.72, .20))):
             new.append(T(f"fringe{q}", [(.22, y0, .96), (.72, (y0 + y1) / 2, .76), (.99 - abs(y1) * .42, y1, z1)], [.17, .19, .04], "pattern", 10, group="over", up=up))
             gone.add(f"fringe{q}")

@@ -42,6 +42,7 @@ class Dims:
 SNOUT_REACH = {"button": 1.05, "short": 1.30, "long": 1.75, "pig": 1.45, "jaw": 1.95, "serpent": 1.45, "beak": 1.65, "human": 1.02}
 
 
+LOG, LOG_TURN = 2.2, .42         # half the length of a log in radii, and how far it lies off the straight line across its way, so that its length shows
 TRUNK = [((1.25, 0, -.30), .38), ((1.50, 0, -1.0), .30), ((1.45, 0, -1.75), .26), ((1.75, 0, -2.05), .22)]      # centres and radii, in head sizes
 
 

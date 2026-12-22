@@ -164,7 +164,8 @@ def separate(tracks: dict, size: dict, moving: dict, fps: float, fixed: dict | N
     from .face import smooth
     ids, fixed = list(tracks), fixed or {}
     fix = {c: np.zeros_like(tracks[c]) for c in ids}
-    for turn in range(8):
+    still = {c for c in ids if c.startswith("load") and np.ptp(tracks[c], axis=0).max() < .1}      # an object that nobody pushes is only an obstacle
+    for turn in range(14):
         worst = 0.0
         for i, a in enumerate(ids):
             for b in ids[i + 1:]:
@@ -183,9 +184,15 @@ def separate(tracks: dict, size: dict, moving: dict, fps: float, fixed: dict | N
                 object_ = "load" in (a[:4], b[:4])
                 for s0, s1 in meets:                            # each meeting: whoever is further back gives way backwards
                     side = np.sign(np.median((tracks[b] - tracks[a])[deep, 1] if object_ else v[s0:s1, 1])) or 1.0
+                    ga, gb = fa[s0:s1].max() > 0, fb[s0:s1].max() > 0
+                    near = abs(np.median((tracks[b] - tracks[a])[s0:s1, 1])) < .65 * (size[a][1] + size[b][1])[s0:s1].min()
+                    room = 0.0
+                    if near and ga != gb and not {a, b} & still:
+                        room = .30 * float(np.median(size[b if ga else a][1]))      # they face the audience, so the head reaches further forward than the hips
+                        side = 1.0 if ga else -1.0               # on nearly the same line: whoever makes room for work goes behind it, not between it and the audience
                     m = int(.9 * fps)
                     w = np.zeros(len(v))
-                    need = gy + np.abs(v[:, 1]) - side * v[:, 1]
+                    need = gy + room + np.abs(v[:, 1]) - side * v[:, 1]
                     w[s0:s1] = np.where(deep[s0:s1], np.maximum(0, need[s0:s1]), 0)
                     w[s0:s1] = np.minimum(np.maximum.accumulate(w[s0:s1]), np.maximum.accumulate(w[s0:s1][::-1])[::-1])
                     peak = np.array([w[max(0, k - m):k + m + 1].max() for k in range(len(w))]) if s1 - s0 < len(w) else w

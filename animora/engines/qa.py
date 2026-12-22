@@ -66,12 +66,13 @@ def check_camera(shot, cam, bake, a: int, b: int, chars) -> list[dict]:
                 if ((near > 0) & (r > .42) & (np.abs(pt[:, 0]) - r < .3 * cam.aspect) & (np.abs(pt[:, 1]) - r < .3)).any():
                     lens += 1
                     break
-        for q in bake.props.values():                            # a big object can hide a face as well as a neighbour can
+        for pid, q in bake.props.items():                        # a big object can hide a face as well as a neighbour can
             if q["held"][a + k] or q["gone"][a + k] >= 1:
                 continue
-            pt, near = cam.project(np.asarray(q["pos"][a + k])[None], k)
-            r = max(.06, float(q["pos"][a + k][2])) / max(near[0], .05) * .5 / math.tan(math.radians(cam.fov[k]) / 2)
-            if .05 < near[0] < z[0] and np.linalg.norm(pt[0] - xy[0]) < r + d.head * .3 / z[0]:
+            pt, near = cam.project(bake.body_of(pid, a + k), k)
+            r = max(.06, float(q["pos"][a + k][2])) / np.maximum(near, .05) * .5 / math.tan(math.radians(cam.fov[k]) / 2)
+            chin = xy[0] + [0, d.head * .5 * .5 / math.tan(math.radians(cam.fov[k]) / 2) / z[0]]          # half a face behind an object cannot speak either
+            if ((near > .05) & (near < z[0]) & (np.minimum(np.linalg.norm(pt - xy[0], axis=1), np.linalg.norm(pt - chin, axis=1)) < r + d.head * .15 / z[0])).any():
                 block += 1
                 break
         y0 = bake.actors[who].head[a + k, 0]

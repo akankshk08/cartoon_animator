@@ -4,7 +4,7 @@ import cv2
 import numpy as np
 import pytest
 from animora.audio import mixer, sfx
-from animora.engines import cloth, correct, critic, director, qa, render2d, staging
+from animora.engines import camera, cloth, correct, critic, director, qa, render2d, staging
 from animora.engines.camera import Camera
 from animora.engines.cloth import hem
 from animora.engines.performance import bake
@@ -176,10 +176,10 @@ def test_rough_masks_agree_with_the_real_picture():
     dims, cam, k = {c: Dims(q) for c, q in cast.items()}, filmed(bk), bk.n // 2
     W, H = 384, 216
     _, _, full = staging.masks(cam, k, bk, dims, k)
-    both = render2d.paint(s, cast, bk, cam, k, k, W, H, {}, "clean").astype(int)
+    both = render2d.paint(s, cast, bk, cam, k, k, W, H, {"front": []}, "clean").astype(int)
     for c in ("ravi", "moti"):
         rest = bk.actors.pop(c)
-        without = render2d.paint(s, cast, bk, cam, k, k, W, H, {}, "clean").astype(int)
+        without = render2d.paint(s, cast, bk, cam, k, k, W, H, {"front": []}, "clean").astype(int)
         bk.actors[c] = rest
         real = cv2.resize((np.abs(both - without).sum(axis=2) > 60).astype(np.uint8), (192, 108), interpolation=cv2.INTER_AREA) > 0
         mine = full[c][staging.ROWS:2 * staging.ROWS, staging.ROWS:-staging.ROWS]
@@ -286,3 +286,32 @@ def test_what_is_held_out_is_not_painted_over_by_somebody_behind_it(monkeypatch)
         order.clear()
         render2d.paint(sc, CAST, bk, cam, i, 0, 320, 180, {})
         assert order == wanted
+
+
+def test_whoever_makes_room_for_work_goes_behind_it():
+    s, cast, bk = pushing((.6, -.1))
+    load = next(iter(bk.props))
+    k = int(np.argmax(np.abs(np.gradient(np.asarray(bk.props[load]["pos"])[:, 0]))))
+    assert bk.actors["bo"].joints[k, 0, 1] > bk.props[load]["pos"][k][1] + .2, "stands between the work and the audience"
+
+
+def test_a_long_object_hides_a_face_with_its_whole_length():
+    s, cast, bk = pushing((-3.4, 1.0))
+    load = next(iter(bk.props))
+    bk.logs = {load}
+    line = bk.body_of(load, 5)
+    assert len(line) > 3 and np.linalg.norm(line[0] - line[-1]) > 3.5 * bk.sizes[load]
+    cam, c = filmed(bk), "bo"
+    bk.props[load]["pos"][:] = bk.actors[c].joints[:, J["head"]] - [.0, .8, .05]
+    bk.props[load]["pos"][:] += (line[0] - line[3])                              # only its end lies in front of the face
+    sh = Shot(id="z1", start_beat=s.beats[0].id, type="wide", subject=c, group=[c])
+    assert any(f["code"] == "face_hidden" for f in qa.check_camera(sh, cam, bk, 0, bk.n, cast))
+
+
+def test_a_neighbour_in_a_near_shot_keeps_the_head():
+    s = scene(act("ravi", "wave"), marks={"ravi": (-.4, 0), "moti": (.5, 0)})
+    bk = bake(s, CAST, {}, 24)
+    cam = camera.plan(Shot(id="m1", start_beat=s.beats[0].id, type="medium", subject="moti"), bk, CAST, 0, bk.n, 16 / 9)
+    k = bk.n // 2
+    q, _ = cam.project(bk.actors["ravi"].joints[k, [J["head"]]], k)
+    assert abs(q[0, 0]) > 16 / 18 or q[0, 1] - Dims(CAST["ravi"]).head * .3 > -.5

@@ -6,8 +6,8 @@ import numpy as np
 import skia
 from .draw2d import blob, col, fill, form, ink, mix
 from .physics import TALL
+from .skeleton import LOG, LOG_TURN
 
-LOG = 2.2                      # half the length of a log, in radii
 CIRCLE = [(math.cos(q), math.sin(q)) for q in np.linspace(0, 2 * math.pi, 12, endpoint=False)]
 MANGO = ((-.98, .10), (-.72, -.62), (-.05, -.88), (.72, -.62), (1.06, .02), (.80, .62), (.10, .90), (-.68, .72))
 APPLE = ((-.95, -.10), (-.68, -.74), (0, -.62), (.68, -.74), (.95, -.10), (.62, .72), (0, .82), (-.62, .72))
@@ -119,7 +119,7 @@ def glint(cv, x, y, r):
 def log(cv, pg, at, r, axis, roll, colour, ik, w) -> None:
     """A real cylinder, seen as the camera sees it: both ends are projected, the bark spans them, and the near end is an ellipse.
     It lies across the way it rolls, turned a little so that its length shows."""
-    q = axis + .42
+    q = axis + LOG_TURN
     lie, up = np.array([-math.sin(q), math.cos(q), 0]), np.array([0, 0, 1.0])
     out = np.array([math.cos(q), math.sin(q), 0])
     f = np.linspace(0, 2 * math.pi, 24, endpoint=False)

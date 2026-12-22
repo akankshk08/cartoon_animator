@@ -11,7 +11,7 @@ from .gestures import POSTURE, REST, RESTS, gesture
 from .locomotion import CAMERA_YAW, Body, cheat, ss, wrap
 from .physics import footprint, separate
 from .schedule import DUR, TRAVEL, Marks, Timed, parse_xy, partner, schedule, step_to, touch
-from .skeleton import J, JOINTS, Dims, ik, unit
+from .skeleton import J, JOINTS, LOG, LOG_TURN, Dims, ik, unit
 from .rigs import spec
 
 GESTURES = {"wave", "point", "shrug", "laugh", "gasp", "cheer", "facepalm", "nod", "shake_head", "dance",
@@ -48,6 +48,15 @@ class Bake:
     timed: list[Timed] = field(default_factory=list)
     sizes: dict[str, float] = field(default_factory=dict)      # radius of every object
     contacts: list[dict] = field(default_factory=list)         # planned touches between two people, and how close they came
+    logs: set[str] = field(default_factory=set)                # objects that are much longer than they are thick
+
+    def body_of(self, pid: str, k: int) -> np.ndarray:
+        """Points through the middle of an object: one for a round thing, a row from end to end for a log."""
+        at = np.asarray(self.props[pid]["pos"][k], float)
+        if pid not in self.logs:
+            return at[None]
+        q = float(self.props[pid]["axis"][k]) + LOG_TURN
+        return at + np.outer(np.linspace(-1, 1, 7) * LOG * self.sizes.get(pid, .15), [-math.sin(q), math.cos(q), 0])
 
     def save(self, path: Path) -> None:
         arr = {f"a|{c}|{k}": v for c, a in self.actors.items() for k, v in vars(a).items() if v is not None}
@@ -333,7 +342,7 @@ def bake(scene: Scene, chars: dict[str, Character], lines: dict[str, dict], fps:
         clear_hands(actors, chars, fps, touching)
     contact.gaps(contacts, actors, {c: b.d for c, b in bodies.items()})
     events.sort(key=lambda e: e["t"])
-    return Bake(fps, n, actors, {k: {q: v[q] for q in ("pos", "roll", "axis", "held", "gone")} for k, v in prop.items()}, events, timed, sizes, contacts)
+    return Bake(fps, n, actors, {k: {q: v[q] for q in ("pos", "roll", "axis", "held", "gone")} for k, v in prop.items()}, events, timed, sizes, contacts, {p.id for p in scene.props if p.kind == "log"})
 
 
 def clear_hands(actors: dict[str, Actor], chars, fps: float, touching: dict = {}) -> None:

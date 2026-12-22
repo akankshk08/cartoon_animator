@@ -211,12 +211,12 @@ def ears(h: Head, T, ):
             T(f"inner{s}", q, np.asarray(r) * .62, "inner", 10, up=h.B[:, 0], tall=flat * .9, group="ear", line=0, on=f"ear{s}")
 
 
-def hairline(h: Head) -> Patch:
-    """Hair on the scalp: it reaches the forehead in front, the ears at the sides and the nape behind."""
+def hairline(h: Head, sides: float = 0) -> Patch:
+    """Hair on the scalp: it reaches the forehead in front, the ears at the sides and the nape behind. sides: how much further it falls behind the ears."""
     ax = np.array([-.42, 0, .907])
     side, front = np.array([0, 1.0, 0]), np.array([.907, 0, .42])
     f = np.linspace(0, 2 * math.pi, 33)
-    reach = 1.35 - .26 * np.cos(f) - .04 * np.cos(2 * f)
+    reach = 1.35 - .26 * np.cos(f) - .04 * np.cos(2 * f) + sides * np.exp(-((np.minimum(f, 2 * math.pi - f) - 1.95) / .62) ** 2)
     t = np.linspace(.01, 1, 9)[:, None] * reach
     n = np.cos(t)[..., None] * ax + np.sin(t)[..., None] * (np.cos(f)[:, None] * front + np.sin(f)[:, None] * side)
     p = h.w((n * h.skull * 1.02).reshape(-1, 3)).reshape(n.shape)

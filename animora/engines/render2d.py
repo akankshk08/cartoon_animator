@@ -137,6 +137,9 @@ def paint(scene: Scene, chars: dict[str, Character], bake, cam: Camera, i: int, 
     f = cam.basis(ci)[2]
     cam_yaw = math.atan2(f[1], f[0])
     stage = static.setdefault("pieces", pieces(scene))
+    if "front" not in static:                                     # chosen once for a shot, or plants would come and go. What grows right in front of the lens would cover the people
+        line, eye_y = min((float(a.joints[:, J["hips"], 1].min()) for a in bake.actors.values()), default=0), float(cam.eye[ci][1])
+        static["front"] = [q for q in stage if eye_y + .62 * (line - eye_y) < q["y"] < line - .3]
     # softened background layer: keeps attention on the actors in closer shots
     blur = background_blur(cam, ci, H)
     back = skia.Surface(W, H) if "back" not in static else static["back"]
@@ -145,7 +148,6 @@ def paint(scene: Scene, chars: dict[str, Character], bake, cam: Camera, i: int, 
     B.sky(bc, pg, scene.time, t)
     B.ground(bc, pg, scene, scene.time)
     ys = [a.joints[i][J["hips"], 1] for a in bake.actors.values()]
-    front_y = min(ys) if ys else 0
     for q in stage:
         if q["y"] > max(ys, default=0) + .25:
             B.piece(bc, pg, q, ik, scene, scene.time, t, wind)
@@ -210,9 +212,8 @@ def paint(scene: Scene, chars: dict[str, Character], bake, cam: Camera, i: int, 
         if pid not in drawn:
             draw_prop(cv, pg, scene, pid, pr, i, ik, H)
     effects(cv, pg, bake, chars, i, t, H, mix(far, "#FFFFFF", .45))
-    for q in stage:
-        if q["y"] <= max(ys, default=0) + .25 and q["y"] < front_y - .3:
-            B.piece(cv, pg, q, ik, scene, scene.time, t, wind)
+    for q in static["front"]:
+        B.piece(cv, pg, q, ik, scene, scene.time, t, wind)
     B.weather(cv, W, H, scene.weather, t, wind)
     if anime:
         anime2d.light(cv, W, H, sun, scene.time)
