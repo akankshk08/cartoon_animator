@@ -1,6 +1,6 @@
 """Mode 1: draws a shot frame by frame with Skia and pipes it to FFmpeg."""
 from __future__ import annotations
-import math, subprocess
+import copy, math, subprocess
 from pathlib import Path
 import numpy as np
 import skia
@@ -101,6 +101,16 @@ def hand_of(look):
     return {"toon": draw_character, "flowing": draw_figure, "jointed": draw_creature}[style]
 
 
+def spoken(a, i: int, j: int):
+    """A body may hold its drawing for two frames; the face never does, or the lips would trail the voice."""
+    if i == j:
+        return a
+    b = copy.copy(a)
+    b.face = a.face.copy()
+    b.face[j] = a.face[i]
+    return b
+
+
 def effect_strength(look: str) -> float:
     """How strong speed and impact lines are. The calmer look is chosen when a finished shot flickers."""
     return .4 if look == "anime-soft" else 1.0
@@ -187,9 +197,12 @@ def paint(scene: Scene, chars: dict[str, Character], bake, cam: Camera, i: int, 
             if o in bake.actors and pid not in drawn and far_of(pr, o) > .55 * Dims(chars[o]).girth and far_of(pr, c) > .3 * Dims(chars[c]).girth:
                 draw_prop(cv, pg, scene, pid, pr, i, ik, H)
                 drawn.add(pid)
+        a = spoken(a, i, j)
         near_arm = puppet2d.draw_puppet(cv, chars[c], a, j, cam, ci, H, (rgb(ik.light), ik.tint)) if puppet2d.ready(chars[c]) else hand_of(ap)(cv, chars[c], a, j, cam, ci, ik, H, cam_yaw)
+        later = order[order.index(c) + 1:]                    # somebody painted later may still stand behind what this one holds out
         for pid, pr in bake.props.items():
-            if pr["held"][i] == c and pid not in drawn:
+            o = pr["held"][i]
+            if o in order[:order.index(c) + 1] and pid not in drawn and not any(far_of(pr, n) < -Dims(chars[n]).girth for n in later):
                 draw_prop(cv, pg, scene, pid, pr, i, ik, H)
                 drawn.add(pid)
         near_arm()

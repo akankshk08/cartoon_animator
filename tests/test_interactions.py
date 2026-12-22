@@ -263,3 +263,26 @@ def test_a_roar_bites_and_dies_away():
     x = np.abs(sfx.roar(np.random.default_rng(1), 1.2))
     part = lambda a, b: float(np.sqrt((x[int(a * len(x)):int(b * len(x))] ** 2).mean()))
     assert part(.03, .10) > .5 * part(.2, .4) and part(.88, 1.0) < .25 * part(.2, .4)
+
+
+def test_the_lips_keep_time_while_the_body_holds_a_drawing():
+    bk = bake(scene(act("ravi", "wave")), CAST, {}, 24)
+    a = bk.actors["ravi"]
+    a.face[5], a.face[4] = .9, .1
+    b = render2d.spoken(a, 5, 4)
+    assert (b.face[4] == .9).all() and (a.face[4] == .1).all() and b.joints is a.joints and render2d.spoken(a, 5, 5) is a
+
+
+def test_what_is_held_out_is_not_painted_over_by_somebody_behind_it(monkeypatch):
+    sc = scene(act("ravi", "wave"), marks={"ravi": (-.6, 0), "moti": (.4, -.1)}, props=[Prop(id="lamp", kind="lantern", at=(0, 0), size=.3)])
+    bk, i, order = bake(sc, CAST, {}, 24), 5, []
+    bk.props["lamp"]["held"] = ["ravi"] * bk.n
+    monkeypatch.setattr(render2d, "stacking", lambda *a: ["ravi", "moti"])               # the dog is painted second
+    monkeypatch.setattr(render2d, "draw_prop", lambda *a, **k: order.append("lamp"))
+    monkeypatch.setattr(render2d, "hand_of", lambda look: lambda cv, ch, *a: order.append(ch.id) or (lambda: None))
+    cam = Camera(np.array([[0, -5, 1.0]]), np.array([[0, 0, 1.0]]), np.array([40.0]), np.array([5.0]), 0, 16 / 9)
+    for y, wanted in ((-1.5, ["ravi", "moti", "lamp"]), (-.1, ["ravi", "lamp", "moti"])):
+        bk.props["lamp"]["pos"][i] = bk.actors["ravi"].joints[i, J["chest"]] * [1, 0, 1] + [0, y, 0]
+        order.clear()
+        render2d.paint(sc, CAST, bk, cam, i, 0, 320, 180, {})
+        assert order == wanted
