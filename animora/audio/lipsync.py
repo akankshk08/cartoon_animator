@@ -71,13 +71,32 @@ def closures(cues) -> int:
     return sum(1 for i, c in enumerate(cues) if c[2] == "A" and (i == 0 or cues[i - 1][2] != "A"))
 
 
-def gate(cues, wav: Path):
-    """Keep the phoneme shapes, but shut the mouth wherever the recording is silent."""
+def gate(cues, wav: Path, still: float = .13):
+    """Keep the phoneme shapes, but shut the mouth wherever the recording is silent: a whole shape that nobody hears,
+    or the silent stretch inside a long one, such as the pause that a voice adds to the vowel before it."""
     e = dsp.envelope(dsp.read(wav))
     out = []
     for a, b, v in cues:
         i, j = int(a * 100), max(int(a * 100) + 1, int(b * 100))
-        out.append((a, b, "X" if v != "A" and e[i:j].size and e[i:j].max() < .06 else v))
+        part = e[i:j]
+        if v in "AX" or not part.size:
+            out.append((a, b, v))
+            continue
+        if part.max() < .06:
+            out.append((a, b, "X"))
+            continue
+        edge = np.flatnonzero(np.diff(np.r_[0, (part < .05).astype(int), 0]))
+        at = a
+        for q, r in zip(edge[::2], edge[1::2]):
+            if (r - q) * .01 >= still:
+                t0, t1 = max(at, a + q * .01), min(b, a + r * .01)
+                t0, t1 = at if t0 - at < .04 else t0, b if b - t1 < .04 else t1       # no flash of an open mouth at either end
+                if t0 > at:
+                    out.append((at, t0, v))
+                out.append((t0, t1, "X"))
+                at = t1
+        if b > at:
+            out.append((at, b, v))
     return out
 
 
@@ -152,6 +171,7 @@ def timing_offset(wavs: list[Path]) -> float:
     return float(lags[2:-2][int(k.argmax())])
 
 
+RULES = 2                    # raise it when cues are made differently: stored ones are then made again
 HOW = {"phoneme-timings": (.95, "speech sounds and times of the voice itself"), "rhubarb": (.80, "Rhubarb, with the written words"), "rhubarb-phonetic": (.65, "Rhubarb, by ear"), "audio-analysis": (.35, "loudness and tone only")}
 
 
@@ -167,14 +187,14 @@ def trust(engine: str, match: float) -> tuple[float, str]:
 def cues_for(wav: Path, text: str, lang: str) -> dict:
     """Generated voices use the model's own phoneme timings; recordings use Rhubarb, then audio analysis."""
     cache = wav.with_suffix(".lips.json")
-    if cache.exists():
-        kept = json.loads(cache.read_text())
+    kept = json.loads(cache.read_text()) if cache.exists() else {}
+    if kept.get("rules") == RULES:
         kept["confidence"], kept["source"] = trust(kept["engine"], kept["score"])
         return kept
     ph = wav.with_suffix(".phonemes.json")
     phonemes = json.loads(ph.read_text(encoding="utf-8")) if ph.exists() else []
     if phonemes:
-        c, engine = from_phonemes(phonemes), "phoneme-timings"
+        c, engine = gate(from_phonemes(phonemes), wav), "phoneme-timings"
     else:
         c, engine = rhubarb(wav, text, lang), "rhubarb" + ("" if lang == "en" else "-phonetic")
         if c:
@@ -183,5 +203,6 @@ def cues_for(wav: Path, text: str, lang: str) -> dict:
             c, engine = from_audio(wav), "audio-analysis"
     best = {"engine": engine, "score": round(score(c, wav), 3), "closures": closures(c), "cues": c}
     best["confidence"], best["source"] = trust(engine, best["score"])
+    best["rules"] = RULES
     cache.write_text(json.dumps(best))
     return best

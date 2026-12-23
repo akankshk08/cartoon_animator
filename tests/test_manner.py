@@ -125,3 +125,13 @@ def test_a_running_cat_gathers_its_back_when_its_feet_come_together():
     arch = sp[:, 3, 2] - (sp[:, 0, 2] + sp[:, -1, 2]) / 2
     reach = legs[:, 2:, 3, 0].mean(axis=1) - legs[:, :2, 3, 0].mean(axis=1)           # from the hind feet to the front feet
     assert np.corrcoef(arch, reach)[0, 1] < -.4 and np.ptp(arch) > .06 * c.appearance.height
+
+
+def test_a_long_sound_that_runs_into_a_pause_shuts_the_mouth(tmp_path):
+    import soundfile as sf
+    from animora.audio import dsp
+    t = np.arange(int(1.5 * dsp.SR)) / dsp.SR
+    sf.write(tmp_path / "a.wav", np.sin(2 * np.pi * 180 * t) * .5 * ((t < .4) | (t > 1.0)), dsp.SR)
+    c = lipsync.gate([(0.0, 1.0, "E"), (1.0, 1.05, "A"), (1.05, 1.5, "D")], tmp_path / "a.wav")
+    assert [v for _, _, v in c] == ["E", "X", "A", "D"] and abs(c[0][1] - .4) < .05 and c[1][1] == 1.0
+    assert all(abs(c[k][1] - c[k + 1][0]) < 1e-9 for k in range(3))
