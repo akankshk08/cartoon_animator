@@ -1,159 +1,121 @@
-"""Does the picture show what happens? For every action with a decisive moment (hands on a load, an impact, an embrace, an object that
-changes hands) this finds the moment, draws rough masks of all bodies and objects as the camera sees them, and measures how much of
-the actor, the partner, the object and the point of contact is really visible. Bodies are discs and thick lines, tails and long
-snouts included, painted from far to near."""
+"""Does the picture show what happens? An action is told in phases (phases.py). For each of them this measures, over a few frames in
+a row and across the real cuts, whether the people, the object and the touch are inside the picture, uncovered and big enough.
+
+Four questions are kept apart: how big something is, whether something covers it, whether two surfaces really touch, and whether that
+touch can be seen. What was not measured is unknown, and what is unknown never passes. One evaluator serves both the check of a
+single shot (check_action) and the check of the finished cut (coverage)."""
 from __future__ import annotations
-import math
-from dataclasses import dataclass, field
-import cv2
+from dataclasses import dataclass, field, replace
 import numpy as np
-from .qa_motion import issue, muzzle_points
-from .schedule import DUR, TRAVEL
+from . import phases as plans
+from .masks import ROWS, body_lines, clear, extent, frame_of, masks, place, share
+from .phases import Phase, unsupported
+from .qa_motion import body_points, issue, muzzle_points
+from .schedule import TRAVEL
 from .skeleton import J, Dims
 
-ROWS = 108                                                       # height of the masks
-LEAST = {"actor": .34, "partner": .30, "prop": .38, "contact": .5}   # share that has to be seen; found by comparing with rendered pictures (docs/ACTING.md)
-CHAINS = (("hips", "chest", "neck", "head"), ("chest", "l_sho", "l_elb", "l_hand"), ("chest", "r_sho", "r_elb", "r_hand"), ("hips", "l_hip", "l_knee", "l_foot"), ("hips", "r_hip", "r_knee", "r_foot"))
+LEAST = {"actor": .34, "partner": .30, "prop": .38, "contact": .5, "face": .45, "partner_face": .45}   # share that has to be seen; found by comparing with rendered pictures (docs/ACTING.md)
+WORDS = {"actor": "the one who acts", "partner": "the other person", "prop": "the object", "contact": "the touch", "face": "the first face", "partner_face": "the second face"}
+DETAILS = ("insert", "extreme_close_up")                         # shots that show a part on purpose
+TOUCHING = {"push", "pull", "hug", "high_five", "punch", "grab"}
 
 
 @dataclass
 class Moment:
-    """One decisive moment of a beat."""
+    """One action of the script that has to be seen, with its phases."""
     beat: str
     what: str
     who: str
-    frames: list[int]
+    frames: list[int]                                            # the middle of every phase
     partner: str | None = None
     prop: str | None = None
     points: dict[int, np.ndarray] = field(default_factory=dict)  # frame -> where the touch is
+    phases: list[Phase] = field(default_factory=list)
 
 
 def between(a, b) -> np.ndarray:
     return (np.asarray(a) + np.asarray(b)) / 2
 
 
+def tips(a, d: Dims, k: int) -> list[tuple[np.ndarray, float]]:
+    """What a body can touch with: hands, or mouth and forehead, and the ends of its wings."""
+    out = [(a.joints[k, J["l_hand"]], d.limb * 1.2), (a.joints[k, J["r_hand"]], d.limb * 1.2)] if d.hands == "hands" else [(a.joints[k, J["head"]], d.head)]
+    if d.hands != "hands":
+        if d.muzzle:
+            out += list(zip(*muzzle_points(a, d, k)))
+        y, p = a.head[k, 0], a.head[k, 1]                        # the lips
+        out.append((a.joints[k, J["head"]] + np.array([np.cos(y) * np.cos(p), np.sin(y) * np.cos(p), -np.sin(p)]) * d.mouth * .8 - [0, 0, d.head * .25], d.head * .3))
+    if a.x_wings is not None:
+        out += [(w[-1], d.limb * 1.6) for w in np.asarray(a.x_wings[k]).reshape(2, -1, 3)]
+    return [(np.asarray(p, float), float(r)) for p, r in out]
+
+
+def surface(bake, prop: str, p: np.ndarray, k: int) -> tuple[np.ndarray, float]:
+    """(nearest point of an object's surface, distance to it)."""
+    line, r = bake.body_of(prop, k), bake.sizes.get(prop, .15)
+    q = line[int(np.argmin(np.linalg.norm(line - p, axis=1)))]
+    if len(line) > 1:                                            # a log: the nearest point of its middle line, not of a few beads
+        u = line[-1] - line[0]
+        q = line[0] + u * float(np.clip((p - line[0]) @ u / (u @ u), 0, 1))
+    way = p - q
+    far = float(np.linalg.norm(way))
+    return q + way / max(1e-6, far) * min(far, r), far - r
+
+
 def touch_point(bake, dims, who: str, prop: str, k: int) -> np.ndarray:
-    a, d, q = bake.actors[who], dims[who], np.asarray(bake.props[prop]["pos"][k])
-    tips = [a.joints[k, J["l_hand"]], a.joints[k, J["r_hand"]]] if d.hands == "hands" else [a.joints[k, J["head"]]]
-    if d.muzzle and d.hands != "hands":
-        tips = list(muzzle_points(a, d, k)[0])
-    tip = min(tips, key=lambda p: np.linalg.norm(p - q))
-    way = tip - q
-    return q + way / max(1e-6, np.linalg.norm(way)) * min(np.linalg.norm(way), bake.sizes.get(prop, .15))
+    return touch_prop(bake, dims, who, prop, k)[0]
+
+
+def touch_prop(bake, dims, who: str, prop: str, k: int) -> tuple[np.ndarray, float]:
+    """(point, gap in metres) where somebody is closest to an object."""
+    found = []
+    for p, r in tips(bake.actors[who], dims[who], k):
+        q, far = surface(bake, prop, p, k)
+        found.append((far - r, q))
+    gap, q = min(found, key=lambda v: v[0])
+    return q, max(0.0, gap)
+
+
+def touch_body(bake, dims, a: str, b: str, k: int) -> list[tuple[np.ndarray, float]]:
+    """The same for two people: every hand, mouth or wing of one against the body of the other, both ways, closest first."""
+    out = []
+    for me, you in ((a, b), (b, a)):
+        act = bake.actors[you]
+        one = replace(act, **{n: v[k:k + 1] for n, v in vars(act).items() if v is not None})
+        pts, r = body_points(one, dims[you])
+        for p, rr in tips(bake.actors[me], dims[me], k):
+            gap = np.linalg.norm(pts[0] - p, axis=1) - r - rr
+            i = int(np.argmin(gap))
+            way = p - pts[0, i]
+            out.append((pts[0, i] + way / max(1e-6, float(np.linalg.norm(way))) * min(float(np.linalg.norm(way)), r[i]), max(0.0, float(gap[i]))))
+    return sorted(out, key=lambda v: v[1])
+
+
+def reach(d: Dims) -> float:
+    """Gap up to which two drawn surfaces read as touching."""
+    return .05 + .03 * d.H
 
 
 def moments(bake, dims) -> list[Moment]:
-    """What an audience has to see, for every beat that has a decisive moment."""
-    out, f = [], lambda t: int(min(bake.n - 1, max(0, round(t * bake.fps))))
+    """What an audience has to see, for every action that has phases."""
+    out = []
     for x in bake.timed:
-        b, v = x.beat, x.beat.verb
+        b = x.beat
         if b.kind != "action" or b.character not in bake.actors or x.led:
             continue
-        me, other = b.character, next((q for q in (b.target, b.to) if q in bake.actors and q != b.character), None)
-        if x.haul and x.prop:
-            h = x.haul
-            m = Moment(b.id, v, me, [f(x.t0 + h.t_grip + .1), f(x.t0 + h.t_move + .1), f(x.t0 + (h.t_move + h.t_end) / 2)], None, x.prop)
-        elif v == "hug" and other:
-            m = Moment(b.id, v, me, [f(x.t1 - q) for q in (1.5, 1.1, .8)], other)
-        elif v == "give" and other and x.prop:
-            m = Moment(b.id, v, me, [f(x.t1 - DUR["give"] * q) for q in (.6, .47)], other, x.prop)
-        elif v in ("high_five", "punch") and other:
-            m = Moment(b.id, v, me, [f((max(x.t0, x.t1 - DUR.get(v, 1)) + x.t1) / 2)], other)
-        elif v == "fall":
-            low = x.t0 + float(np.argmin(bake.actors[me].joints[f(x.t0):f(x.t1) + 1, J["head"], 2])) / bake.fps
-            m = Moment(b.id, v, me, [f(x.t0 + .25), f(low)])
-        elif v == "chase" and other:
-            m = Moment(b.id, v, me, [f(x.t0 + (x.t1 - x.t0) * q) for q in (.35, .6)], other)
-        elif v in ("grab", "eat") and x.prop:
-            on = np.flatnonzero(np.asarray(bake.props[x.prop]["held"][f(x.t0):f(x.t1) + 1]) == me)
-            m = Moment(b.id, v, me, [f(x.t0) + int(on[0])] if len(on) else [f((x.t0 + x.t1) / 2)], None, x.prop)
-        elif v in ("jump", "roar", "climb", "fly"):
-            m = Moment(b.id, v, me, [f((x.t0 + x.t1) / 2)])
-        else:
+        got = plans.of(x, bake)
+        if got is None:
             continue
-        m.frames = sorted(set(m.frames))
+        other, prop, ph = got
+        mid = lambda p: (lambda r: r[len(r) // 2])(p.frames(bake.fps, bake.n))
+        m = Moment(b.id, b.verb, b.character, sorted({mid(p) for p in ph}), other, prop, phases=ph)
         for k in m.frames:
-            if v in ("hug", "high_five", "punch"):
-                m.points[k] = between(bake.actors[me].joints[k, J["chest"]], bake.actors[other].joints[k, J["chest"]])
-            elif m.prop and v != "eat":
-                m.points[k] = touch_point(bake, dims, me, m.prop, k)
+            if prop:
+                m.points[k] = touch_point(bake, dims, m.who, prop, k)
+            elif other and b.verb in TOUCHING:
+                m.points[k] = touch_body(bake, dims, m.who, other, k)[0][0]
         out.append(m)
     return out
-
-
-def body_lines(a, d, k: int) -> list[tuple[np.ndarray, float]]:
-    """(points, radius) of every stroke that makes up a body."""
-    P, limb = a.joints[k], d.limb * 1.15
-    out = [(P[J["head"]][None], d.head * .95)]
-    if d.family not in ("quad", "snake"):
-        out += [(P[[J[n] for n in c]], d.girth * .85 if c[0] == "hips" and c[1] == "chest" else limb) for c in CHAINS]
-    if a.x_spine is not None:
-        out.append((a.x_spine[k], d.girth * .95))
-    if a.x_legs is not None and d.family == "quad":
-        out += [(leg, limb) for leg in a.x_legs[k]]
-    if a.x_neckline is not None:
-        out.append((a.x_neckline[k], d.girth * .55))
-    if a.x_tail is not None:
-        out.append((a.x_tail[k], limb * .7))
-    if a.x_wings is not None:
-        out += [(w, limb * 1.6) for w in np.asarray(a.x_wings[k]).reshape(2, -1, 3)]
-    if a.x_cloth is not None:
-        out += [(ring, limb * .7) for ring in np.asarray(a.x_cloth[k])]
-    if d.muzzle:
-        at, r = muzzle_points(a, d, k)
-        out += [(p[None], float(q)) for p, q in zip(at, r)]
-    return out
-
-
-def strokes(img, cam, i: int, lines, value: int, aspect: float) -> None:
-    f = .5 / math.tan(math.radians(cam.fov[i]) / 2)
-    W = int(ROWS * aspect)
-    for pts, r in lines:
-        q, z = cam.project(np.asarray(pts), i)
-        if (z < .15).any():
-            q, z = q[z >= .15], z[z >= .15]
-        if not len(q):
-            continue
-        px = np.clip(np.c_[q[:, 0] * ROWS + W / 2, q[:, 1] * ROWS + ROWS / 2] + ROWS, -9999, 9999).astype(int)      # one picture of margin on each side
-        rad = max(1, int(round(r / float(np.median(z)) * f * ROWS)))
-        for p in px:
-            cv2.circle(img, tuple(int(v) for v in p), rad, value, -1)
-        for p, s in zip(px[:-1], px[1:]):
-            cv2.line(img, tuple(int(v) for v in p), tuple(int(v) for v in s), value, rad * 2)
-
-
-def masks(cam, i: int, bake, dims, k: int) -> tuple[np.ndarray, dict[str, int], dict[str, np.ndarray]]:
-    """Who owns each picture element, the number that stands for everyone, and everyone's own full mask. A margin of one picture is
-    kept around the frame, so that a body half outside is known to be half outside."""
-    aspect = cam.aspect
-    shape = (3 * ROWS, int(ROWS * aspect) + 2 * ROWS)
-    things = []
-    for c, a in bake.actors.items():
-        things.append((float(cam.project(a.joints[k, [J["hips"]]], i)[1][0]), c, body_lines(a, dims[c], k)))
-    for p, tr in bake.props.items():
-        if tr["gone"][k] < 1:
-            at, r = np.asarray(tr["pos"][k], float), bake.sizes.get(p, .15)
-            z = float(cam.project(at[None], i)[1][0])
-            if tr["held"][k] in bake.actors:
-                body = float(cam.project(bake.actors[tr["held"][k]].joints[k, [J["hips"]]], i)[1][0])
-                z = body - .01 if z < body + .55 * dims[tr["held"][k]].girth else z      # in front of its holder, unless it hangs on the far side
-            things.append((z, p, [(bake.body_of(p, k), r)]))
-    owner, ids, full = np.zeros(shape, np.uint8), {}, {}
-    for n, (_, name, lines) in enumerate(sorted(things, key=lambda q: -q[0]), 1):
-        ids[name] = n
-        one = np.zeros(shape, np.uint8)
-        strokes(one, cam, i, lines, 1, aspect)
-        full[name] = one > 0
-        owner[full[name]] = n
-    return owner, ids, full
-
-
-def share(owner, ids, full, name: str) -> float:
-    """How much of somebody is inside the frame and in front of the others."""
-    if name not in ids or not full[name].any():
-        return 0.0
-    inside = np.s_[ROWS:2 * ROWS, ROWS:owner.shape[1] - ROWS]
-    return float((owner[inside] == ids[name]).sum() / full[name].sum())
 
 
 def blockers(m: Moment, owner, ids, full, bake) -> list[str]:
@@ -161,39 +123,209 @@ def blockers(m: Moment, owner, ids, full, bake) -> list[str]:
     return [n for n, v in sorted(ids.items()) if mine.any() and n in bake.actors and n not in (m.who, m.partner) and (owner[mine] == v).mean() > .12]
 
 
-def look(m: Moment, cam, a: int, b: int, bake, dims) -> list[dict]:
-    """What one shot (frames a..b) shows of a moment: a list with the visible shares, one entry per decisive frame inside the shot."""
+def head_seen(owner, ids, full, cam, i: int, bake, dims, c: str, k: int) -> tuple[float, float]:
+    """(share of the face that is visible, its height as a share of the picture). The back of a head is not a face."""
+    a, rows = bake.actors[c], owner.shape[0] // 3
+    q, z = cam.project(a.joints[k, [J["head"]]], i)
+    if z[0] < .15:
+        return 0.0, 0.0
+    size = 2 * dims[c].head * (.5 / np.tan(np.radians(cam.fov[i]) / 2)) / float(z[0])
+    y, away = float(a.head[k, 0]), cam.basis(i)[2]
+    if np.cos(y) * away[0] + np.sin(y) * away[1] > .62:
+        return 0.0, float(size)
+    (x, y), r = place(q, cam.aspect, rows)[0], max(1.0, size * rows * .42)
+    yy, xx = np.ogrid[:owner.shape[0], :owner.shape[1]]
+    disc = (yy - y) ** 2 + (xx - x) ** 2 <= r * r
+    t, b, l, rr = frame_of(owner)
+    inside = np.zeros(owner.shape, bool)
+    inside[t:b, l:rr] = True
+    return float((owner[disc & inside] == ids[c]).sum() / max(1, disc.sum())), float(size)
+
+
+def touch_seen(owner, ids, cam, i: int, p, names, wide: float) -> tuple[float, set[str]]:
+    """How well a point of contact is seen: both sides of the touch have to be in the picture right there. Returns the share of the
+    small area that belongs to them, and who else is in it."""
+    rows = owner.shape[0] // 3
+    q, z = cam.project(np.asarray(p)[None], i)
+    (x, y), (t, b, l, r) = place(q, cam.aspect, rows)[0], frame_of(owner)
+    if z[0] < .15 or not (t <= y < b and l <= x < r):
+        return 0.0, set()
+    e = int(max(rows / 27, min(rows / 9, wide * .5 / np.tan(np.radians(cam.fov[i]) / 2) / float(z[0]) * rows)))
+    x, y = int(x), int(y)
+    part = owner[max(t, y - e):min(b, y + e + 1), max(l, x - e):min(r, x + e + 1)]
+    got = [float((part == ids[n]).mean()) if n in ids else 0.0 for n in names]
+    others = {n for n, v in ids.items() if n not in names and (part == v).mean() > .15}
+    return (sum(got) if min(got) >= .06 else 0.0), others
+
+
+def look(m: Moment, cam, a: int, b: int, bake, dims, exact=None) -> list[dict]:
+    """What one shot (frames a..b) shows of an action, one entry per frame of m.frames inside the shot: visible shares, sizes, the
+    distance between the touching surfaces, and who is in the way. exact(k, cam, a) gives masks of the drawn shapes."""
     out = []
     for k in m.frames:
         if not a <= k < b:
             continue
-        owner, ids, full = masks(cam, k - a, bake, dims, k)
-        seen = {"actor": share(owner, ids, full, m.who)}
+        owner, ids, full = exact(k, cam, a) if exact else masks(cam, k - a, bake, dims, k)
+        i, seen, order = k - a, {"actor": share(owner, ids, full, m.who)}, []
+        seen["actor_clear"], seen["body"] = clear(owner, ids, full, m.who), extent(owner, full, [m.who])
+        seen["face"], seen["face_size"] = head_seen(owner, ids, full, cam, i, bake, dims, m.who, k)
         if m.partner:
-            seen["partner"] = share(owner, ids, full, m.partner)
-            if m.what == "hug":                                  # two bodies in each other's arms cover one another; together they are the picture
+            seen["partner"], seen["partner_clear"] = share(owner, ids, full, m.partner), clear(owner, ids, full, m.partner)
+            seen["partner_face"], seen["partner_face_size"] = head_seen(owner, ids, full, cam, i, bake, dims, m.partner, k)
+            seen["pair"] = extent(owner, full, [m.who, m.partner])
+            if m.what == "hug":                                  # two bodies in each other's arms cover one another, so together they are the bodies of the picture; the faces are still measured one by one
                 both = full[m.who] | full[m.partner]
-                inside = np.s_[ROWS:2 * ROWS, ROWS:owner.shape[1] - ROWS]
-                seen["partner"] = max(seen["partner"], float(np.isin(owner[inside], [ids[m.who], ids[m.partner]]).sum() / both.sum()) if min(seen.values()) > .15 else 0)
-                seen["actor"] = max(seen["actor"], seen["partner"])
+                t, bt, l, r = frame_of(owner)
+                if min(seen["actor"], seen["partner"]) > .15:
+                    seen["actor"] = seen["partner"] = float(np.isin(owner[t:bt, l:r], [ids[m.who], ids[m.partner]]).sum() / both.sum())
+        near = set()
         if m.prop:
-            seen["prop"] = share(owner, ids, full, m.prop)
-        if k in m.points:
-            q, _ = cam.project(m.points[k][None], k - a)
-            x, y = int(q[0, 0] * ROWS + int(ROWS * cam.aspect) / 2 + ROWS), int(q[0, 1] * ROWS + ROWS / 2 + ROWS)
-            ok = ROWS <= y < 2 * ROWS and ROWS <= x < owner.shape[1] - ROWS
-            mine = [ids[n] for n in (m.who, m.partner, m.prop) if n in ids]
-            seen["contact"] = float(np.isin(owner[max(0, y - 2):y + 3, max(0, x - 2):x + 3], mine).mean()) if ok else 0.0
-        out.append({"frame": k, **{n: round(v, 2) for n, v in seen.items()},
-                    "covered_by": blockers(m, owner, ids, full, bake)})
+            seen["prop"], seen["prop_clear"], seen["prop_size"] = share(owner, ids, full, m.prop), clear(owner, ids, full, m.prop), extent(owner, full, [m.prop])
+        if m.prop and bake.props[m.prop]["gone"][k] < 1:
+            hold = [m.who, *([m.partner] if m.partner and m.what == "give" else [])]
+            r = bake.sizes.get(m.prop, .15)
+            part = []
+            for c in hold:
+                p, gap = touch_prop(bake, dims, c, m.prop, k)
+                v, who = touch_seen(owner, ids, cam, i, p, (c, m.prop), max(dims[c].limb * 2.4, r * .5))
+                part.append((v if gap <= reach(dims[c]) else 0.0, gap))
+                near |= who
+                order += behind(owner, ids, cam, i, bake, dims, c, m.prop, k)
+            seen["contact"], seen["gap"] = min(v for v, _ in part), max(g for _, g in part)
+            seen["holder"] = str(bake.props[m.prop]["held"][k])
+        elif m.partner and m.what in TOUCHING:
+            best = (0.0, set())
+            spots = touch_body(bake, dims, m.who, m.partner, k)
+            for p, gap in spots:
+                if gap <= reach(dims[m.who]):
+                    best = max(best, touch_seen(owner, ids, cam, i, p, (m.who, m.partner), dims[m.who].limb * 2.4), key=lambda v: v[0])
+            seen["contact"], seen["gap"], near = best[0], spots[0][1], best[1]
+        out.append({"frame": k, **{n: round(v, 3) if isinstance(v, float) else v for n, v in seen.items()}, "covered_by": sorted(set(blockers(m, owner, ids, full, bake)) | {n for n in near if n in bake.actors and n not in (m.who, m.partner)}),
+                    **({"order": order} if order else {})})
     return out
 
 
-def enough(s: dict, m: Moment | None = None) -> bool:
-    need = dict(LEAST)
-    if m and m.what in ("grab", "eat"):                          # a detail shot shows the object and the hand, not the whole person
-        need["actor"] = .10
-    return all(s[n] >= v for n, v in need.items() if n in s)
+def behind(owner, ids, cam, i: int, bake, dims, c: str, prop: str, k: int) -> list[str]:
+    """Compares the drawing order with the solved pose: a hand that is clearly nearer than the object must not vanish behind it."""
+    out, rows = [], owner.shape[0] // 3
+    if dims[c].hands != "hands":
+        return out
+    z0, r = float(cam.project(np.asarray(bake.props[prop]["pos"][k])[None], i)[1][0]), bake.sizes.get(prop, .15)
+    for side in "lr":
+        p = bake.actors[c].joints[k, [J[f"{side}_hand"]]]
+        q, z = cam.project(p, i)
+        x, y = (int(v) for v in place(q, cam.aspect, rows)[0])
+        if z[0] < z0 - .6 * r and 0 <= y < owner.shape[0] and 0 <= x < owner.shape[1] and np.linalg.norm(p[0] - bake.props[prop]["pos"][k]) < r * 2 and owner[y, x] == ids.get(prop, -1):
+            out.append(f"{side}_hand")
+    return out
+
+
+def lacking(s: dict, phase: Phase, kind: str, own: bool = False) -> list[dict]:
+    """What a frame is short of for one phase: {part, why, value, least}. kind is the type of the shot; own: the user framed it."""
+    need, out = list(phase.needs), []
+    if kind in DETAILS and phase.detail:                         # a close shot of the touch proves the touch, not that both people were seen
+        need = [n for n in need if n in ("prop", "contact")]
+
+    def short(part, why, value, least):
+        out.append({"part": part, "why": why, "value": value, "least": least})
+    for n in need:
+        v = s.get(n)
+        if v is None:
+            short(n, "not measured", None, LEAST[n])
+        elif n == "prop" and kind in DETAILS and s.get("prop_clear", 0) >= .6 and v >= .15:
+            pass                                                 # cropped on purpose, and nobody stands in front of it
+        elif v < LEAST[n]:
+            free = s.get(f"{n}_clear")
+            short(n, "apart" if n == "contact" and s.get("gap") is not None and v == 0 and s["gap"] > .12 else "covered" if n in ("contact", "face", "partner_face") or (free is not None and free < .6) else "outside the picture", v, LEAST[n])
+    if phase.gives_to and s.get("holder") != phase.gives_to:
+        short("holder", "not handed over" if "holder" in s else "not measured", s.get("holder"), phase.gives_to)
+    if not own and kind not in DETAILS:
+        for n, least, name in (("pair", phase.pair, "pair"), ("body", phase.body if not phase.pair else 0, "actor"), ("face_size", phase.face, "face"), ("partner_face_size", phase.face, "partner_face")):
+            if least and s.get(n) is not None and s[n] < least:
+                short(name, "too small", s[n], least)
+    return out
+
+
+def depth(lack: list[dict]) -> float:
+    """0..1: how far a frame is from being good enough."""
+    return max((1 - q["value"] / q["least"] if isinstance(q["value"], (int, float)) else 1.0 for q in lack), default=0.0)
+
+
+def plain(m: Moment, fps: float) -> list[Phase]:
+    """A moment without phases of its own: each of its frames is one, and asks for everybody and everything that takes part."""
+    need = ("actor", *(["partner"] if m.partner else []), *(["prop"] if m.prop else []), *(["contact"] if m.what in TOUCHING else []), *(["face", "partner_face"] if m.what == "hug" else []))
+    return [Phase(f"moment {i + 1}", (k - .1) / fps, (k + .1) / fps, need, bool(m.prop)) for i, k in enumerate(m.frames)]
+
+
+def evaluate(m: Moment, items: list[dict], bake, dims, exact=None, thin: bool = False, own: bool = False, only=None) -> list[dict]:
+    """The one judge of actions. For each phase: when it is, which shots are on screen, how many frames in a row show it, and what is
+    missing. thin looks at three frames of a phase, for planning; otherwise at every one. With exact masks the clearest stretch is
+    measured on the drawn shapes, and if that is not enough every frame is."""
+    out = []
+    for ph in m.phases or plain(m, bake.fps):
+        if only and not only(ph):
+            continue
+        fr, need = list(ph.frames(bake.fps, bake.n)), ph.need(bake.fps, bake.n)
+        if thin and len(fr) > 3:
+            pick = [fr[1], fr[len(fr) // 2], fr[-2]]
+            rows, runs = watch(m, ph, pick, items, bake, dims, None, own)
+            shown = max(runs, default=0) >= min(2 if need <= .6 * len(fr) else 3, len(pick))
+        else:
+            rows, runs = watch(m, ph, fr, items, bake, dims, None, own)
+            shown = max(runs, default=0) >= need
+            if exact:
+                good = [r[0]["frame"] for r in rows if not r[1]] or [r[0].get("frame", fr[0]) for r in rows]
+                mid = good[len(good) // 2] if good else fr[len(fr) // 2]
+                i = max(0, min(len(fr) - need, fr.index(mid) - need // 2))
+                few, runs = watch(m, ph, fr[i:i + need], items, bake, dims, exact, own)
+                shown = max(runs, default=0) >= need
+                rows = few if shown else rows
+                if not shown and len(fr) > need:
+                    rows, runs = watch(m, ph, fr, items, bake, dims, exact, own)
+                    shown = max(runs, default=0) >= need
+        bad = [q for q in rows if q[1]]
+        w = max(bad, key=lambda q: depth(q[1])) if bad else None
+        mid = rows[len(rows) // 2] if rows else None
+        out.append({"phase": ph.name, "must": ph.must, "from": round(fr[0] / bake.fps, 3), "to": round((fr[-1] + 1) / bake.fps, 3), "frames": [fr[0], fr[-1]], "frames_needed": need, "frames_seen": max(runs, default=0),
+                    "shots": [it["shot"].id for it in items if any(it["a"] <= k < it["b"] for k in fr)], "shown": bool(shown), "detail": ph.detail,
+                    "missing": [] if shown else w[1] if w else [{"part": "phase", "why": "no shot is on screen", "value": None, "least": None}],
+                    **({"worst": {**w[0], "seconds": round(w[0].get("frame", fr[0]) / bake.fps, 3), "shot": w[2]}} if w else {}), **({"middle": mid[0]} if mid else {}),
+                    "depth": 0.0 if shown else depth(w[1]) if w else 1.0, "blockers": sorted({c for q in bad for c in q[0].get("covered_by", [])}) if not shown else []})
+    return out
+
+
+def watch(m: Moment, ph: Phase, frames: list[int], items: list[dict], bake, dims, exact, own: bool) -> tuple[list[tuple[dict, list[dict], str]], list[int]]:
+    """(what each frame shows, what it lacks, its shot) and the good frames in a row of every shot. A cut starts the count again."""
+    rows, runs = [], []
+    for it in items:
+        here = [k for k in frames if it["a"] <= k < it["b"]]
+        if not here:
+            continue
+        args = (replace(m, frames=here), it["cam"], it["a"], it["b"], bake, dims)
+        got = [s for s in (look(*args, exact=exact) if exact else look(*args)) if s.get("frame", here[0]) in here]
+        run = best = total = 0
+        for s in got:
+            lack = lacking(s, ph, it["shot"].type, own)
+            rows.append((s, lack, it["shot"].id))
+            run = 0 if lack else run + 1
+            best, total = max(best, run), total + (not lack)
+        runs.append(total if ph.impact else best)                # one frame of impact may be carried by the poses on either side of it
+    return rows, runs
+
+
+def tell(rows: list[dict]) -> str:
+    """What is wrong with a phase, in plain words."""
+    r = rows[0]
+    q = max(r["missing"], key=lambda v: depth([v]))
+    at = f" at {r['worst']['seconds']:.1f}s" if "worst" in r else f" at {r['from']:.1f}s"
+    if q["part"] == "phase":
+        return f"no shot shows it{at}"
+    if q["part"] == "holder":
+        return f"the object has not changed hands{at}"
+    if isinstance(q["value"], (int, float)):
+        much = f"{q['value'] * 100:.0f}%"
+        return f"{WORDS.get(q['part'], 'both people together' if q['part'] == 'pair' else q['part'])} " + (f"fill{'' if q['part'] == 'pair' else 's'} only {much} of the picture's height" if q["why"] == "too small" else f"is {q['why']}" if q["why"] == "apart" else f"is {q['why']}, {much} visible") + at
+    return f"{WORDS.get(q['part'], q['part'])} was {q['why']}{at}"
 
 
 def headless(shot, cam, bake, a: int, b: int, dims) -> float:
@@ -211,64 +343,66 @@ def headless(shot, cam, bake, a: int, b: int, dims) -> float:
     return .45 * n
 
 
-def crowded(m: Moment, s: dict) -> bool:
+def crowded(s: dict) -> bool:
     """Seen well enough to be understood, and still a bystander stands in the picture of it."""
     return bool(s["covered_by"]) and (s["actor"] < .62 or s.get("prop", 1) < .62)
 
 
-def check_action(shot, cam, bake, a: int, b: int, dims) -> list[dict]:
-    """The shot that was made for a beat must show its decisive moments. A shot of somebody who watches is not asked for them."""
+def check_action(shot, cam, bake, a: int, b: int, dims, own: bool = False) -> list[dict]:
+    """The shot that was made for a beat must show the phases that happen while it is on screen. A shot of somebody who watches is not
+    asked for them, and a detail is only asked for what a detail can prove; the finished cut (coverage) asks for all of them."""
     if shot.type == "reaction" or not hasattr(cam, "eye"):
         return []
     out = []
     for m in moments(bake, dims):
         if m.beat != shot.start_beat or shot.subject not in (None, m.who, m.partner):
             continue
-        got = look(m, cam, a, b, bake, dims)
-        if shot.type == "insert":                                # a detail on purpose
-            bad = [s for s in got if s.get("contact", 1) < LEAST["contact"] or s.get("prop", 1) < .25]
-        else:
-            bad = [s for s in got if not enough(s, m)]
+        here = lambda p: p.must and len([k for k in p.frames(bake.fps, bake.n) if a <= k < b]) >= p.need(bake.fps, bake.n) and (p.detail or shot.type not in DETAILS)
+        bad = [r for r in evaluate(m, [{"shot": shot, "cam": cam, "a": a, "b": b}], bake, dims, thin=True, own=own, only=here) if not r["shown"]]
         if bad:
-            w = min(bad, key=lambda s: min(s[n] / v for n, v in LEAST.items() if n in s))
-            part = min((n for n in LEAST if n in w), key=lambda n: w[n] / LEAST[n])
-            out.append(issue("action_hidden", "warning", shot.id, f"The {m.what} is hard to see: only {w[part] * 100:.0f}% of the {part} is visible at {w['frame'] / bake.fps:.1f}s", "turn",
-                             depth=max(0.0, 1 - w[part] / LEAST[part]), beat=m.beat, who=m.who, covered_by=w["covered_by"], part=part))
+            w = max(bad, key=lambda r: r["depth"])
+            part = max(w["missing"], key=lambda q: depth([q]))
+            out.append(issue("action_hidden", "warning", shot.id, f"The {m.what.replace('_', ' ')} is hard to see ({w['phase']}): {tell([w])}", "turn",
+                             depth=min(1.0, max(.02, w["depth"])), beat=m.beat, who=m.who, covered_by=w["blockers"], part=part["part"], why=part["why"], phase=w["phase"], t=w.get("worst", {}).get("seconds", w["from"])))
     return out
 
 
-def coverage(items: list[dict], bake, dims) -> list[dict]:
-    """For every decisive moment of a scene: which shot is on screen, and whether it shows it. This is about the finished cut, so a
-    moment that falls into a reaction shot counts as not shown unless another of its frames is seen."""
-    out = []
+def exact_masks(scene, chars, bake, look_name: str):
+    """Masks from the drawn shapes, each worked out once."""
+    from . import idpass
+    kept: dict = {}
+
+    def owners(k, cam, a):
+        if (id(cam), k) not in kept:
+            kept[id(cam), k] = idpass.owners(scene, chars, bake, cam, k, k - a, a, look_name)
+        return kept[id(cam), k]
+    return owners
+
+
+def coverage(items: list[dict], bake, dims, scene=None, chars=None, look_name: str = "cartoon", own: bool = False, thin: bool = False) -> list[dict]:
+    """For every action of a scene: is each phase that tells it really seen in the finished cut? With scene and chars the drawn shapes
+    themselves are measured. own: the user chose these shots, so nobody argues about their size."""
+    out, exact = [], exact_masks(scene, chars, bake, look_name) if chars else None
     for m in moments(bake, dims):
-        best, where = None, []
-        for it in items:
-            got = look(m, it["cam"], it["a"], it["b"], bake, dims)
-            if got:
-                where.append(it["shot"].id)
-            for s in got:
-                if it["shot"].type == "insert":
-                    ok = s.get("contact", 1) >= LEAST["contact"] and s.get("prop", 1) >= .25
-                else:
-                    ok = enough(s, m)
-                if best is None or ok > best["ok"]:
-                    best = {**s, "ok": ok}
-        out.append({"beat": m.beat, "action": m.what, "who": m.who, "shots": where, "shown": bool(best and best["ok"]), **({"seen": {n: best[n] for n in LEAST if n in best}} if best else {})})
+        rows = evaluate(m, items, bake, dims, exact, thin, own)
+        lost = [r for r in rows if r["must"] and not r["shown"]]
+        weak = min((r.get("worst") or r.get("middle") or {} for r in (lost or [r for r in rows if r["must"]])), key=lambda s: min((s[n] / LEAST[n] for n in LEAST if s.get(n) is not None), default=0), default={})
+        out.append({"beat": m.beat, "action": m.what, "who": m.who, "shots": list(dict.fromkeys(s for r in rows for s in r["shots"])), "shown": bool(rows) and not lost, "seen": {n: round(weak[n], 2) for n in ("actor", "partner", "prop", "contact") if weak.get(n) is not None},
+                    "phases": rows, "measured_on": "drawn shapes" if exact else "rough shapes", **({"why": "; ".join(f"{r['phase']}: {tell([r])}" for r in lost)} if lost else {})})
     return out
 
 
-def in_the_way(bake, items: list[dict], dims) -> list[dict]:
+def in_the_way(bake, items: list[dict], dims, own: bool = False) -> list[dict]:
     """Bystanders that cover an action, worst first."""
-    out = []
+    out, all_ = [], moments(bake, dims)
     for it in items:
-        for f in check_action(it["shot"], it["cam"], bake, it["a"], it["b"], dims):
+        for f in check_action(it["shot"], it["cam"], bake, it["a"], it["b"], dims, own):
             q = f["facts"]
             out += [{**f, "facts": {**q, "blocker": c}} for c in q["covered_by"]]
-        for m in moments(bake, dims):
+        for m in all_:
             if m.beat == it["shot"].start_beat and it["shot"].type not in ("insert", "reaction"):
                 for s in look(m, it["cam"], it["a"], it["b"], bake, dims):
-                    if enough(s, m) and crowded(m, s):
+                    if crowded(s):
                         f = issue("action_crowded", "warning", it["shot"].id, f"Somebody stands in the picture of the {m.what}", "turn", depth=.3 * (1 - s["actor"]), beat=m.beat, who=m.who)
                         out += [{**f, "facts": {**f["facts"], "blocker": c}} for c in s["covered_by"]]
         for f in it.get("bad", []):                              # a face that no camera could free
@@ -277,7 +411,7 @@ def in_the_way(bake, items: list[dict], dims) -> list[dict]:
                 who = it["shot"].subject
                 owner, ids, _ = masks(it["cam"], k - it["a"], bake, dims, k)
                 q, _ = it["cam"].project(bake.actors[who].joints[k, [J["head"]]], k - it["a"])
-                x, y = int(q[0, 0] * ROWS + int(ROWS * it["cam"].aspect) / 2 + ROWS), int(q[0, 1] * ROWS + ROWS / 2 + ROWS)
+                x, y = (int(v) for v in place(q, it["cam"].aspect)[0])
                 part = owner[max(0, y - 6):y + 7, max(0, x - 6):x + 7]
                 out += [{**f, "facts": {"beat": it["shot"].start_beat, "who": who, "depth": .5, "blocker": c}} for c in bake.actors if c != who and part.size and (part == ids[c]).mean() > .1]
     return sorted(out, key=lambda f: -f["facts"]["depth"])
@@ -287,3 +421,6 @@ def last_place(bake, c: str, t: float) -> str | None:
     """The walk or run that brought somebody to where they stand at time t."""
     hit = [x for x in bake.timed if x.beat.character == c and x.beat.verb in TRAVEL and not x.way and x.t1 <= t + .1]
     return hit[-1].beat.id if hit else None
+
+
+__all__ = ["LEAST", "ROWS", "Moment", "body_lines", "check_action", "coverage", "evaluate", "in_the_way", "look", "masks", "moments", "unsupported"]

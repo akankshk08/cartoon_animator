@@ -2,7 +2,7 @@
 from __future__ import annotations
 import re, uuid
 from typing import Literal
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, field_validator, model_validator
 
 Mode = Literal["2d", "3d", "cinematic"]
 Lang = Literal["en", "hi", "kn"]
@@ -221,6 +221,7 @@ class Scene(Strict):
     shots: list[Shot] = []
     plan: ScenePlan = ScenePlan()
     storyline: str = Field("", max_length=80)
+    _hand_framed: bool = PrivateAttr(False)          # while a film is made: these shots are the user's own, so nothing re-frames them
 
 
 class Mix(Strict):

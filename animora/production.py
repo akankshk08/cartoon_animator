@@ -104,6 +104,8 @@ def build_scene(scene, chars, lines, p: Project, last: bool = False, stop=lambda
     scene.shots = [x for x in scene.shots if x.start_beat in known]
     if not scene.shots or min(scene.shots, key=lambda x: [b.id for b in scene.beats].index(x.start_beat)).start_beat != scene.beats[0].id:
         scene.shots = director.direct(scene, sc, p.mode)
+    else:
+        scene._hand_framed = True                      # from here on these shots are measured, never changed
     cut = lambda s, b: director.shot_ranges(s, b.timed, b.n, p.output.fps)
     scene, bk, found, m, moved = correct.restage(scene, sc, lines, bk, found, m, p.output.fps, p.output.size[0] / p.output.size[1], p.output.physics, cut, stop=stop)
     return scene, sc, bk, cut(scene, bk), found, m, log + moved
@@ -155,8 +157,8 @@ def plan_shots(scene, sc, bk, ranges, size, p: Project, cache: Path, corrections
     for k, (sh, a, b) in enumerate(ranges):
         if k and sh.transition != "cut" and a - items[-1]["a"] > ov * 2:
             a -= ov                                   # starts early, so the two pictures can overlap
-        sh, cam, bad, change = correct.frame(sh, bk, sc, a, b, size[0] / size[1])
-        if bad and items and sh.at and items[-1]["shot"].start_beat == sh.start_beat:      # no angle works: stay on the shot before instead of cutting here
+        sh, cam, bad, change = correct.frame(sh, bk, sc, a, b, size[0] / size[1], scene._hand_framed)
+        if bad and not scene._hand_framed and items and sh.at and items[-1]["shot"].start_beat == sh.start_beat:      # no angle works: stay on the shot before instead of cutting here
             prev = items[-1]
             keep, cam2, bad2, _ = correct.frame(prev["shot"], bk, sc, prev["a"], b, size[0] / size[1])
             if correct.cost(bad2) < correct.cost(bad):             # the longer shot was checked for the same action, so nothing is lost silently
@@ -165,10 +167,35 @@ def plan_shots(scene, sc, bk, ranges, size, p: Project, cache: Path, corrections
                 sh, a, cam, bad, change = keep, prev["a"], cam2, bad2, None
         if change:
             corrections.append(change)
-        problems += bad
-        key = shotlib.shot_key(scene, sc, bk, cam, a, b, p.mode, size, opts)
-        items.append({"shot": sh, "a": a, "b": b, "cam": cam, "key": key, "clip": cache / f"{key}.mp4", "frames": cache / key, "opts": dict(opts), "cut": not items or sh.transition == "cut" or b - a <= ov})
+        items.append({"shot": sh, "a": a, "b": b, "cam": cam, "bad": bad})
+    if not scene._hand_framed:
+        items, log = correct.cut_in(items, bk, sc, size[0] / size[1], p.output.fps)
+        corrections += log
+    for k, it in enumerate(items):
+        problems += it.pop("bad", [])
+        sh, key = it["shot"], shotlib.shot_key(scene, sc, bk, it["cam"], it["a"], it["b"], p.mode, size, opts)
+        it.update(key=key, clip=cache / f"{key}.mp4", frames=cache / key, opts=dict(opts), cut=not k or sh.transition == "cut" or it["b"] - it["a"] <= ov)
     return items
+
+
+def look_again(s, sc, bk, items, t0: float, p: Project, metrics, problems) -> None:
+    """Asks of the finished cut whether every phase of every action is seen, and turns each one that is not into a note with a time, a shot and a reason."""
+    fps, dims = p.output.fps, {c: Dims(sc[c]) for c in bk.actors}
+    exact = {"scene": s, "chars": sc, "look_name": p.output.look} if p.mode == "2d" else {}      # Blender's bodies are not drawn by the 2D renderer: rough shapes there, and the report says so
+    shown = staging.coverage(items, bk, dims, own=s._hand_framed, **exact)
+    for x in shown:
+        for ph in x["phases"]:
+            ph["seconds"] = round(t0 + ph.get("worst", {}).get("frame", ph["frames"][0]) / fps, 2)
+            ph["shot"] = ph.get("worst", {}).get("shot") or next(iter(ph["shots"]), None)
+        x["name"] = sc[x["who"]].name
+    metrics.setdefault("actions", {})[s.id] = shown
+    metrics.setdefault("not_measured", []).extend({"scene": s.id, **q} for q in staging.unsupported(bk))
+    told = {x["beat"] for x in shown}
+    problems[:] = [q for q in problems if not (q["code"] == "action_hidden" and q.get("facts", {}).get("beat") in told)]      # the plan's rough guess gives way to the verdict on the finished cut
+    for x in shown:
+        for ph in x["phases"]:
+            if ph["must"] and not ph["shown"]:
+                problems.append(qa.issue("action_not_shown", "warning", ph["shot"] or s.id, f"{x['name']}'s {x['action'].replace('_', ' ')} is in the script but its {ph['phase']} cannot be seen: {staging.tell([ph])}", beat=x["beat"], phase=ph["phase"], t=ph["seconds"]))
 
 
 def render_scene(s: dict, items, size, p: Project, work: Path, corrections, problems, metrics, ctl, engine_info) -> None:
@@ -271,11 +298,8 @@ def prepare(p: Project, chars, folder: Path, ctl, corrections, problems, metrics
         problems += found
         metrics["motion"][s.id] = m
         items = plan_shots(s, sc, bk, ranges, p.output.size, p, cache, corrections, problems)
-        shown = staging.coverage(items, bk, {c: Dims(sc[c]) for c in bk.actors})
-        metrics.setdefault("actions", {})[s.id] = shown
-        for x in shown:
-            if not x["shown"] and not any(q["code"] == "action_hidden" and q.get("facts", {}).get("beat") == x["beat"] for q in problems):
-                problems.append(qa.issue("action_not_shown", "warning", ", ".join(x["shots"]) or s.id, f"{sc[x['who']].name}'s {x['action']} is in the script but no shot shows its decisive moment", beat=x["beat"]))
+        if not draft:
+            look_again(s, sc, bk, items, t0, p, metrics, problems)
         built.append({"scene": s, "chars": sc, "bake": bk, "lines": lines, "t0": t0, "join": join, "items": items})
         t0 += bk.n / fps
         ctl.stage("Animating the characters", (i + 1) / len(p.scenes))
@@ -336,6 +360,7 @@ def produce(p: Project, chars: dict[str, Character], folder: Path, out: Path, ct
         best = max((i for s in built for i in s["items"]), key=lambda i: (i["shot"].type in ("two_shot", "medium"), i["b"] - i["a"]))
         t_best = next(s["t0"] for s in built if best in s["items"]) + (best["a"] + best["b"]) / 2 / p.output.fps
         edit.thumbnail(film, t_best, out / "thumbnail.jpg")
+        evidence(film, out, metrics)
         lap("edit_s")
         ctl.stage("Final inspection", 0)
         problems += qa.check_film(film, total, p.output.fps, size)
@@ -349,6 +374,18 @@ def produce(p: Project, chars: dict[str, Character], folder: Path, out: Path, ct
     return report
 
 
+def evidence(film: Path, out: Path, metrics, most: int = 24) -> None:
+    """A picture from the finished film for every phase that cannot be seen, at its worst moment."""
+    for f in out.glob("proof_*.jpg"):
+        f.unlink()
+    lost = [ph for rows in metrics.get("actions", {}).values() for x in rows for ph in x["phases"] if ph["must"] and not ph["shown"]]
+    for n, ph in enumerate(lost[:most]):
+        name = f"proof_{n + 1}.jpg"
+        edit.thumbnail(film, ph["seconds"], out / name)
+        if (out / name).is_file():
+            ph["still"] = name
+
+
 def summarise(p, built, problems, corrections, metrics, levels, lines, times, peak, engine_info, cached, frames, total, film, rights) -> dict:
     errors = [x for x in problems if x["level"] == "error"]
     rendered = sum(i.get("frames", 0) for i in engine_info)
@@ -357,7 +394,7 @@ def summarise(p, built, problems, corrections, metrics, levels, lines, times, pe
     warnings, craft = [x for x in problems if x["level"] != "error"], critic.review(built, p.output.fps)
     done = [c for c in corrections if c.get("solved", True)]
     every = [{"scene": k, **x} for k, v in metrics.get("actions", {}).items() for x in v]
-    acted = {"decisive_moments": len(every), "shown": sum(x["shown"] for x in every), "not_shown": [x for x in every if not x["shown"]]}
+    acted = {"decisive_moments": len(every), "shown": sum(x["shown"] for x in every), "not_shown": [x for x in every if not x["shown"]], "all": every, "not_measured": metrics.get("not_measured", [])}
     return {"film": p.title, "mode": p.mode, "made": datetime.now(timezone.utc).isoformat(timespec="seconds"), "status": "passed" if not errors else "needs_review",
             "duration_s": round(total, 2), "native_resolution": list(p.output.size), "upscaled": False, "fps": p.output.fps, "quality": p.output.quality, "language": p.output.language, "bytes": film.stat().st_size,
             "technical": {"errors": errors, "warnings": warnings, "audio": levels, "shots": metrics["shots"], "motion": metrics["motion"], "speech": speech},

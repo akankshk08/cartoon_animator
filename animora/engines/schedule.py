@@ -13,6 +13,7 @@ DUR = {"jump": 1.1, "sit": .9, "stand": .8, "fall": 1.5, "turn": .5, "climb": 1.
        "toss_up": 2.3, "drop": 1.4, "dance": 3.0, "wave": 1.3, "point": 1.1, "shrug": 1.0, "laugh": 1.7, "gasp": 1.0,
        "nod": .8, "shake_head": .9, "look": .7, "give": 1.7, "cheer": 1.5, "facepalm": 1.3, "push": 2.2, "pull": 2.4,
        "eat": 2.2, "roar": 1.9, "fly": 2.2, "punch": .95, "dodge": .9, "hug": 2.5, "high_five": 1.1, "sniff": 1.4, "cry": 2.2, "stumble": 1.2}
+HANDOVER = (.32, .46, .60)        # shares of a handover: held out, both have it, let go
 LED = "_lead"                   # marks a movement that follows from somebody else's action
 TRAVEL = ("walk", "run", "chase", "sneak")
 

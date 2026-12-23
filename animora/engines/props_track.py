@@ -4,7 +4,7 @@ import math
 import numpy as np
 from . import props as P
 from .locomotion import ss
-from .schedule import DUR
+from .schedule import DUR, HANDOVER
 from .physics import STYLES, bend, coast, flight, mass
 from .skeleton import J
 
@@ -216,7 +216,7 @@ class Track:
         a, z = self.f(t0), max(self.f(t0) + 8, self.f(t1))
         self.fill(a)
         m = z - a
-        k_out, k_take, k_free = (a + int(v * m) for v in (.32, .46, .60))
+        k_out, k_take, k_free = (a + int(v * m) for v in HANDOVER)
         end = min(self.n - 1, z)
         p0, p1 = carry_point(self.bodies[who], a, r), carry_point(self.bodies[other], end, r)
         between = (p0 + p1) / 2 + np.array([0, 0, .05])

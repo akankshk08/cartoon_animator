@@ -7,6 +7,8 @@ from ..schemas import Character, Shot
 from .face import smooth
 from .skeleton import J, Dims
 
+PAIR = {"hug", "give", "high_five"}                             # moments between two people: they fill about this much of the height
+PAIR_FILL, LEAD = .58, .09                                       # LEAD: free room in front of a push, as a share of the picture's width
 FOV = {"establishing": 38, "wide": 36, "medium": 32, "two_shot": 32, "close_up": 26, "extreme_close_up": 22, "over_shoulder": 34, "reaction": 27, "insert": 26}   # vertical degrees
 
 
@@ -65,19 +67,33 @@ def plan(shot: Shot, bake, chars: dict[str, Character], a: int, b: int, aspect: 
         who = who if subj in who else [subj, *who]
         box = [extent(bake.actors[c], D[c], a, b) for c in who]
         lo, hi, top = np.min([q[0] for q in box], axis=0), np.max([q[1] for q in box], axis=0), np.max([q[2] for q in box], axis=0)
+        x = next((q for q in bake.timed if q.beat.id == shot.start_beat), None)
+        pair = x is not None and shot.type == "two_shot" and x.beat.verb in PAIR
         for p in bake.props.values():
+            if pair and not np.isin(p["held"][a:b], who).any():
+                continue
             f = np.asarray(p["pos"][a:b])
             near = (np.abs(f[:, 0] - (lo + hi) / 2) < (4 if len(who) == len(ids) else (hi - lo) / 2 + .7)) & (f[:, 2] < top + 2.5)
             lo, hi = np.where(near, np.minimum(lo, f[:, 0] - .3), lo), np.where(near, np.maximum(hi, f[:, 0] + .3), hi)
             top = np.maximum(top, np.where(near, f[:, 2] + .3, 0))
         y = np.mean([seg[c][:, J["hips"], 1] for c in who], axis=0)
-        if shot.move != "track":                       # one steady frame that holds everything that happens
+        if pair:                                       # comes nearer together with them, then rests on the two; a tail that sways does not move the camera
+            m = np.stack([lo, hi, top, y], axis=1)
+            lo, hi, top, y = smooth(np.concatenate([np.repeat(m[:1], 12, axis=0), m, np.repeat(m[-1:], 12, axis=0)]), bake.fps * .8)[12:-12].T
+        elif shot.move != "track":                     # one steady frame that holds everything that happens
             lo, hi, top = np.full(n, lo.min()), np.full(n, hi.max()), np.full(n, top.max())
             y = np.full(n, y.mean())
         room = {"establishing": 1.38, "wide": 1.14, "two_shot": 1.04}[shot.type]
         tall = top * room * (1.12 if shot.type != "two_shot" else 1.0)
         size = np.maximum(tall, (hi - lo) * room * 1.06 / aspect)
         look = np.c_[(lo + hi) / 2, y, np.maximum(top * .5, size * (.40 if shot.type != "establishing" else .36))]
+        if pair:
+            crown = np.max([(seg[c][:, J["head"], 2] + D[c].head * 1.1).max() for c in who])
+            size = np.maximum(crown / PAIR_FILL, (hi - lo - 1.4 * max(D[c].head for c in who)) * 1.04 / aspect)      # near enough to read hands and faces on a phone
+            look[:, 2] = crown * .5 + size * .05
+        elif x is not None and x.haul and shot.type != "establishing":      # open space where the load is going
+            look[:, 0] += x.haul.dir[0] * size * aspect * LEAD
+            size = size * (1 + LEAD)
     else:
         k = {"medium": max(d.H * .84, d.head * 4.6), "close_up": d.head * 4.1, "reaction": d.head * 4.7, "extreme_close_up": d.head * 2.15, "over_shoulder": d.head * 5.2}[shot.type]
         size = np.full(n, k)
@@ -181,6 +197,10 @@ def insert_target(shot, bake, subj, d, a, b, n):
     if pid is None:
         return smooth(act.joints[a:b, J["head"]].copy(), 6)[:n], d.head * 4.5
     q = np.asarray(bake.props[pid]["pos"][a:b])[:n]
+    if x is not None and x.haul:                                 # the touch in the middle, with the whole head, the load and some way ahead
+        head, r = act.joints[a:b, J["head"]][:n], bake.sizes.get(pid, .15)
+        c = q * .5 + head * .5 + np.array([x.haul.dir[0], x.haul.dir[1], 0]) * r * .4
+        return smooth(c, bake.fps * .3), max(d.head * 3.6, float(np.quantile(np.minimum(np.linalg.norm(head - q, axis=1), d.H), .7)) * 1.3 + 2.4 * r + d.head * 1.6)
     hand = np.where((np.linalg.norm(act.joints[a:b, J["l_hand"]][:n] - q, axis=1) < np.linalg.norm(act.joints[a:b, J["r_hand"]][:n] - q, axis=1))[:, None], act.joints[a:b, J["l_hand"]][:n], act.joints[a:b, J["r_hand"]][:n])
     tip = hand if d.hands == "hands" else act.joints[a:b, J["head"]][:n]
     away = np.linalg.norm(tip - q, axis=1)[:, None]

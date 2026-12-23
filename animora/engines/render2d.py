@@ -121,28 +121,74 @@ def background_blur(cam: Camera, ci: int, H: int) -> float:
     return max(0.0, (34 - float(cam.fov[ci])) * .10) * H / 720 + cam.dof * H / 300
 
 
+def ink_of(scene: Scene, look: str) -> Ink:
+    """Line, light and shade of a scene's time of day."""
+    *_, sun, shade, _ = TIMES[scene.time]
+    return Ink(shade, light=sun if scene.time != "night" else shade, tint={"morning": .05, "day": 0, "sunset": .16, "night": .42}[scene.time],
+               light_dir=(.45, -.8) if scene.location != "room" else (-.4, -.8), look=look)
+
+
+def people(canvas, scene: Scene, chars: dict[str, Character], bake, cam: Camera, i: int, ci: int, W: int, H: int, first: int, look: str = "cartoon", ik: Ink | None = None) -> None:
+    """Bodies and objects in the order of the picture. canvas(name) gives the sheet for whoever is drawn next: the film uses one for
+    everybody, the check of what is visible (idpass.py) takes a new one each time, so the two can never disagree about order or pose."""
+    pg, ik = B.Page(cam, ci, W, H), ik or ink_of(scene, look)
+    f = cam.basis(ci)[2]
+    cam_yaw, anime = math.atan2(f[1], f[0]), look.startswith("anime")
+    order, drawn = stacking(bake, chars, cam, i, ci), set()
+
+    def thing(pid):
+        draw_prop(canvas(pid), pg, scene, pid, bake.props[pid], i, ik, H)
+        drawn.add(pid)
+    far_of = lambda pr, o: float((pr["pos"][i] - bake.actors[o].joints[i, J["chest"]]) @ f)
+    for c in order:
+        a = bake.actors[c]
+        for pid, pr in bake.props.items():                    # loose props behind this actor
+            if pid not in drawn and pr["held"][i] == "" and pr["pos"][i][1] > a.joints[i][J["hips"], 1] + .12:
+                thing(pid)
+        j, ap = anime2d.held(a, i, first, bake.fps) if anime else i, chars[c].appearance
+        k = .5 / math.tan(math.radians(cam.fov[ci]) / 2) / max(.3, float(cam.project(a.joints[i, [J["chest"]]], ci)[1][0])) * H
+        for pid, pr in bake.props.items():                    # carried on the side away from the camera, and further away than this body
+            o = pr["held"][i]
+            if o in bake.actors and pid not in drawn and far_of(pr, o) > .55 * Dims(chars[o]).girth and far_of(pr, c) > .3 * Dims(chars[c]).girth:
+                thing(pid)
+        cv = canvas(c)
+        anime2d.smear(cv, a, i, bake.fps, lambda v: pg.at(*v)[:2], (ik.c(ap.palette.fur), ik.c(ap.palette.cloth2 if ap.rig == "human" else ap.palette.fur)), k * Dims(chars[c]).H, H)
+        a = spoken(a, i, j)
+        near_arm = puppet2d.draw_puppet(cv, chars[c], a, j, cam, ci, H, (rgb(ik.light), ik.tint)) if puppet2d.ready(chars[c]) else hand_of(ap)(cv, chars[c], a, j, cam, ci, ik, H, cam_yaw)
+        later = order[order.index(c) + 1:]                    # somebody painted later may still stand behind what this one holds out
+        for pid, pr in bake.props.items():
+            o = pr["held"][i]
+            if o in order[:order.index(c) + 1] and pid not in drawn and not any(far_of(pr, n) < -Dims(chars[n]).girth for n in later):
+                thing(pid)
+        canvas(c)
+        near_arm()
+    for pid in bake.props:
+        if pid not in drawn:
+            thing(pid)
+
+
+def scenery(stage: list[dict], bake, eye_y: float) -> tuple[list[dict], list[dict]]:
+    """What grows in front of the people and what behind. Chosen once for a shot, from everybody's nearest and furthest place in the whole
+    scene, or plants would come and go; and nothing right in front of the lens, where it would cover the people."""
+    ys = [a.joints[:, J["hips"], 1] for a in bake.actors.values()]
+    line, deep = min((float(y.min()) for y in ys), default=0), max((float(y.max()) for y in ys), default=0)
+    return [q for q in stage if eye_y + .62 * (line - eye_y) < q["y"] < line - .3], [q for q in stage if q["y"] > deep + .25]
+
+
 def paint(scene: Scene, chars: dict[str, Character], bake, cam: Camera, i: int, ci: int, W: int, H: int, static: dict, look: str = "cartoon") -> np.ndarray:
     """One finished frame. i indexes the scene bake, ci the camera."""
     surf = static.setdefault("surface", skia.Surface(W, H))
     cv = surf.getCanvas()
     t = i / bake.fps
     pg = B.Page(cam, ci, W, H)
-    top, bot, near, far, sun, shade, light = TIMES[scene.time]
-    ik = Ink(shade, light=sun if scene.time != "night" else shade, tint={"morning": .05, "day": 0, "sunset": .16, "night": .42}[scene.time],
-             light_dir=(.45, -.8) if scene.location != "room" else (-.4, -.8), look=look)
+    _, _, near, far, sun, shade, _ = TIMES[scene.time]
+    ik = ink_of(scene, look)
     calm = effect_strength(look)
     anime, first = look.startswith("anime"), static.setdefault("first", i)
-    at = {c: anime2d.held(a, i, first, bake.fps) if anime else i for c, a in bake.actors.items()}
     wind = {"windy": 1.0, "rain": .5}.get(scene.weather, .15)
-    f = cam.basis(ci)[2]
-    cam_yaw = math.atan2(f[1], f[0])
     stage = static.setdefault("pieces", pieces(scene))
-    if "front" not in static:                                     # chosen once for a shot, or plants would come and go. What grows right in front of the lens would cover the people
-        line, eye_y = min((float(a.joints[:, J["hips"], 1].min()) for a in bake.actors.values()), default=0), float(cam.eye[ci][1])
-        static["front"] = [q for q in stage if eye_y + .62 * (line - eye_y) < q["y"] < line - .3]
-    if "behind" not in static:                                    # the same for the scenery behind: everybody's furthest place in the scene decides, not where they stand in this frame
-        deep = max((float(a.joints[:, J["hips"], 1].max()) for a in bake.actors.values()), default=0)
-        static["behind"] = [q for q in stage if q["y"] > deep + .25]
+    if "front" not in static:
+        static["front"], static["behind"] = scenery(stage, bake, float(cam.eye[ci][1]))
     # softened background layer: keeps attention on the actors in closer shots
     blur = background_blur(cam, ci, H)
     back = skia.Surface(W, H) if "back" not in static else static["back"]
@@ -182,36 +228,7 @@ def paint(scene: Scene, chars: dict[str, Character], bake, cam: Camera, i: int, 
             continue
         p = pr["pos"][i]
         shadow(cv, pg, [(p[0], p[1], next(q.size for q in scene.props if q.id == pid), p[2])], sh)
-    order = stacking(bake, chars, cam, i, ci)
-    drawn = set()
-    for c in order:
-        a = bake.actors[c]
-        for pid, pr in bake.props.items():                    # loose props behind this actor
-            if pid not in drawn and pr["held"][i] == "" and pr["pos"][i][1] > a.joints[i][J["hips"], 1] + .12:
-                draw_prop(cv, pg, scene, pid, pr, i, ik, H)
-                drawn.add(pid)
-        j = at[c]
-        ap = chars[c].appearance
-        k = .5 / math.tan(math.radians(cam.fov[ci]) / 2) / max(.3, float(cam.project(a.joints[i, [J["chest"]]], ci)[1][0])) * H
-        anime2d.smear(cv, a, i, bake.fps, lambda v: pg.at(*v)[:2], (ik.c(ap.palette.fur), ik.c(ap.palette.cloth2 if ap.rig == "human" else ap.palette.fur)), k * Dims(chars[c]).H, H)
-        far_of = lambda pr, o: float((pr["pos"][i] - bake.actors[o].joints[i, J["chest"]]) @ f)
-        for pid, pr in bake.props.items():                    # carried on the side away from the camera, and further away than this body
-            o = pr["held"][i]
-            if o in bake.actors and pid not in drawn and far_of(pr, o) > .55 * Dims(chars[o]).girth and far_of(pr, c) > .3 * Dims(chars[c]).girth:
-                draw_prop(cv, pg, scene, pid, pr, i, ik, H)
-                drawn.add(pid)
-        a = spoken(a, i, j)
-        near_arm = puppet2d.draw_puppet(cv, chars[c], a, j, cam, ci, H, (rgb(ik.light), ik.tint)) if puppet2d.ready(chars[c]) else hand_of(ap)(cv, chars[c], a, j, cam, ci, ik, H, cam_yaw)
-        later = order[order.index(c) + 1:]                    # somebody painted later may still stand behind what this one holds out
-        for pid, pr in bake.props.items():
-            o = pr["held"][i]
-            if o in order[:order.index(c) + 1] and pid not in drawn and not any(far_of(pr, n) < -Dims(chars[n]).girth for n in later):
-                draw_prop(cv, pg, scene, pid, pr, i, ik, H)
-                drawn.add(pid)
-        near_arm()
-    for pid, pr in bake.props.items():
-        if pid not in drawn:
-            draw_prop(cv, pg, scene, pid, pr, i, ik, H)
+    people(lambda name: cv, scene, chars, bake, cam, i, ci, W, H, first, look, ik)
     effects(cv, pg, bake, chars, i, t, H, mix(far, "#FFFFFF", .45))
     for q in static["front"]:
         B.piece(cv, pg, q, ik, scene, scene.time, t, wind)

@@ -61,7 +61,7 @@ def review(built: list[dict], fps: float) -> dict:
 
 
 def readiness(errors: list, warnings: list, craft: dict, rights: dict, output, commercial: bool, acted: dict | None = None) -> dict:
-    """Three separate answers. None of them replaces a person who watches the film."""
+    """One answer first, and under it the four separate questions it is made of. None of them replaces a person who watches the film."""
     low = [k for k, v in craft.items() if v["score"] < 50]
     need = []
     if errors:
@@ -73,5 +73,20 @@ def readiness(errors: list, warnings: list, craft: dict, rights: dict, output, c
         need.append(f"rendered at {output.height}p; most platforms expect 1080p")
     if commercial and rights["blockers"]:
         need.append("a licence question is open")
+    part = lambda bad, items, good="passed", what="failed": {"state": what if bad else good, "items": items}
+    parts = {"technical": part(errors, [{"text": e["detail"], "shot": e["where"], "t": e.get("facts", {}).get("t")} for e in errors if "detail" in e]),
+             "actions": part(lost, missing(lost)),
+             "rights": part(commercial and rights["blockers"], [{"text": str(b)} for b in rights["blockers"]] if commercial else []),
+             "delivery": part(output.height < 1080, [{"text": f"{output.height}p is a preview size; most platforms expect 1080p"}] if output.height < 1080 else [], what="preview only"),
+             "person": {"state": "open", "items": [{"text": "a person watches the whole film with sound"}]}}
     return {"technical": "passed" if not errors else "failed", "technical_warnings": len(warnings), "craft_score": round(sum(v["score"] for v in craft.values()) / max(1, len(craft))), "weak_points": low, "missing_actions": len(lost),
+            "not_measured": sorted({x["action"] for x in (acted or {}).get("not_measured", [])}),
+            "verdict": {"state": "not ready" if need else "waiting for a person", "parts": parts},
             "publication": "not ready" if need else "ready for a person to watch and approve", "still_needed": need + ["a person watches the whole film with sound"]}
+
+
+def missing(lost: list[dict]) -> list[dict]:
+    """One note for every phase that cannot be seen: what, in which shot, at which second, and a picture from the film."""
+    from .staging import tell
+    return [{"text": f"{x.get('name', x.get('who', 'Somebody'))}, {x['action'].replace('_', ' ')}, {ph['phase']}: {tell([ph])}", "shot": ph.get("shot"), "t": ph.get("seconds"), "still": ph.get("still")}
+            for x in lost for ph in x.get("phases", []) if ph.get("must", True) and not ph["shown"]]

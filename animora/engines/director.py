@@ -2,7 +2,7 @@
 from __future__ import annotations
 import math
 from ..schemas import Beat, Character, Mode, Scene, ScenePlan, Shot
-from .schedule import TRAVEL, Marks, beat_duration
+from .schedule import DUR, HANDOVER, TRAVEL, Marks, beat_duration, partner
 
 BIG = {"run", "chase", "jump", "fall", "dance", "push", "pull", "climb", "throw", "toss_up", "cheer", "fly", "roar", "punch", "dodge", "stumble"}
 HEAT = {"chase": .95, "run": .8, "fall": .85, "roar": .9, "punch": .9, "dodge": .85, "throw": .65, "toss_up": .55, "jump": .6, "fly": .65, "push": .6, "pull": .6, "climb": .55, "stumble": .6, "gasp": .6,
@@ -124,6 +124,11 @@ def direct(scene: Scene, chars: dict[str, Character], mode: Mode) -> list[Shot]:
         other = heard_by(beats, i, talk, d.marks) if b.kind == "line" else b.target if b.target in chars and b.target != me else next((t for t in talk if t != me), None) or next((x.character for x in beats[i + 1:] if x.kind == "line" and x.character != me), None)
         if i == 0:
             fast = b.verb in ("run", "chase", "fall", "fly")
+            if b.kind == "action" and (near := closer(b, chars, dur)) is not None:        # the first thing that happens is between two people
+                if near * dur >= .9:
+                    d.add(b, "establishing", me, "push_in", note="Where we are and who is here", transition="dissolve")
+                d.add(b, "two_shot", me, at=near if near * dur >= .9 else 0, group=[me, partner(b, chars)], note="Close enough to read hands and faces", transition="cut" if near * dur >= .9 else "dissolve")
+                continue
             if fast:
                 d.add(b, "wide", me, "track", note="Start in the middle of the action", transition="dissolve")
             else:
@@ -137,8 +142,7 @@ def direct(scene: Scene, chars: dict[str, Character], mode: Mode) -> list[Shot]:
                 z, s = min(.4, 1.6 / dur), d.side(me)
                 d.add(b, "wide", me, "track", at=z, height="low", group=[me], azimuth=8 * s, note="In with the one who acts")
                 if b.verb in ("push", "pull") and dur > 4:
-                    d.add(b, "insert", me, at=.55, azimuth=-14 * s, note="Hands on it: this is what makes it move")
-                    d.add(b, "wide", me, "track", at=.76, group=d.near(me), note="It gives way")
+                    effort(d, b, me, s)
             continue
         if b.kind == "pause":
             if (b.duration or .6) >= .9 and talk:
@@ -159,9 +163,26 @@ def direct(scene: Scene, chars: dict[str, Character], mode: Mode) -> list[Shot]:
             action_shot(d, b, me, other, s, hot, dur, before, cine, i)
         elif b.verb == "gasp" and beats[i - 1].verb in ("fall", "toss_up", "roar", "throw"):
             d.add(b, "reaction", me, azimuth=-12 * s, note="Somebody sees it happen")
-    if len(d.shots) > 2 and beats[-1].kind == "action" and beats[-1].verb in ("laugh", "hug", "dance", "cheer", "walk", "high_five", "eat"):
+    if len(d.shots) > 2 and beats[-1].kind == "action" and beats[-1].verb in ("laugh", "dance", "cheer", "walk", "eat"):
         d.shots[-1] = d.shots[-1].model_copy(update={"type": "wide" if len(ids) > 2 else "two_shot", "move": "crane_up" if cine else "pull_out", "group": ids[:12], "azimuth": 0, "note": "Let go of the scene: everybody, and room around them"})
     return d.shots
+
+
+def closer(b, chars, dur: float) -> float | None:
+    """For a hug or a handover: how far into the beat the closer picture should begin, just before the arms open or the thing is held out."""
+    if b.verb not in ("hug", "give") or not partner(b, chars):
+        return None
+    m = b.duration or DUR[b.verb]
+    return min(.95, max(0.0, dur - m + (.18 if b.verb == "hug" else (HANDOVER[0] - .14) * m)) / dur)
+
+
+def effort(d: "Board", b, me, s) -> None:
+    """A push or pull is told in three pictures: the way there, the strain at the contact until the load gives, and where it goes."""
+    h = d.marks.hauls.get(b.id)
+    at, free = (max(0.0, h.t_grip - .12) / h.total, min(h.t_move + .55, h.t_end - .2) / h.total) if h else (.42, .66)
+    if not h or h.t_move + .55 - h.t_grip >= .85:
+        d.add(b, "insert", me, at=min(.94, at), azimuth=-14 * s, note="On the contact: this is what makes it move")
+    d.add(b, "wide", me, "track", at=min(.95, free), group=[me], note="It gives way, with room where it is going")
 
 
 def line_shot(d: Board, b, me, other, s, hot, dur, lines, crowd, final, cine) -> None:
@@ -204,8 +225,7 @@ def action_shot(d: Board, b, me, other, s, hot, dur, before, cine, i) -> None:
     elif v in ("push", "pull"):
         d.add(b, "wide", me, "track", height="low", group=[me], azimuth=8 * s, note="Whole body against the weight")
         if dur > 2.6 and prop:
-            d.add(b, "insert", me, at=.42, azimuth=-14 * s, note="Hands on it: this is what makes it move")
-            d.add(b, "wide", me, "track", at=.66, group=d.near(me), note="It gives way")
+            effort(d, b, me, s)
     elif v in ("fall", "stumble"):
         d.add(b, "wide", me, "track", group=[me], note="Room for the whole fall")
         if other and dur > 1.4:
@@ -216,6 +236,11 @@ def action_shot(d: Board, b, me, other, s, hot, dur, before, cine, i) -> None:
             d.add(b, "reaction", other, at=.7, azimuth=-14 * d.side(other), height="high", note="What the roar does")
     elif v in ("jump", "fly", "climb"):
         d.add(b, "wide", me, "track", height="low" if v != "climb" else "eye", group=[me], note="From below, so it feels high")
+    elif closer(b, d.chars, dur) is not None:                     # first the way there, then the moment itself, near
+        at, pair = closer(b, d.chars, dur), [me, partner(b, d.chars)]
+        if at * dur >= .9:
+            d.add(b, "wide", me, "track", group=pair, note="They come together")
+        d.add(b, "two_shot", me, at=at if at * dur >= .9 else 0, group=pair, move="orbit" if v == "hug" and d.mode != "2d" else "static", note="Close enough to read hands and faces")
     elif v in ("throw", "toss_up", "give"):
         d.add(b, "two_shot" if other else "wide", me, group=d.near(me, target), note="Thrower, path and target in one frame")
     elif v in ("punch", "dodge", "hug", "high_five"):

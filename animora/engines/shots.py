@@ -11,8 +11,9 @@ from ..schemas import Character, Scene
 from . import edit, render2d
 from .camera import Camera
 
-RENDER_VERSION = 12          # raise when a renderer's look changes, so old cached shots are not reused
+RENDER_VERSION = 13          # raise when a renderer's look changes, so old cached shots are not reused
 
+EFFECT_S = 1.0                # dust, stars and lines of an event are gone after this long
 
 # Seconds without a finished picture before the graphics chip is given up. The first one includes preparing the chip, once per computer.
 GPU_FIRST, GPU_NEXT = 600, 240
@@ -27,20 +28,40 @@ class GpuTrouble(Exception):
     pass
 
 
+def _put(h, name: str, v, places: int) -> None:
+    """Adds one named table to a fingerprint, in a form that is the same on every computer: name, shape, then rounded numbers or whole words."""
+    v = np.asarray(v)
+    h.update(f"|{name}{list(v.shape)}:".encode())
+    if v.dtype.kind in "OUS":                                     # who holds it: the words themselves, never where they lie in memory
+        h.update(json.dumps(["" if q is None else str(q) for q in v.ravel().tolist()], ensure_ascii=False).encode())
+    else:
+        h.update((np.round(v.astype(float), places) + 0.0).astype("<f8").tobytes())
+
+
 def shot_key(scene: Scene, chars: dict[str, Character], bake, cam: Camera, a: int, b: int, mode: str, size, opts: dict) -> str:
-    h = hashlib.sha256()
+    """A fingerprint of everything that decides the picture of frames a..b, and of nothing else: what happens in other shots leaves it alone."""
+    h, a0 = hashlib.sha256(), max(0, a - 2)                       # two frames before the cut: speed smears look back that far
     look = {"v": RENDER_VERSION, "mode": mode, "size": list(size), "fps": bake.fps, "opts": opts, "set": [scene.location, scene.time, scene.weather],
-            "props": [p.model_dump() for p in scene.props], "chars": {c: [ch.appearance.model_dump(), ch.motion.model_dump(), *([ch.model.model_dump(exclude={"licence", "author", "facts"})] if ch.model and mode != "2d" else []), *([ch.art.model_dump(exclude={"licence", "author"})] if ch.art and mode == "2d" else [])] for c, ch in chars.items()}, "a": a, "n": b - a}
-    h.update(json.dumps(look, sort_keys=True).encode())
-    for v in (cam.eye, cam.look, cam.fov, cam.focus):
-        h.update(np.round(v, 5).tobytes())
+            "props": [p.model_dump() for p in scene.props], "chars": {c: [ch.appearance.model_dump(), ch.motion.model_dump(), *([ch.model.model_dump(exclude={"licence", "author", "facts"})] if ch.model and mode != "2d" else []), *([ch.art.model_dump(exclude={"licence", "author"})] if ch.art and mode == "2d" else [])] for c, ch in chars.items()}, "a": a, "n": b - a,
+            "long": sorted(getattr(bake, "logs", ())), "sizes": {k: round(v, 4) for k, v in sorted(getattr(bake, "sizes", {}).items())},
+            "events": [{k: e[k] for k in sorted(e)} for e in bake.events if a / bake.fps - EFFECT_S <= e["t"] <= b / bake.fps]}
+    h.update(json.dumps(look, sort_keys=True, default=str).encode())
+    for n in ("eye", "look", "fov", "focus"):
+        _put(h, f"camera.{n}", getattr(cam, n), 5)
     h.update(f"{cam.dof:.4f}{cam.aspect:.4f}".encode())
     for c in sorted(bake.actors):
-        for v in (q for q in vars(bake.actors[c]).values() if q is not None):
-            h.update(np.round(np.asarray(v[a:b], float), 4).tobytes())
+        for n, v in sorted(vars(bake.actors[c]).items()):
+            if v is not None:
+                _put(h, f"actor.{c}.{n}", v[a0:b], 4)
+    if mode == "2d" and bake.actors:                              # which bushes stand in front of the people depends on the whole scene
+        for n, row in zip(("front", "behind"), render2d.scenery(render2d.pieces(scene), bake, float(cam.eye[0][1]))):
+            _put(h, n, [[q["x"], q["y"]] for q in row], 3)
+    for e in look["events"]:                                      # dust stays where a foot landed, also when that was before the cut
+        if e["t"] * bake.fps < a and e.get("who") in bake.actors:
+            _put(h, "dust", bake.actors[e["who"]].joints[min(bake.n - 1, int(e["t"] * bake.fps)), 0], 3)
     for p in sorted(bake.props):
-        h.update(np.round(np.asarray(bake.props[p]["pos"][a:b], float), 4).tobytes())
-        h.update(np.round(np.asarray(bake.props[p]["roll"][a:b], float), 4).tobytes())
+        for n, v in sorted(bake.props[p].items()):
+            _put(h, f"prop.{p}.{n}", v[a0:b], 4)
     return h.hexdigest()[:24]
 
 

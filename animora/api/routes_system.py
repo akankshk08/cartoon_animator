@@ -132,6 +132,8 @@ def send(f, media, name: str | None = None):
 
 @r.get("/renders/{rid}/files/{name}")
 def file(rid: Pid, name: str, download: bool = False):
+    if re.fullmatch(r"proof_\d{1,2}\.jpg", name):                # pictures of what cannot be seen
+        return send(jobs.render_folder(rid) / name, "image/jpeg")
     if name not in FILES:
         raise store.NotFound("That file does not exist.")
     d = jobs.render_folder(rid)
