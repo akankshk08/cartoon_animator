@@ -31,7 +31,7 @@ def main() -> int:
     m = json.loads(raw)
     p, cast = Project.model_validate(m["project"]), {c["id"]: Character.model_validate(c) for c in m["cast"]}
     s = p.scenes[int(k)].model_copy(deep=True)
-    merge(s, p.story)
+    merge(s, p.story, {i: c.name for i, c in cast.items()}, p.scenes) if "names" in merge.__code__.co_varnames else merge(s, p.story)
     p = p.model_copy(update={"id": f"short_{name}_{k}", "scenes": [s]})
     p.output.quality, p.output.height = "custom", a.height
 

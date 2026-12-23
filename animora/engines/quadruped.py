@@ -2,7 +2,7 @@
 from __future__ import annotations
 import math
 import numpy as np
-from .locomotion import Body, cheat, ss, wrap
+from .locomotion import Body, cheat, same_side, ss, wrap
 from .rigs import manner
 from .skeleton import J, JOINTS, chain, ik, unit
 
@@ -180,7 +180,7 @@ def pose(ch, body, act: dict, reach: list, hand, n: int, fps: float):
             c = c * (1 - w) + want * w
             dirn = unit(goal - c + away * d.mouth * 2)
             hp = hp * (1 - w) + -math.asin(np.clip(dirn[2], -1, 1)) * w
-            hy = hy * (1 - w) + wrap(math.atan2(dirn[1], dirn[0]) - y) * w
+            hy = hy * (1 - w) + same_side(wrap(math.atan2(dirn[1], dirn[0]) - y), hy) * w
         c[2] = max(c[2], d.head * .92)
         neckline[k] = [base + (c - base) * u - up * d.neck * .22 * math.sin(math.pi * u) * (1 if goal is None else .3) for u in np.linspace(0, .85, 5)]
         head[k] = (y + hy, hp, hr)

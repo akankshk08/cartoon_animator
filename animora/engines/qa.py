@@ -3,7 +3,7 @@ from __future__ import annotations
 import colorsys, math, re
 import numpy as np
 from ..schemas import Character, Scene
-from . import edit
+from . import edit, masks
 from .camera import whole
 from .qa_motion import check_bake, issue, muzzle_points                                # noqa: F401  (part of this module's interface)
 from .skeleton import J, Dims
@@ -53,19 +53,15 @@ def check_camera(shot, cam, bake, a: int, b: int, chars) -> list[dict]:
             out.append(issue("group_cropped", "warning", shot.id, f"{', '.join(chars[c].name for c in lost)} should be in this shot and is not", "widen"))
     ks = range(0, len(cam.eye), 5)
     hid = back = lens = block = 0
+    inside = False
     dims = {c: Dims(chars[c]) for c in bake.actors}
     least = .15 if shot.type in ("close_up", "medium", "reaction") else -.22          # near shots need more than a bare profile
     for k in ks:
         hd = bake.actors[who].joints[a + k, J["head"]]
         xy, z = cam.project(hd[None], k)
         hid += any(covers(cam, k, whole(o, a + k), dims[q].head * .8, xy[0], z[0] - .2) or trunk_covers(cam, k, o, a + k, dims[q], xy[0], z[0], d.head) for q, o in bake.actors.items() if q != who)
-        for q, o in bake.actors.items():                         # somebody right in front of the lens fills the picture
-            if q != who:
-                pt, near = cam.project(whole(o, a + k), k)
-                r = Dims(chars[q]).girth / np.maximum(near, .05) * .5 / math.tan(math.radians(cam.fov[k]) / 2)
-                if ((near > 0) & (r > .42) & (np.abs(pt[:, 0]) - r < .3 * cam.aspect) & (np.abs(pt[:, 1]) - r < .3)).any():
-                    lens += 1
-                    break
+        w = masks.in_the_way(cam, k, bake, dims, who, a + k)      # somebody right in front of the lens fills the picture
+        lens, inside = lens + (w > .42), inside or w >= 1
         for pid, q in bake.props.items():                        # a big object can hide a face as well as a neighbour can
             if q["held"][a + k] or q["gone"][a + k] >= 1:
                 continue
@@ -82,7 +78,9 @@ def check_camera(shot, cam, bake, a: int, b: int, chars) -> list[dict]:
         out.append(issue("face_hidden", "warning", shot.id, f"Somebody stands in front of {chars[who].name} for {hid / len(ks):.0%} of the shot", "turn", depth=hid / len(ks)))
     if block / len(ks) > .35:
         out.append(issue("face_hidden", "warning", shot.id, f"An object stands in front of {chars[who].name} for {block / len(ks):.0%} of the shot", "turn", depth=block / len(ks)))
-    if lens / len(ks) > .12:
+    if inside:
+        out.append(issue("camera_in_body", "error", shot.id, "The camera touches a body, which fills the picture with one colour", "turn", depth=max(.2, lens / len(ks))))
+    elif lens / len(ks) > .12:
         out.append(issue("lens_blocked", "warning", shot.id, f"Somebody passes right in front of the camera for {lens / len(ks):.0%} of the shot", "turn", depth=lens / len(ks)))
     if back / len(ks) > .6 and shot.type not in ("establishing", "wide", "two_shot"):
         out.append(issue("back_of_head", "warning", shot.id, f"{chars[who].name} turns away from the camera for {back / len(ks):.0%} of the shot", "turn", depth=back / len(ks)))

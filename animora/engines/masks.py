@@ -7,6 +7,7 @@ import numpy as np
 from .qa_motion import muzzle_points
 from .skeleton import J
 
+TOUCH = .3                                                       # m: nearer than this a body is only a patch of colour
 ROWS = 108                                                       # height of the masks
 CHAINS = (("hips", "chest", "neck", "head"), ("chest", "l_sho", "l_elb", "l_hand"), ("chest", "r_sho", "r_elb", "r_hand"), ("hips", "l_hip", "l_knee", "l_foot"), ("hips", "r_hip", "r_knee", "r_foot"))
 
@@ -88,6 +89,28 @@ def masks(cam, i: int, bake, dims, k: int) -> tuple[np.ndarray, dict[str, int], 
         full[name] = one > 0
         owner[full[name]] = n
     return owner, ids, full
+
+
+def distance(cam, i: int, bake, dims, c: str, k: int) -> float:
+    """How far the lens is from the surface of a body; below zero it is inside."""
+    e, least = np.asarray(cam.eye[i], float), math.inf
+    for pts, r in body_lines(bake.actors[c], dims[c], k):
+        p = np.asarray(pts, float).reshape(-1, 3)
+        q = p[1:] - p[:-1] if len(p) > 1 else np.zeros((1, 3))
+        p = p[:-1] if len(p) > 1 else p
+        t = np.clip(((e - p) * q).sum(1) / np.maximum((q * q).sum(1), 1e-9), 0, 1)[:, None]
+        least = min(least, float(np.linalg.norm(p + t * q - e, axis=1).min() - r))
+    return least
+
+
+def in_the_way(cam, i: int, bake, dims, subject: str, k: int) -> float:
+    """0..1: how much of the picture is lost to somebody who stands between the lens and the subject. 1 when the lens touches a body."""
+    if min(distance(cam, i, bake, dims, c, k) for c in bake.actors) < TOUCH:
+        return 1.0
+    owner, ids, _ = masks(cam, i, bake, dims, k)
+    t, b, l, r = frame_of(owner)
+    z = {c: float(cam.project(a.joints[k, [J["hips"]]], i)[1][0]) for c, a in bake.actors.items()}
+    return max((float((owner[t:b, l:r] == ids[c]).mean()) for c in z if c != subject and z[c] < z[subject]), default=0.0)
 
 
 def frame_of(owner) -> tuple[int, int, int, int]:

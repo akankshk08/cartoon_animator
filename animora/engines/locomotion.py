@@ -11,6 +11,14 @@ def wrap(a: float) -> float:
     return (a + math.pi) % (2 * math.pi) - math.pi
 
 
+def same_side(rel: float, now: float, most: float = 1.3) -> float:
+    """How far a head turns towards something at the angle rel. For something behind the back it stays on the side to which it is
+    already turned, instead of swinging round the front, and no neck turns further than most."""
+    if abs(rel) > 1.9 and rel * now < 0:
+        rel -= math.copysign(2 * math.pi, rel)
+    return max(-most, min(most, rel))
+
+
 def cheat(yaw: float, k: float = .42, limit: float = 1.0) -> float:
     """Open the pose toward the audience, as stage actors do. limit = furthest turn away from the viewer."""
     a = wrap(yaw - CAMERA_YAW) * (1 - k)

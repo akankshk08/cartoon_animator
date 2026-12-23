@@ -107,6 +107,7 @@ def has_filter(name: str) -> bool:
 
 def final(parts: list[Path], joins: list[str], durations: list[float], audio: Path, out: Path, mode: str, fps: float, srt: Path | None, burn: bool, crf: int = 17) -> None:
     """Joins the parts (cut, dissolve or fade), grades, adds sound and subtitles, and encodes once at high quality."""
+    srt = srt if srt is not None and srt.stat().st_size else None          # a film in which nobody speaks has no subtitles, and FFmpeg refuses an empty file
     cmd = [settings.ffmpeg, "-y", "-loglevel", "error"]
     for s in parts:
         cmd += ["-i", s]

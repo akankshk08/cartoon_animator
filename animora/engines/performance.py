@@ -8,7 +8,7 @@ from ..schemas import Character, Scene
 from . import cloth, contact, handshape, quadruped, serpent
 from .face import FI, face_tracks, smooth
 from .gestures import POSTURE, REST, RESTS, gesture
-from .locomotion import CAMERA_YAW, Body, cheat, ss, wrap
+from .locomotion import CAMERA_YAW, Body, cheat, ss, same_side, wrap
 from .physics import effort, footprint, separate
 from .schedule import DUR, TRAVEL, Marks, Timed, parse_xy, partner, schedule, step_to, touch
 from .skeleton import J, JOINTS, LOG, LOG_TURN, Dims, ik, unit
@@ -586,7 +586,9 @@ def _actor(c, ch, chars, body, timed, n, fps, energy, speaking, cues, emo, prop,
     ly = body.lying
     heads0 = np.c_[body.root, np.full(n, d.H * .78)]
     gyaw, gpitch = _gaze(c, body, timed, n, fps, speaking, prop, head_pos, heads0)
-    want = np.array([np.clip(wrap(cheat(gyaw[k], .30, .92 if not body.moving[k] else 1.25) - body.yaw[k]), -1.15, 1.15) for k in range(n)])
+    want = np.zeros(n)
+    for k in range(n):
+        want[k] = same_side(float(wrap(cheat(gyaw[k], .30, .92 if not body.moving[k] else 1.25) - body.yaw[k])), want[k - 1] if k else 0.0, 1.15)
     wantp = np.clip(gpitch * .6, -.45, .42)
     lag = smooth(np.c_[want, wantp], fps * .10)
     wag = np.maximum(wag, body.flap * .2)
@@ -711,7 +713,7 @@ def _biped(ch, body, act, reach, hand, twist, head_pos, rooms, c, n, fps):
                 neckline[k] += bend * np.linspace(.82, 1, 5)[:, None]
                 dirn = unit(goal - centre + away * d.mouth * 2)
                 pitch = pitch * (1 - w) - math.asin(np.clip(dirn[2], -1, 1)) * w
-                turn += float(wrap(math.atan2(dirn[1], dirn[0]) - y - turn)) * w * .8      # the snout points at what it touches; a little of the turn towards the audience stays
+                turn += (same_side(float(wrap(math.atan2(dirn[1], dirn[0]) - y)), turn) - turn) * w * .8      # the snout points at what it touches; a little of the turn towards the audience stays
                 err[k] = 0
         head[k] = (y + turn, pitch, act["roll"][k] + side[k] * .2)
         jt = joints[k]
