@@ -1,6 +1,8 @@
 """The camera must stay out of bodies, and heads must not swing round the front to look at something behind them."""
-import math
+import math, sys
+from pathlib import Path
 import numpy as np
+import pytest
 from animora.engines import masks, performance, qa
 from animora.engines.camera import Camera
 from animora.engines.locomotion import same_side
@@ -60,3 +62,21 @@ def test_no_head_snaps_when_a_pushed_load_lies_behind():
             bk = performance.bake(s, {"a": a}, {}, 24)
             v = np.abs(np.diff(np.unwrap(bk.actors["a"].head[:, 0]))).max() * 24
             assert v < 22, (kind, x, v)
+
+
+@pytest.mark.parametrize("spoken", [.8, 1.0, 1.24])
+def test_making_room_never_sends_anybody_out_of_the_scene(spoken):
+    """Several animals round one load, one accident after another: bystanders used to be pushed on and on, up to 7 m."""
+    from animora.engines.physics import MOST_ASIDE
+    from animora.engines.qa_motion import all_feet
+    folder = Path(__file__).parent.parent
+    sys.path.insert(0, str(folder / "scripts"))
+    import acting2d
+    p, chars = acting2d.load("six")
+    s, ch = acting2d.excerpt(p, chars, 1, 4, 7)                    # push, two falls, a line
+    bk = performance.bake(s, ch, {b.id: {"dur": spoken, "cues": [], "env": []} for b in s.beats if b.kind == "line"}, 24, p.output.physics)
+    for c, a in bk.actors.items():
+        assert np.abs(a.joints[:, 0, 1] - s.marks[c][1]).max() < MOST_ASIDE + .7, c
+        F = all_feet(a, Dims(ch[c]))
+        on = (a.planted[1:] & a.planted[:-1])[:, :F.shape[1]]
+        assert (np.linalg.norm(np.diff(F[:, :, :2], axis=0), axis=2) * on).max() < .02, c

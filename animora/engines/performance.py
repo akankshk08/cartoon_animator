@@ -291,6 +291,8 @@ def keep_apart(bodies, timed, scene, chars, n, fps) -> None:
         k = slice(int(x.t0 * fps), int(x.t1 * fps) + 1)
         if x.haul:                                               # whoever pushes keeps to the line, and so does the load
             busy[who][max(0, k.start - int(.5 * fps)):k.stop] = 1      # back on the line before the push starts
+        elif x.beat.verb == "fall":                              # nobody who tumbles can step aside: the others do
+            busy[who][k] = 1
         elif x.beat.verb == "hug" and other in bodies:           # they stay close until one of them moves on
             z = next((y.t0 for y in timed if y.t0 >= x.t1 - .01 and y.beat.character in (who, other) and (y.beat.verb in TRAVEL or y.haul)), n / fps)
             m = free.setdefault(frozenset((who, other)), np.zeros(n, bool))

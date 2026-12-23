@@ -75,11 +75,11 @@ def drawn(render2d, s, cast, bk, frames, who, cam_at, W: int, H: int, look: str)
     """What is really painted of these characters (tails, ears, wings and skirts too): one mask per frame, against the same empty floor."""
     import numpy as np
     from dataclasses import replace
-    seen, bare, s = [], replace(bk, actors={}, props={}), s.model_copy(update={"props": []})
+    seen, bare, s = [], replace(bk, actors={}, props={}, events=[]), s.model_copy(update={"props": []})
     for i in frames:
         cam = cam_at(i)
         k = i if len(cam.fov) > 1 else 0
-        only = replace(bk, actors={c: a for c, a in bk.actors.items() if c in who}, props={})
+        only = replace(bk, actors={c: a for c, a in bk.actors.items() if c in who}, props={}, events=[])
         a, b = (np.asarray(render2d.paint(s, {c: cast[c] for c in q.actors}, q, cam, int(i), int(k), W, H, {}, look)).astype(int) for q in (only, bare))
         lower = np.abs(a - b).max(axis=2) > 60                      # the shadow on the floor is not the character
         seen.append(lower)
@@ -216,6 +216,18 @@ def turnaround(args) -> None:
             print(f, "cut off: " + str(cut) if cut else "")
 
 
+def one_accident(s, p, chars) -> None:
+    """Stored films may hold one accident as two falls; the copy is corrected, the film is not. Each version does it with its own code."""
+    try:
+        from animora.story.accidents import merge
+    except ImportError:
+        return
+    try:
+        merge(s, p.story, {i: c.name for i, c in chars.items()}, p.scenes)
+    except TypeError:                                              # an older version
+        merge(s, p.story)
+
+
 def clips(args) -> None:
     from animora.audio import dsp
     from animora.engines import performance, render2d
@@ -228,11 +240,7 @@ def clips(args) -> None:
         film, k, a, b, who = CLIPS[name]
         p, chars = load(film)
         s, cast = excerpt(p, chars, k, a, b)
-        try:                                                       # stored films may hold one accident as two falls; the copy is corrected, the film is not
-            from animora.story.accidents import merge
-            merge(s, p.story)
-        except ImportError:
-            pass
+        one_accident(s, p, chars)
         q = p.model_copy(update={"scenes": [s]})
         voices = Path(args.voices or out.parent / "voices") / film
         lines = production.record_lines(q, chars, voices, voices)
@@ -291,11 +299,7 @@ def dump(args) -> None:
         film, k, a, b, who = CLIPS[name]
         p, chars = load(film)
         s, cast = excerpt(p, chars, k, a, b)
-        try:
-            from animora.story.accidents import merge
-            merge(s, p.story)
-        except ImportError:
-            pass
+        one_accident(s, p, chars)
         voices = Path(args.voices or out.parent / "voices") / film
         lines = production.record_lines(p.model_copy(update={"scenes": [s]}), chars, voices, voices)
         bk = performance.bake(s, cast, lines, FPS, p.output.physics)

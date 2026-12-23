@@ -374,6 +374,10 @@ class Body:
         """Moves the whole track by off (n,2) without making a planted foot slide. Somebody who stands and has to give way takes real side steps."""
         if not np.abs(off).max() > 1e-4:
             return
+        t = int(.6 * self.fps)
+        if self.n > 3 * t:                                       # the way aside ends before the scene does, or there is no time left for the last step
+            u = np.arange(2 * t) / (2 * t)
+            off = np.concatenate([off[:-2 * t], np.stack([np.interp(self.n - 2 * t + (u - u * u / 2) * 2 * t, np.arange(self.n), off[:, q]) for q in (0, 1)], axis=1)])
         self.root += off
         n, m, far = self.n, max(4, round(.20 * self.fps)), .16 * (self.d.leg or .3)
         long = np.zeros((n, self.legs), bool)

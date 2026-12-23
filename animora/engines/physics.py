@@ -212,6 +212,25 @@ def footprint(d, yaw: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return np.maximum(long * c, wide * s) + d.limb, np.maximum(wide * c, long * s * .85) + d.limb
 
 
+MOST_ASIDE = 2.4                                                 # m: nobody leaves the scene to make room
+
+
+def crowding(tracks: dict, fix: dict, size: dict, fps: float, fixed: dict, free: dict | None) -> tuple[float, float]:
+    """(how much all pairs together share one place, the deepest overlap in m)."""
+    lost, worst, ids = 0.0, 0.0, list(tracks)
+    for i, a in enumerate(ids):
+        for b in ids[i + 1:]:
+            v = np.abs(tracks[b] + fix[b] - tracks[a] - fix[a])
+            gx, gy = size[a][0] + size[b][0] - v[:, 0], size[a][1] + size[b][1] - v[:, 1]
+            deep = (gx > 0) & (gy > .01) & ~((free or {}).get(frozenset((a, b)), np.zeros(len(v), bool)))
+            if a in fixed and b in fixed:
+                deep &= fixed[a] * fixed[b] < 1
+            if deep.any():
+                worst = max(worst, float(gy[deep].max()))
+                lost += float(gy[deep].max()) + .02 * float(deep.sum()) / fps
+    return lost, worst
+
+
 def separate(tracks: dict, size: dict, moving: dict, fps: float, fixed: dict | None = None, free: dict | None = None) -> dict[str, np.ndarray]:
     """Sideways offsets (n,2) in depth that keep standing or passing bodies, and pushed objects, from sharing one place.
     size: name -> (half x, half y); fixed: name -> (n,) 1 while that body must keep to its line (it is pushing something); free: pair -> frames in which the two belong together."""
@@ -219,8 +238,14 @@ def separate(tracks: dict, size: dict, moving: dict, fps: float, fixed: dict | N
     ids, fixed = list(tracks), fixed or {}
     fix = {c: np.zeros_like(tracks[c]) for c in ids}
     still = {c for c in ids if c.startswith("load") and np.ptp(tracks[c], axis=0).max() < .1}      # an object that nobody pushes is only an obstacle
-    for turn in range(14):
-        worst = 0.0
+    chosen, best = {}, (math.inf, fix)
+    for turn in range(30):
+        lost, worst = crowding(tracks, fix, size, fps, fixed, free)
+        far = max((float(np.abs(v).max()) for v in fix.values()), default=0.0)
+        if lost + .03 * far < best[0]:                           # more rounds may make a crowd worse: the best one counts, not the last
+            best = lost + .03 * far, {c: v.copy() for c, v in fix.items()}
+        if worst < .02:
+            break
         for i, a in enumerate(ids):
             for b in ids[i + 1:]:
                 fa, fb = (fixed.get(q, np.zeros(len(tracks[q]))) for q in (a, b))
@@ -229,7 +254,6 @@ def separate(tracks: dict, size: dict, moving: dict, fps: float, fixed: dict | N
                 deep = (gx > 0) & (gy > .01) & (fa * fb < 1) & ~(free or {}).get(frozenset((a, b)), np.zeros(len(tracks[a]), bool))
                 if not deep.any():
                     continue
-                worst = max(worst, float(gy[deep].max()))
                 edge = np.flatnonzero(np.diff(np.r_[0, deep.astype(int), 0]))
                 meets = [[int(e0), int(e1)] for e0, e1 in zip(edge[::2], edge[1::2])]
                 for q in range(len(meets) - 1, 0, -1):          # nobody steps aside, back and aside again: near meetings are one
@@ -244,6 +268,9 @@ def separate(tracks: dict, size: dict, moving: dict, fps: float, fixed: dict | N
                     if near and ga != gb and not {a, b} & still:
                         room = .30 * float(np.median(size[b if ga else a][1]))      # they face the audience, so the head reaches further forward than the hips
                         side = 1.0 if ga else -1.0               # on nearly the same line: whoever makes room for work goes behind it, not between it and the audience
+                    past = chosen.setdefault((a, b), [])         # a side once taken is kept, or somebody between two others is sent to and fro
+                    side = next((q for e0, e1, q in past if e0 < s1 and s0 < e1), side)
+                    past.append((s0, s1, side))
                     m = int(.9 * fps)
                     w = np.zeros(len(v))
                     need = gy + room + np.abs(v[:, 1]) - side * v[:, 1]
@@ -256,6 +283,5 @@ def separate(tracks: dict, size: dict, moving: dict, fps: float, fixed: dict | N
                     wa = smooth(wa.astype(float)[:, None], fps * .35)[:, 0]
                     fix[a][:, 1] -= side * q * wa
                     fix[b][:, 1] += side * q * (1 - wa)
-        if worst < .02:
-            break
-    return fix
+        fix = {c: np.clip(v, -MOST_ASIDE, MOST_ASIDE) for c, v in fix.items()}
+    return best[1]
