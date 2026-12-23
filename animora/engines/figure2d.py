@@ -184,7 +184,7 @@ def upright(ch, d, act, i, fwd, left, g, old) -> list:
         out.append(A.paw(f"paw{h}", L[3], d, toe, left, pitch, f"leg{h}", "shoe" if human else "dark", (2.25, 1.22, .92)))
         S, E, W = (j[J[f"{s}_{q}"]] for q in ("sho", "elb", "hand"))
         out.append(tube(f"arm{h}", [S, S + (E - S) * .5, E, E + (W - E) * .5, W], np.array([1.30, 1.18, 1.04, .98, .74]) * d.limb, "fur", 16, group=f"arm{h}", ends=(1, .4)))
-        out += hand(d, E, W, fwd, left, sg, h)
+        out += hand(d, E, W, fwd, left, sg, h, act, i)
         if a.clothing in ("shirt", "dress") and d.hands == "hands":
             out.append(tube(f"sleeve{h}", [S - unit(E - S) * d.limb * .25, S + (E - S) * .32, S + (E - S) * .66], np.array([1.42, 1.72, 1.86]) * d.limb, "cloth", 10, group=f"arm{h}", ends=(1, .10)))
     if dressed:
@@ -194,15 +194,56 @@ def upright(ch, d, act, i, fwd, left, g, old) -> list:
     return out
 
 
-def hand(d, elb, wrist, fwd, left, sg, h) -> list:
-    """A hand that reads from far away: a soft palm, the fingers as one curved shape with a loose first finger, and a thumb."""
+def hand(d, elb, wrist, fwd, left, sg, h, act=None, i: int = 0) -> list:
+    """A hand that reads from far away: a soft palm, the fingers as one curved shape with a loose first finger, and a thumb.
+    Five finished poses (relaxed, open, support, grip, press) are blended by the weights of the performance. The fingers of a hand
+    that holds something close round the thing itself, wherever it is."""
     q = unit(wrist - elb)
     side = unit(cross(q, UP), tuple(fwd))
     palm, r = cross(side, q), d.limb * 1.22
     grp = f"arm{h}"
-    c = wrist + q * r * .62
     t = unit(UP * .75 + q * .45 + fwd * .35)
+    # path of the fingers, of the first finger, of the thumb, and the middle of the palm; all in palm sizes from the wrist
+    relaxed = [q * .62 + side * .10, q * 1.57 + side * .12, q * 2.17 + side * .10 - palm * .36], [q * .62 - side * .40, q * 1.57 - side * .62, q * 2.04 - side * .72 - palm * .20], [q * .30, q * .45 + t * .85, q * .85 + t * 1.18], q * .62
+    poses, w = [relaxed], [1.0]
+    if act is not None and act.x_grip is not None:
+        g = act.x_grip[i, h]
+        w = [max(0.0, 1.0 - float(g.sum())), *(float(v) for v in g)]
+        to = act.x_hold[i, h] - wrist
+        n = unit(to - q * float(to @ q), tuple(-palm))            # from the hand to the thing, square to the forearm: this is where the palm looks
+        o = unit(cross(q, n), tuple(side))
+        o = o if float(o @ UP) >= 0 else -o                       # the thumb is on the upper side
+        flat = float(np.clip(np.linalg.norm(to) / (2.2 * r) - .35, 0, 1))      # the fingers lie along something big and close right round something thin
+        up = unit(UP - q * float(UP @ q) * .6)
+        poses += [([q * .62 - o * .08, q * 1.62 - o * .16, q * 2.42 - o * .22 - n * .10], [q * .62 + o * .34, q * 1.60 + o * .66, q * 2.22 + o * .98 - n * .08], [q * .25 + o * .20, q * .55 + o * 1.00, q * .72 + o * 1.62 + n * .10], q * .62),
+                  ([q * .62, q * 1.55 - UP * .10, q * 2.20 + UP * .26], [q * .62 + side * .40, q * 1.55 + side * .58, q * 2.10 + side * .62 + UP * .24], [q * .30, q * .62 + UP * .62, q * 1.02 + UP * 1.02], q * .62 - UP * .10),
+                  ([q * .62 - o * .10, q * (1.36 + .24 * flat) - o * .12 + n * (.30 - .12 * flat), q * (1.44 + .86 * flat) - o * .16 + n * (1.12 - .62 * flat)], [q * .62 + o * .34, q * (1.30 + .22 * flat) + o * .52 + n * (.26 - .10 * flat), q * (1.42 + .66 * flat) + o * .70 + n * (1.02 - .56 * flat)], [q * .25 + o * .20, q * .62 + o * (.80 + .20 * flat) + n * .30, q * .98 + o * (.70 + .66 * flat) + n * (1.05 - .55 * flat)], q * .55),
+                  ([q * .36, q * .52 + up * .92, q * .44 + up * 1.72], [q * .36 + side * .40, q * .52 + side * .62 + up * .86, q * .44 + side * .74 + up * 1.52], [q * .28 - side * .30, q * .46 - side * .84 + up * .22, q * .46 - side * 1.12 + up * .56], q * .34)]
+    mix = lambda j: wrist + r * sum(np.array(p[j]) * k for p, k in zip(poses, w))
+    f0, f1, th, c = (mix(j) for j in range(4))
+    busy = 1 - w[0]
+    if busy > .25:                                               # a hand at work shows its fingers, a resting one is a soft mitten
+        apart = o * r * .34 * min(1, (busy - .25) / .5)
+        return [ball(f"palm{h}", c, np.c_[q, side, palm], (r * 1.02, r * .96, r * .66), "fur", group=grp),
+                *(tube(f"finger{h}{j + 2}", f0 + np.outer([.2, .7, 1.0], apart) * s, np.array([.52, .42, .33]) * r, "fur", 8, group=grp, up=palm) for j, s in enumerate((-1.5, -.45, .6))),
+                tube(f"finger{h}1", f1, np.array([.44, .38, .30]) * r, "fur", 8, group=grp, up=palm),
+                tube(f"thumb{h}", th, np.array([.46, .38, .28]) * r, "fur", 8, group=grp)]
     return [ball(f"palm{h}", c, np.c_[q, side, palm], (r * 1.02, r * .96, r * .66), "fur", group=grp),
-            tube(f"finger{h}0", [c + side * r * .10, c + q * r * .95 + side * r * .12, c + q * r * 1.55 + side * r * .10 - palm * r * .36], np.array([.70, .62, .40]) * r, "fur", 8, 1.0, .72, group=grp, up=palm),
-            tube(f"finger{h}1", [c - side * r * .40, c + q * r * .95 - side * r * .62, c + q * r * 1.42 - side * r * .72 - palm * r * .20], np.array([.42, .36, .28]) * r, "fur", 8, group=grp, up=palm),
-            tube(f"thumb{h}", [wrist + q * r * .30, wrist + q * r * .45 + t * r * .85, wrist + q * r * .85 + t * r * 1.18], np.array([.46, .38, .28]) * r, "fur", 8, group=grp)]
+            tube(f"finger{h}0", f0, np.array([.70, .62, .40]) * r, "fur", 8, 1.0, .72, group=grp, up=palm),
+            tube(f"finger{h}1", f1, np.array([.42, .36, .28]) * r, "fur", 8, group=grp, up=palm),
+            tube(f"thumb{h}", th, np.array([.46, .38, .28]) * r, "fur", 8, group=grp)]
+
+
+def pressed(parts: list, act, i: int, R: float) -> list:
+    """A face that is pushed against something gives way: what would go into the load is flattened and swells to the sides."""
+    if act.x_press is None or act.x_press[i, 6] < .02:
+        return parts
+    at, n, w = act.x_press[i, :3], act.x_press[i, 3:6], float(act.x_press[i, 6])
+    for p in parts:
+        if isinstance(p, Part) and p.name != "skull":
+            r = p.r.mean(axis=1)
+            over = np.maximum(0, (p.path - at) @ n + r * .70) * w
+            if over.max() > 0:
+                p.path = p.path - n * np.minimum(over, R * .7)[:, None]
+                p.r = p.r * (1 + .45 * np.minimum(1, over / (R * .5)))[:, None]
+    return parts

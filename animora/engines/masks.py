@@ -72,6 +72,13 @@ def masks(cam, i: int, bake, dims, k: int) -> tuple[np.ndarray, dict[str, int], 
             if tr["held"][k] in bake.actors:
                 body = float(cam.project(bake.actors[tr["held"][k]].joints[k, [J["hips"]]], i)[1][0])
                 z = body - .01 if z < body + .55 * dims[tr["held"][k]].girth else z      # in front of its holder, unless it hangs on the far side
+            for c in bake.actors:
+                if "by" in tr and f"|{c}|" in tr["by"][k]:           # whoever works on it from this side is drawn over it
+                    z = max(z, float(cam.project(bake.actors[c].joints[k, [J["hips"]]], i)[1][0]) + .01)
+            if p in bake.boxes:                                      # square corners
+                rows_ = [at + np.array([[-.72 * r, 0, h * r], [.72 * r, 0, h * r]]) for h in (-.72, -.24, .24, .72)]
+                things.append((z, p, [(q, r * .28) for q in rows_]))
+                continue
             things.append((z, p, [(bake.body_of(p, k), r)]))
     owner, ids, full = np.zeros(shape, np.uint8), {}, {}
     for n, (_, name, lines) in enumerate(sorted(things, key=lambda q: -q[0]), 1):

@@ -11,7 +11,7 @@ from .camera import Camera, whole
 from .creature2d import draw_creature
 from .draw2d import Ink, col, draw_character, fill, ink, mix, rgb
 from .figure_ink import draw_figure
-from .props2d import draw_prop
+from .props2d import draw_prop, glow
 from .sets import TIMES, pieces
 from .skeleton import J, Dims
 
@@ -143,7 +143,7 @@ def people(canvas, scene: Scene, chars: dict[str, Character], bake, cam: Camera,
     for c in order:
         a = bake.actors[c]
         for pid, pr in bake.props.items():                    # loose props behind this actor
-            if pid not in drawn and pr["held"][i] == "" and pr["pos"][i][1] > a.joints[i][J["hips"], 1] + .12:
+            if pid not in drawn and pr["held"][i] == "" and ("by" in pr and f"|{c}|" in pr["by"][i] or pr["pos"][i][1] > a.joints[i][J["hips"], 1] + .12):
                 thing(pid)
         j, ap = anime2d.held(a, i, first, bake.fps) if anime else i, chars[c].appearance
         k = .5 / math.tan(math.radians(cam.fov[ci]) / 2) / max(.3, float(cam.project(a.joints[i, [J["chest"]]], ci)[1][0])) * H
@@ -228,6 +228,8 @@ def paint(scene: Scene, chars: dict[str, Character], bake, cam: Camera, i: int, 
             continue
         p = pr["pos"][i]
         shadow(cv, pg, [(p[0], p[1], next(q.size for q in scene.props if q.id == pid), p[2])], sh)
+    for p in scene.props:
+        glow(cv, pg, p, bake.props[p.id]["pos"][i], float(bake.props[p.id]["gone"][i]))
     people(lambda name: cv, scene, chars, bake, cam, i, ci, W, H, first, look, ik)
     effects(cv, pg, bake, chars, i, t, H, mix(far, "#FFFFFF", .45))
     for q in static["front"]:

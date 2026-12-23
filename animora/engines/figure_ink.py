@@ -161,6 +161,7 @@ def draw_figure(cv, ch, act, i, cam, ci, ik: Ink, H, cam_yaw):
     d, lens, pal, a = Dims(ch), Lens(cam, ci, H), colours(ch), ch.appearance
     parts = figure2d.shapes(ch, act, i)
     head, hp = head_parts(ch, act, i)
+    hp = figure2d.pressed(hp, act, i, head.R)
     chest = act.joints[i, J["chest"]]
     k = .5 / math.tan(math.radians(cam.fov[ci]) / 2) / max(.2, float(lens(chest)[1][0])) * H
     w = max(1.0, min(H * .0052, k * d.H * .0080)) * (.74 if ik.anime else 1)
@@ -273,9 +274,28 @@ def draw_figure(cv, ch, act, i, cam, ci, ik: Ink, H, cam_yaw):
             pen.mass(groups[g], alpha=grown(a0, float(np.hypot(*(a1 - a0)))) if not covered or a.rig == "human" else None)
             if g.startswith("wing"):
                 quills(pen, [x for x in groups[g] if x[0].name.startswith("feather")], lens)
+            creases(pen, [x[0] for x in groups[g] if x[0].name.startswith("finger")], lens)
             if f"sleeve{g[3:]}" in named:
                 cuff(pen, named[f"sleeve{g[3:]}"], lens)
     return front
+
+
+def creases(pen, fingers, lens):
+    """Short lines between the fingers of a hand at work. A resting hand is drawn as one soft shape and has none."""
+    if len(fingers) < 4:
+        return
+    rows = [lens(p.path)[0] for p in fingers]
+    n = len(rows[0])
+    for a, b in ((rows[0], rows[1]), (rows[1], rows[2])):
+        gap = np.linalg.norm(a - b, axis=1)
+        mid = ((a + b) / 2)[n // 3:]
+        if gap[-1] < 2.2 * pen.w:                                # too small or seen from the side: a line would only be dirt
+            continue
+        path = skia.Path()
+        path.moveTo(*mid[0])
+        for p in mid[1:]:
+            path.lineTo(*p)
+        pen.cv.drawPath(path, ink(pen.ik.line(pen.pal.get(fingers[0].colour, fingers[0].colour)), max(1.0, pen.w * .8)))
 
 
 def union(paths) -> skia.Path:

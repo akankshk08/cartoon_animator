@@ -70,20 +70,34 @@ def embrace(timed, bodies: dict, prop: dict, reach: dict, sizes: dict, fps: floa
             if load:                                              # the object goes to one hand and out of the way; the other arm hugs
                 tr, size = prop[load], sizes[load]
                 old = tr["pos"].copy()
-                hang = -left * (d.girth + size * 1.2) - np.array([*go, 0]) * d.girth * .5 - np.array([0, 0, d.torso * .75])
+                side = np.zeros((n, 3))                           # an arm that hangs down a little behind the hip, clear of both faces
+                side[:, :2] = body.root - (left * (d.girth * .95 + size * .5) + np.array([*go, 0]) * (d.girth * .35 + size * .6))[:2]
+                side[:, 2] = np.maximum(size, d.foot + d.leg - body.drop + d.torso * .86 * np.cos(np.minimum(1.2, body.lean)) - d.arm * .92 - size * .3)
                 stay = np.flatnonzero((tr["held"][k1:] != me) | (np.linalg.norm(body.root[k1:] - body.root[k1], axis=1) > .05))
                 rest = k1 + int(stay[0]) if len(stay) else n + int(fps)
-                low = np.where(np.arange(n) >= k1, .62 * (1 - ss((np.arange(n) - rest + .4 * fps) / (.4 * fps))), 0)      # still close together: the object stays at the side, not in the other's face
+                low = np.where(np.arange(n) >= k1, (1 - ss((np.arange(n) - rest + .4 * fps) / (.4 * fps))), 0.0)      # still close together: the object stays at the side, not in the other's face
                 on = np.flatnonzero((tr["held"] == me) & (np.maximum(w, low) > 0))
-                tr["pos"][on] += np.maximum(w, low)[on, None] * hang
+                tr["pos"][on] += np.maximum(w, low)[on, None] * (side - old)[on]
                 for r_ in reach[me]:
                     if r_.get("carry") or "attach" in r_:
-                        r_.setdefault("free", []).append((a, z))
-                pts[a:z, 0] = pts[a:z, 0] * w[a:z, None] + (old[a:z] + left * size * .92) * (1 - w[a:z, None])
+                        r_.setdefault("free", []).append((a, max(z, min(n, rest))))
+                pts[a:z, 0] = pts[a:z, 0] * w[a:z, None] + (old[a:z] + left * size * .80) * (1 - w[a:z, None])
                 if d.hands == "hands":
                     reach[me].append({"k0": a, "k1": z, "in": 0, "out": 0, "pts": pts, "only": 0, "size": 0})
             else:
-                reach[me].append({"k0": a, "k1": z, "in": max(1, k0 - a), "out": max(1, z - k1), "pts": pts, "size": 0})
+                put = {"k0": a, "k1": z, "in": max(1, k0 - a), "out": max(1, z - k1), "pts": pts, "size": 0}
+                if d.hands == "hands":                            # one arm lets go after the other
+                    for h in (0, 1):
+                        reach[me].append({**put, "only": h, "k0": a + h * int(.08 * fps), "k1": min(n, z + (1 - h) * int(.14 * fps))})
+                else:
+                    reach[me].append(put)
+            if d.spec.wings:                                      # wings close round the other body like arms
+                round_ = pts.copy()
+                for k in range(a, z):
+                    m, r = belly(o, k)
+                    for h, s in ((0, 1), (1, -1)):
+                        round_[k, h] = m + left * s * r * 1.05 + np.array([*go, 0]) * r * .55 + np.array([0, 0, r * .25])
+                reach[me].append({"k0": a, "k1": min(n, z + int(.12 * fps)), "in": max(1, k0 - a), "out": max(1, z - k1), "pts": round_, "size": 0, "wing": True, "carry": True})
             reach[me].sort(key=lambda q: q["k0"])
         out.append({"kind": "hug", "beat": x.beat.id, "who": who, "other": other, "k0": bodies[who].i(t0 + .16), "k1": bodies[who].i(t1 - .08)})
     return out

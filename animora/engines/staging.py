@@ -58,6 +58,10 @@ def surface(bake, prop: str, p: np.ndarray, k: int) -> tuple[np.ndarray, float]:
         u = line[-1] - line[0]
         q = line[0] + u * float(np.clip((p - line[0]) @ u / (u @ u), 0, 1))
     way = p - q
+    if prop in bake.boxes:                                       # flat sides: up on the edge of a box is still at the box
+        near = np.clip(way, -r, r)
+        out = float(np.linalg.norm(way - near))
+        return q + near, out or float(np.abs(way).max()) - r
     far = float(np.linalg.norm(way))
     return q + way / max(1e-6, far) * min(far, r), far - r
 
@@ -68,12 +72,16 @@ def touch_point(bake, dims, who: str, prop: str, k: int) -> np.ndarray:
 
 def touch_prop(bake, dims, who: str, prop: str, k: int) -> tuple[np.ndarray, float]:
     """(point, gap in metres) where somebody is closest to an object."""
+    return touches_prop(bake, dims, who, prop, k)[0]
+
+
+def touches_prop(bake, dims, who: str, prop: str, k: int) -> list[tuple[np.ndarray, float]]:
+    """The same for both hands, or for snout, lips, forehead and wings: closest first."""
     found = []
     for p, r in tips(bake.actors[who], dims[who], k):
         q, far = surface(bake, prop, p, k)
-        found.append((far - r, q))
-    gap, q = min(found, key=lambda v: v[0])
-    return q, max(0.0, gap)
+        found.append((q, max(0.0, far - r)))
+    return sorted(found, key=lambda v: v[1])
 
 
 def touch_body(bake, dims, a: str, b: str, k: int) -> list[tuple[np.ndarray, float]]:
@@ -186,9 +194,9 @@ def look(m: Moment, cam, a: int, b: int, bake, dims, exact=None) -> list[dict]:
             r = bake.sizes.get(m.prop, .15)
             part = []
             for c in hold:
-                p, gap = touch_prop(bake, dims, c, m.prop, k)
-                v, who = touch_seen(owner, ids, cam, i, p, (c, m.prop), max(dims[c].limb * 2.4, r * .5))
-                part.append((v if gap <= reach(dims[c]) else 0.0, gap))
+                spots = touches_prop(bake, dims, c, m.prop, k)   # one real touch that can be seen is enough; a hidden second hand takes nothing away
+                v, who = max((touch_seen(owner, ids, cam, i, p, (c, m.prop), max(dims[c].limb * 2.4, r * .5)) for p, gap in spots if gap <= reach(dims[c])), key=lambda u: u[0], default=(0.0, set()))
+                part.append((v, spots[0][1]))
                 near |= who
                 order += behind(owner, ids, cam, i, bake, dims, c, m.prop, k)
             seen["contact"], seen["gap"] = min(v for v, _ in part), max(g for _, g in part)

@@ -11,7 +11,7 @@ from ..schemas import Character, Scene
 from . import edit, render2d
 from .camera import Camera
 
-RENDER_VERSION = 13          # raise when a renderer's look changes, so old cached shots are not reused
+RENDER_VERSION = 14          # raise when a renderer's look changes, so old cached shots are not reused
 
 EFFECT_S = 1.0                # dust, stars and lines of an event are gone after this long
 

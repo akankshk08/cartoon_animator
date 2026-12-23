@@ -5,11 +5,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 import numpy as np
 from ..schemas import Character, Scene
-from . import cloth, contact, quadruped, serpent
+from . import cloth, contact, handshape, quadruped, serpent
 from .face import FI, face_tracks, smooth
 from .gestures import POSTURE, REST, RESTS, gesture
 from .locomotion import CAMERA_YAW, Body, cheat, ss, wrap
-from .physics import footprint, separate
+from .physics import effort, footprint, separate
 from .schedule import DUR, TRAVEL, Marks, Timed, parse_xy, partner, schedule, step_to, touch
 from .skeleton import J, JOINTS, LOG, LOG_TURN, Dims, ik, unit
 from .rigs import spec
@@ -36,6 +36,9 @@ class Actor:
     x_tail: np.ndarray = None
     x_wings: np.ndarray = None
     x_cloth: np.ndarray = None    # rings of a skirt, from the hips to the hem
+    x_grip: np.ndarray = None     # n, 2, 4: how far each hand is open, carrying, closed or flat against something (handshape.py)
+    x_hold: np.ndarray = None     # n, 2, 3: the middle of what the hand is busy with
+    x_press: np.ndarray = None    # n, 7: where a face is pressed against a load, which way, and how firmly
 
 
 @dataclass
@@ -49,6 +52,7 @@ class Bake:
     sizes: dict[str, float] = field(default_factory=dict)      # radius of every object
     contacts: list[dict] = field(default_factory=list)         # planned touches between two people, and how close they came
     logs: set[str] = field(default_factory=set)                # objects that are much longer than they are thick
+    boxes: set[str] = field(default_factory=set)               # objects with flat sides
 
     def body_of(self, pid: str, k: int) -> np.ndarray:
         """Points through the middle of an object: one for a round thing, a row from end to end for a log."""
@@ -139,15 +143,26 @@ def _bodies(scene, chars, timed, n, fps, physics="cartoon"):
             t1 = x.t0 + h.t_move
             body.haul(t1, x.t0 + h.t_end, end, heading, lambda t: h.progress(t - x.t0))
             ka, kb = body.i(x.t0 + h.t_walk), body.i(x.t1)
+            sink = 2 * min(.45 * body.d.leg, max(0.0, body.d.foot + body.d.leg - body.d.girth * 1.12)) / max(body.d.half, .1)      # how far the shoulders can go down before the chest is on the ground
+            ex, efforts = min(1.3, body.style.exaggeration), effort(h, np.arange(n) / fps - x.t0)
             for k in range(ka, kb):                              # brace, strain, lean into it, straighten up
                 t = k / fps - x.t0
                 w = float(ss((t - h.t_walk) / .32) * ss((h.total - t) / .40))
-                try_ = np.clip((t - h.t_grip) / max(.1, h.t_move - h.t_grip), 0, 1)      # rocks back and throws its weight in, once or twice, before the load gives
-                heave = -.13 * math.sin(2 * math.pi * try_ * h.tries) * (1 - .4 * try_) + .012 * min(1.5, h.load) * math.sin(t * 38) * (0 < try_ < 1)
+                try_ = np.clip((t - h.t_grip) / max(.1, h.t_move - h.t_grip), 0, 1)
+                e = float(efforts[k])                            # gathers itself and throws its weight in, once or twice, before the load gives
+                heave = (.85 if body.legs == 4 else .16) * e + .012 * min(1.5, h.load) * math.sin(t * 38) * (0 < try_ < 1)
                 gone = np.clip((t - h.t_end) / .42, 0, 1)                                # the resistance is suddenly gone: a lurch, then upright
                 heave += .10 * math.sin(math.pi * min(1, gone * 1.6)) * min(1, h.load + .4)
                 body.lean[k] = body.lean[k] * (1 - w) + (h.c.lean * (1 if not h.pull else .55 if body.d.hands != "mouth" else -.3) + heave * (-1 if h.pull else 1)) * w
-                body.drop[k] += (h.c.drop + .05 * body.d.leg * math.sin(math.pi * try_)) * w
+                late = -math.sin(math.pi * np.clip((t - h.t_move) / .8, 0, 1)) * min(1, h.load + .3)      # the load breaks loose and is off; the body follows one step late
+                if body.legs == 4:                               # hind feet stay where they are: the back rounds as it gathers, the shoulders sink and drive
+                    body.root[k] += np.array(h.dir) * min(body.d.half, .55 * body.d.leg) * ((.30 * min(0, e) + .14 * max(0, e) + .12 * late) * (-1 if h.pull else 1)) * w * (.6 + .4 * ex)
+                    body.rear[k] -= sink * (.35 + .65 * max(0, e)) * w * (1 - .7 * gone) * min(1, .5 + h.load) * (0 if h.pull else 1)
+                    body.drop[k] += (h.c.drop * .3 + body.d.leg * (.10 * max(0, -e) - .10 * max(0, e))) * w
+                else:                                            # knees and elbows bend, then the legs straighten and drive
+                    body.drop[k] += min(max(h.c.drop, .46 * body.d.leg), h.c.drop + body.d.leg * (.14 * max(0, -e) - .03 * max(0, e))) * w
+                    if body.d.hands == "hands" and not h.pull:
+                        body.root[k] += np.array(h.dir) * body.d.arm * (.20 * max(0, -e) * w)
             marks.settle(who, x.prop, h)
             busy[who] = max(busy[who], x.t1)
             continue
@@ -342,7 +357,7 @@ def bake(scene: Scene, chars: dict[str, Character], lines: dict[str, dict], fps:
         clear_hands(actors, chars, fps, touching)
     contact.gaps(contacts, actors, {c: b.d for c, b in bodies.items()})
     events.sort(key=lambda e: e["t"])
-    return Bake(fps, n, actors, {k: {q: v[q] for q in ("pos", "roll", "axis", "held", "gone")} for k, v in prop.items()}, events, timed, sizes, contacts, {p.id for p in scene.props if p.kind == "log"})
+    return Bake(fps, n, actors, {k: {q: v[q] for q in ("pos", "roll", "axis", "held", "gone", "by")} for k, v in prop.items()}, events, timed, sizes, contacts, {p.id for p in scene.props if p.kind == "log"}, {p.id for p in scene.props if p.kind in ("box", "chest")})
 
 
 def clear_hands(actors: dict[str, Actor], chars, fps: float, touching: dict = {}) -> None:
@@ -517,7 +532,7 @@ def _actor(c, ch, chars, body, timed, n, fps, energy, speaking, cues, emo, prop,
     breath = np.sin(t * 2 * np.pi * .32 + phase)
     lean += .012 * breath * calm
     drop += (.004 + .004 * breath) * d.H * calm
-    holds = []
+    holds, soft = [], []
     for q, x in enumerate(timed):
         b = x.beat
         if b.character != c and not (b.verb == "hug" and b.target == c):
@@ -536,6 +551,8 @@ def _actor(c, ch, chars, body, timed, n, fps, energy, speaking, cues, emo, prop,
             continue
         if verb == "laugh":
             holds += [(x.t0 + .12 + i * .16, x.t0 + .12 + i * .16 + .1, "D") for i in range(int((x.t1 - x.t0 - .3) / .16))]
+        if verb == "hug":
+            soft.append((x.t1 - (b.duration or DUR["hug"]) + .55, x.t1 - .30))
         if verb == "gasp":
             holds.append((x.t0 + .08, x.t1 - .15, "E"))
         for k in range(k0, k1):
@@ -581,7 +598,24 @@ def _actor(c, ch, chars, body, timed, n, fps, energy, speaking, cues, emo, prop,
         joints, head, err, extra = (quadruped if d.family == "quad" else serpent).pose(ch, body, act, reach, hand, n, fps)
     if ch.appearance.clothing == "dress" and d.family == "biped":
         extra["cloth"] = cloth.skirt(ch, joints, body.yaw, sq, fps)
+    if d.hands == "hands":
+        extra["grip"], extra["hold"] = handshape.hands(reach, n, fps)
+        extra["grip"] = handshape.support(extra["grip"], joints[:, [J["l_hand"], J["r_hand"]]], extra["hold"], d.limb * 3)
+    else:
+        press = np.zeros((n, 7))
+        for r in reach:
+            if r.get("haul") == "push":
+                k = np.arange(max(0, r["k0"]), min(n, r["k1"]))
+                w = ss((k - r["k0"]) / max(1, r["in"])) * ss((r["k1"] - k) / max(1, r["out"]))
+                press[k] = np.c_[r["surface"][k], np.tile([*r["dir"], 0.0], (len(k), 1)), w]
+        if press.any():
+            extra["press"] = press
     face = face_tracks(n, fps, emo, cues, energy, zlib.crc32(c.encode()), holds)
+    strain(face, c, timed, n, fps, speaking)
+    for t0, t1 in soft:                                      # in somebody's arms the eyes nearly close and the cheeks rise, after the touch and not before it
+        w = ss((np.arange(n) / fps - t0) / .35) * ss((t1 - np.arange(n) / fps) / .30)
+        for key, to in (("lid", .30), ("cheek", .7), ("brow_h", .12)):
+            face[:, FI[key]] += (np.minimum(face[:, FI["lid"]], to) - face[:, FI["lid"]] if key == "lid" else to - face[:, FI[key]]) * w * .9
     # eyes lead the head: gaze = where it should look minus where the head points now
     face[:, FI["gaze_x"]] = np.clip((want - lag[:, 0]) * 1.1 + want * .12, -.55, .55)
     face[:, FI["gaze_y"]] = np.clip((wantp - lag[:, 1]) * 1.2 + wantp * .5, -.45, .45)
@@ -591,6 +625,27 @@ def _actor(c, ch, chars, body, timed, n, fps, energy, speaking, cues, emo, prop,
     drag = drag * np.minimum(1, lim / np.maximum(ln, 1e-6))
     still = body.planted & (body.lying[:, None] < .02) & (d.family != "snake")
     return Actor(joints, head, body.yaw, face, sq, drag, body.foot_pitch, still, err, **{f"x_{k}": v for k, v in extra.items()})
+
+
+def strain(face, c, timed, n, fps, speaking) -> None:
+    """Hard work shows in the face: clenched teeth and narrow eyes with every heave, wide eyes when the load is suddenly gone. A face that speaks is left to its words."""
+    t = np.arange(n) / fps
+    for x in timed:
+        if not x.haul or x.beat.character != c:
+            continue
+        h, s = x.haul, t - x.t0
+        hard = np.clip(.60 + .60 * effort(h, s), .15, 1) * ss((s - h.t_grip) / .15) * ss((h.t_move + .35 - s) / .30) * min(1, .55 + h.load)
+        freed = ss((s - h.t_move - .10) / .12) * ss((h.t_move + .75 - s) / .35) * min(1, .4 + h.load)
+        quiet = (speaking != c).astype(float)
+        mix = lambda key, to, w: face.__setitem__((slice(None), FI[key]), face[:, FI[key]] * (1 - w) + to * w)
+        mix("lid", np.minimum(face[:, FI["lid"]], .05), ss((hard - .55) / .15))      # shut tight, never half shut for long
+        mix("brow_h", -.40, hard)
+        mix("brow_tilt", .70, hard * .9)
+        mix("cheek", .9, hard)
+        for key, to in (("smile", -.45), ("m_open", .20), ("m_width", 1.12), ("m_teeth", 1.0)):
+            mix(key, to, hard * quiet)
+        for key, to in (("lid", 1.18), ("brow_h", .75), ("brow_tilt", -.15)):
+            mix(key, to, freed)
 
 
 def _biped(ch, body, act, reach, hand, twist, head_pos, rooms, c, n, fps):
@@ -646,6 +701,7 @@ def _biped(ch, body, act, reach, hand, twist, head_pos, rooms, c, n, fps):
                 neckline[k] += bend * np.linspace(.82, 1, 5)[:, None]
                 dirn = unit(goal - centre + away * d.mouth * 2)
                 pitch = pitch * (1 - w) - math.asin(np.clip(dirn[2], -1, 1)) * w
+                turn += float(wrap(math.atan2(dirn[1], dirn[0]) - y - turn)) * w * .8      # the snout points at what it touches; a little of the turn towards the audience stays
                 err[k] = 0
         head[k] = (y + turn, pitch, act["roll"][k] + side[k] * .2)
         jt = joints[k]
@@ -691,7 +747,7 @@ def _biped(ch, body, act, reach, hand, twist, head_pos, rooms, c, n, fps):
     if sp.wings:
         lift = np.clip((hand[:, :, 2] - rest_z(ch)) * .9, 0, 1)
         act["wing"] = np.maximum(lift, np.where(body.moving == 2, .45, 0)[:, None])
-        extra["wings"] = quadruped.wings(d, body, joints, act, n, fps)
+        extra["wings"] = quadruped.wings(d, body, joints, act, n, fps, reach)
     return joints, head, err, extra
 
 
@@ -705,7 +761,8 @@ def _hold(reach, k, h, tl, goal):
         if r["k0"] <= k < r["k1"] and r.get("only", h) == h and not (h == 0 and any(a <= k < z for a, z in r.get("free", ()))):
             w = min(1, (k - r["k0"]) / max(1, r["in"])) if r["in"] else 1.0
             w = min(w, (r["k1"] - k) / max(1, r["out"])) if r["out"] else w
-            p = r["pts"][k, h] if "pts" in r else r["pos"][k] + tl * (1 if h == 0 else -1) * r["size"] * .92
+            ahead = np.array([tl[1], -tl[0], 0])                 # at the sides and a little on the near half: the thing stays in view and has a free side for others
+            p = r["pts"][k, h] if "pts" in r else r["pos"][k] + tl * (1 if h == 0 else -1) * r["size"] * .80 - ahead * r["size"] * .45
             w = float(ss(w))
             return goal * (1 - w) + p * w if w < 1 else p
     return None

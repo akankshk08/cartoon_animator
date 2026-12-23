@@ -5,7 +5,7 @@ import numpy as np
 from . import props as P
 from .locomotion import ss
 from .schedule import DUR, HANDOVER
-from .physics import STYLES, bend, coast, flight, mass
+from .physics import STYLES, bend, coast, effort, flight, mass, side_of, slant
 from .skeleton import J, LOG
 
 
@@ -41,6 +41,7 @@ class Track:
         self.p, self.bodies, self.n, self.fps, self.ev, self.reach, self.st = p, bodies, n, fps, ev, reach, style
         self.pos, self.roll, self.free = np.zeros((n, 3)), np.zeros(n), np.zeros(n, bool)
         self.axis, self.held, self.gone = np.zeros(n), np.full(n, "", dtype="U48"), np.zeros(n)
+        self.by = np.full(n, "", dtype="U240")                # who works on it from the audience's side, so that their hands and faces are drawn over it
         self.holder = p.held_by if p.held_by in bodies else None
         self.rest = np.array([*(p.at or (0, 0)), p.size], float)
         self.k = self.grip = 0
@@ -224,7 +225,10 @@ class Track:
             u, v = float(ss((k - a) / max(1, k_out - a))), float(ss((k - k_free) / max(1, z - k_free)))
             self.pos[k] = p0 + (between - p0) * u + (p1 - between) * v
             self.held[k] = who if k < (k_take + k_free) // 2 else other
-        self.hold(who, self.grip, k_free, 0, int(.22 * fps), carry=True)
+        self.hold(who, self.grip, min(self.n, k_free + int(.20 * fps)), 0, int(.20 * fps), carry=True)        # the fingers open only once the other one has it
+        if self.bodies[other].d.spec.wings:                  # the beak takes hold; the wings come up under it and stay until it is safe
+            e = min(self.n, z + int(.35 * fps))
+            self.reach[other].append({"k0": max(0, k_out - int(.16 * fps)), "k1": e, "in": max(2, k_take - k_out + int(.10 * fps)), "out": max(2, int(.30 * fps)), "pos": self.pos, "size": r, "prop": self.p.id, "carry": True, "wing": True})
         self.hold(other, k_out - int(.10 * fps), z, max(2, k_take - k_out + int(.10 * fps)))
         self.k, self.holder, self.grip = min(self.n, z), other, min(self.n, z)
         self.ev(k_take / fps, "grab", .5, prop=self.p.kind, who=other)
@@ -276,15 +280,23 @@ class Track:
         n2 = np.array(h.dir)
         k_grip, k_end = self.f(x.t0 + h.t_grip), self.f(x.t0 + h.t_end)
         side = np.array([-n2[1], n2[0]])
+        if h.aside <= 0:
+            a, z = self.f(x.t0 + h.t_grip - .45), self.f(x.t0 + h.t_end + .40)
+            self.by[a:z] = np.char.add(self.by[a:z], f"|{who}|")
         near = -1 if not h.pull else 1
         pts = np.zeros((self.n, 2, 3))
         flat = body.d.hands != "mouth"
         w = min(r * .62, body.d.show * 1.1) if flat else 0
         reach = r * (LOG if p.kind == "log" else .8)
         for q in range(2):
-            pts[:, q, :2] = self.pos[:, :2] + n2 * near * r * (1.0 if flat else .92) + side * ((1 if q == 0 else -1) * w * (-1 if h.pull else 1) + float(np.clip(h.aside, -reach, reach)))
+            off = (1 if q == 0 else -1) * w * (-1 if h.pull else 1) + float(np.clip(h.aside, -reach, reach))
+            pts[:, q, :2] = self.pos[:, :2] + n2 * (near * (side_of(p, h.c.height) + (body.d.limb if flat else 0)) - slant(p) * off) + side * off
             pts[:, q, 2] = np.maximum(self.pos[:, 2] - r + h.c.height, body.d.limb)
-        self.hold(who, k_grip - int(.32 * fps), k_end + (2 if flat else int(.35 * fps)), int(.30 * fps), int((.05 if flat else .35) * fps), pts=pts, haul=True)
+        surface = pts.mean(axis=1)
+        if not flat and not h.pull:                          # the head is thrown into it: cheek and snout give way, the load does not
+            t = np.arange(self.n) / fps - x.t0
+            pts[:, :, :2] += (n2 * body.d.head * .16)[None, None] * np.clip(.5 + .5 * effort(h, t), 0, 1)[:, None, None]
+        self.hold(who, k_grip - int(.32 * fps), k_end + (2 if flat else int(.35 * fps)), int(.30 * fps), int((.05 if flat else .35) * fps), pts=pts, haul="pull" if h.pull else "push", surface=surface, dir=n2)
         self.ev(k_grip / fps, "grab", .35, prop=p.kind, who=who)
         if h.load > .5:
             self.ev(k_grip / fps + .1, "strain", min(1.2, h.load), who=who)
@@ -347,7 +359,7 @@ def prop_tracks(scene, chars, bodies, timed, n, fps, physics: str = "cartoon"):
     for pid, tr in tracks.items():
         tr.fill(n)
         tr.let_go(n / fps + 1, 0)
-        out[pid] = {"pos": tr.pos, "roll": tr.roll, "axis": tr.axis, "held": tr.held, "free": tr.free, "gone": tr.gone}
+        out[pid] = {"pos": tr.pos, "roll": tr.roll, "axis": tr.axis, "held": tr.held, "free": tr.free, "gone": tr.gone, "by": tr.by}
     for c in reach:
         reach[c].sort(key=lambda q: q["k0"])
     return out, reach, events, impulses

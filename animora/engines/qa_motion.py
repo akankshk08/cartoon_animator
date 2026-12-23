@@ -151,7 +151,9 @@ def objects(scene, chars, bake, dims, out, m) -> None:
             if d.family == "quad":
                 tips += [a.x_legs[:, 2, 3], a.x_legs[:, 3, 3]]
             for tip in tips:
-                gap = np.minimum(gap, np.linalg.norm(tip - q, axis=1) - p.size - d.limb * 1.3)
+                way = tip - q
+                far = np.linalg.norm(way - np.clip(way, -p.size, p.size), axis=1) if p.kind in ("box", "chest") else np.linalg.norm(way, axis=1) - p.size      # up at the edge of a box is still at the box
+                gap = np.minimum(gap, far - d.limb * 1.3)
             pts, rad = body_points(a, d)
             inside = (np.linalg.norm(pts - q[:, None], axis=2) - rad - p.size).min(axis=1)
             near = np.convolve(held == c, np.ones(int(.9 * fps) | 1), "same") > 0         # leaving or reaching the holder's own mouth or hands

@@ -4,6 +4,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, replace
 import numpy as np
+from .skeleton import LOG_TURN
 
 G = 9.81
 DENSITY = {"mango": 950, "ball": 35, "box": 90, "book": 600, "lantern": 300, "rock": 900, "log": 420, "barrel": 260, "apple": 850, "chest": 380, "egg": 900, "scroll": 200, "stick": 500, "gem": 2600}
@@ -42,16 +43,41 @@ class Contact:
     height: float         # contact height
 
 
+def side_of(p, z: float) -> float:
+    """How far the surface of an object lies from its middle at height z: a round thing is widest half way up."""
+    r = math.sqrt(max(.16 * p.size ** 2, p.size ** 2 - (z - p.size) ** 2)) if p.kind in ROUND else p.size
+    return r / math.cos(LOG_TURN) if p.kind == "log" else r
+
+
+def slant(p) -> float:
+    """A log lies turned across its way: how much further back its surface is for every metre to the left of its middle."""
+    return math.tan(LOG_TURN) if p.kind == "log" else 0.0
+
+
+def effort(h: "Haul", t):
+    """How hard the weight is thrown in, t seconds into a push or pull: -1 gathered, +1 stretched out behind the load. One wave for
+    each try. The first ones fail and sink back; the last one is at its fullest when the load gives, and then runs out."""
+    t = np.asarray(t, float)
+    u = np.clip((t - h.t_grip) / max(.1, h.t_move - h.t_grip), 0, 1) * h.tries
+    q = np.where(u >= h.tries, 1.0, u % 1.0)
+    last = u >= h.tries - 1
+    s = lambda a, b: np.clip((q - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((q - a) / (b - a), 0, 1))
+    wave = -s(0, .38) + 2 * s(.38, .78 if h.tries > 1 else 1.0) - np.where(last, 0, s(.86, 1.0) * 1.0)
+    done = np.clip((t - h.t_move) / .55, 0, 1)
+    return np.where(t < h.t_grip, 0, np.where(t > h.t_move, 1 - 1.0 * done * done * (3 - 2 * done), wave))
+
+
 def contact(d, p) -> Contact:
-    r, top = p.size, p.size * (1 + TALL.get(p.kind, 1.0))
+    r, top = p.size, p.size * (1.45 if p.kind in ROUND else 1 + TALL.get(p.kind, 1.0))
     if d.family == "quad":
         z = min(max(r * .9, d.head * .8), top)
-        return Contact(.45, .17 * d.leg, d.half + (d.neck + d.head * .5) * .80 + d.mouth * .80 + r, z)
+        return Contact(.45, .17 * d.leg, d.half + (d.neck + d.head * .5) * .80 + d.mouth * .80 + side_of(p, z), z)
     if d.family == "snake":
         return Contact(.05, d.H * .30, d.H * .28 + d.mouth * .9 + r, min(max(r, d.head * .75), top))
     if d.hands == "mouth":
-        return Contact(.35, .12 * d.leg, d.torso * math.sin(d.lean + .35) + d.mouth + r, min(top, max(r, d.head)))
-    z = min(top * .85, d.hip + d.torso * .55)
+        z = min(top, max(r, d.head))
+        return Contact(.35, .12 * d.leg, d.torso * math.sin(d.lean + .35) + d.mouth + side_of(p, z), z)
+    z = min(top * .76, d.hip + d.torso * .55)
     best = None
     for lean in np.linspace(.22, 1.05, 12):                       # the least bending that lets the palms reach
         for drop in np.linspace(0, .5 * d.leg, 6):
@@ -61,8 +87,9 @@ def contact(d, p) -> Contact:
             if gap <= d.arm * .80:
                 cost = lean + drop / d.leg
                 if best is None or cost < best[0]:
-                    best = (cost, Contact(float(lean), float(drop), d.torso * .86 * math.sin(a) + math.sqrt((d.arm * .93) ** 2 - gap ** 2) + r, z))
-    return best[1] if best else Contact(1.05, .5 * d.leg, d.torso * .8 + d.arm * .45 + r, min(top, d.hip * .6))
+                    best = (cost, Contact(float(lean), float(drop), d.torso * .86 * math.sin(a) + math.sqrt((d.arm * .89) ** 2 - gap ** 2) + d.limb + side_of(p, z), z))
+    z = min(top, d.hip * .6)
+    return best[1] if best else Contact(1.05, .5 * d.leg, d.torso * .8 + d.arm * .45 + d.limb + side_of(p, z), z)
 
 
 def flight(dist: float) -> float:
@@ -155,6 +182,7 @@ def share(crew: list[tuple], p, style: str = "cartoon") -> list[Haul]:
     out = []
     for i, (h, d, ch, late, speed, who) in enumerate(crew):
         aside = (at[i] - mid) * step
+        h = replace(h, c=replace(h.c, off=h.c.off + (-1 if h.pull else 1) * slant(p) * aside))
         spot = np.array(h.start) + n * h.c.off * (1 if h.pull else -1) + side * aside
         far = math.dist(who, spot)
         walk = far / speed + .25 if far > .12 else 0.0

@@ -115,6 +115,8 @@ def main() -> None:
         for x in shown:
             print("  ", x["action"], sc[x["who"]].name, "shown" if x["shown"] else "NOT SHOWN", x.get("seen", ""), x["shots"])
         for q in problems:
+            if q["code"] == "action_hidden" and any(x["beat"] == q.get("facts", {}).get("beat") for x in shown):
+                continue                                             # one shot's rough guess; the finished cut was measured above
             print("   open:", q["detail"])
 
 

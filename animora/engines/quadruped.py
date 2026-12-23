@@ -213,7 +213,7 @@ def pose(ch, body, act: dict, reach: list, hand, n: int, fps: float):
 def _mouth_goal(reach, k):
     """Where the mouth or forehead must go at frame k, how firmly, and the size of the object. Carried objects ride along by themselves."""
     for r in reach:
-        if not r["k0"] <= k < r["k1"] or r.get("carry"):
+        if not r["k0"] <= k < r["k1"] or r.get("carry") or r.get("wing"):
             continue
         w = min(1, (k - r["k0"]) / max(1, r["in"])) if r["in"] else 1.0
         w = min(w, (r["k1"] - k) / max(1, r["out"])) if r["out"] else w
@@ -254,7 +254,7 @@ def tail(ch, body, base, act, n, fps, scale=1.0):
     return chain(base, aim, max(L, .02), m, fps, {"heavy": 7.5, "curl": 16, "puff": 16}.get(a.tail, 9.5), .5, 1.2 if a.tail != "curl" else 0, floor=d.limb * .9)
 
 
-def wings(d, body, joints, act, n, fps):
+def wings(d, body, joints, act, n, fps, reach=()):
     """Folded against the body at rest; they beat in the air and half open when the character is excited."""
     out = np.zeros((n, 2, 4, 3))
     t = np.arange(n) / fps
@@ -274,4 +274,13 @@ def wings(d, body, joints, act, n, fps):
             lag = .35 + .75 * math.sin(t[k] * 2 * math.pi * 2.6 - .9)
             open_ = [fold[0], fold[0] + (left * s * .30 + PITCH_UP * .30 * up) * d.H - fwd * .02 * d.H, fold[0] + (left * s * .62 + PITCH_UP * (.30 * up + .25 * lag)) * d.H - fwd * .10 * d.H, fold[0] + (left * s * .85 + PITCH_UP * (.30 * up + .55 * lag)) * d.H - fwd * .22 * d.H]
             out[k, h] = np.array(fold) * (1 - w) + np.array(open_) * w
+            for r in reach:                                       # a wing works like an arm: from the shoulder round and under what it takes
+                if r.get("wing") and r["k0"] <= k < r["k1"]:
+                    v = float(ss(min(1, (k - r["k0"]) / r["in"])) * ss(min(1, (r["k1"] - k) / r["out"])))
+                    tip = r["pts"][k, h] if "pts" in r else r["pos"][k] - PITCH_UP * r["size"] * .62 + left * s * r["size"] * .55 + fwd * r["size"] * .15
+                    a, far = fold[0], float(np.linalg.norm(tip - fold[0]))
+                    tip = a + (tip - a) * min(1, .62 * d.H / max(1e-6, far))
+                    bow = -PITCH_UP * d.H * .10 + left * s * d.girth * .35
+                    take = [a, a + (tip - a) * .36 + bow, a + (tip - a) * .72 + bow * .7, tip]
+                    out[k, h] = out[k, h] * (1 - v) + np.array(take) * v
     return out

@@ -88,13 +88,11 @@ def draw_prop(cv, pg, scene, pid, pr, i, ik, H):
     elif p.kind == "stick":
         paint(soft(((-1, -.06), (-.4, -.15), (.3, -.10), (.55, -.38), (.62, -.32), (.46, -.06), (1.0, -.06), (.4, .12), (-.4, .10), (-1, .08))), p.colour, .15)
     elif p.kind == "gem":
-        cv.drawCircle(x, y, r * 2.4, skia.Paint(Shader=skia.GradientShader.MakeRadial(skia.Point(x, y), r * 2.4, [col(p.colour, .5), col(p.colour, 0)])))
         paint(flat(((-.90, -.25), (-.50, -.75), (.50, -.75), (.90, -.25), (0, 1))), p.colour)
         for a0, b0 in (((-.90, -.25), (.90, -.25)), ((-.38, -.25), (0, 1)), ((.38, -.25), (0, 1)), ((-.38, -.25), (-.12, -.75)), ((.38, -.25), (.12, -.75))):
             cv.drawLine(*rot(*a0), *rot(*b0), ink(mix(ik.c(p.colour), "#FFFFFF", .55), w * .8))
         glint(cv, x - r * .45, y - r * .48, r)
     else:                                               # lantern
-        cv.drawCircle(x, y, r * 3, skia.Paint(Shader=skia.GradientShader.MakeRadial(skia.Point(x, y), r * 3, [col("#FFE08A", .75), col("#FFE08A", 0)])))
         paint(soft(((-.6, .8), (-.75, -.3), (0, -.8), (.75, -.3), (.6, .8))), p.colour)
         for v in (-.78, .84):
             paint(flat(((-.55, v - .12), (.55, v - .12), (.55, v + .12), (-.55, v + .12))), "#3C4257", .2, .8)
@@ -110,6 +108,16 @@ def _poly(pts):
     p = skia.Path()
     p.addPoly([skia.Point(float(a), float(b)) for a, b in pts], True)
     return p
+
+
+def glow(cv, pg, p, at, gone: float) -> None:
+    """The light around a lantern or a gem. It is painted behind everybody, so it never washes over the hands and faces that hold it."""
+    size, c, a = {"lantern": (3.4, "#FFE08A", .80), "gem": (2.6, p.colour, .5)}.get(p.kind, (0, "", 0))
+    if size and gone < 1:
+        x, y, k, z = pg.at(*at)
+        if z > 0:
+            R = p.size * k * size
+            cv.drawCircle(x, y, R, skia.Paint(Shader=skia.GradientShader.MakeRadial(skia.Point(x, y), R, [col(c, a), col(c, a * .45), col(c, 0)], [0, .45, 1])))
 
 
 def glint(cv, x, y, r):
