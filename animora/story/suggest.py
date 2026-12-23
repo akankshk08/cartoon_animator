@@ -2,6 +2,7 @@
 from __future__ import annotations
 import re
 from ..schemas import Beat, Character, Project, new_id
+from .accidents import join
 from .gaps import gaps
 
 LOUD = {"fall", "toss_up", "throw", "jump"}
@@ -63,13 +64,15 @@ def apply(p: Project, s: dict) -> Project:
         b.emotion = q["emotion"]
     elif s["kind"] in ("insert", "insert_first"):
         scene.beats.insert(k + (s["kind"] == "insert"), Beat.model_validate(q["beat"]))
+        for sh in scene.shots if s["kind"] == "insert_first" else ():      # the user's opening shot opens on the new beginning
+            if sh.start_beat == b.id and not sh.at:
+                sh.start_beat = scene.beats[k].id
     elif s["kind"] == "insert_all":
         scene.beats[k + 1:k + 1] = [Beat.model_validate(x) for x in q["beats"]]
     elif s["kind"] == "merge":
         if k + 1 >= len(scene.beats) or scene.beats[k + 1].id != q["with"]:
             raise ValueError("That part of the script has changed, so the suggestion no longer fits.")
-        b.verb = "fall"
-        del scene.beats[k + 1]
+        join(scene, b, scene.beats[k + 1])
     elif s["kind"] == "split":
         if p.dialogue_locked:
             raise ValueError("Dialogue is locked. Unlock it to accept changes to spoken lines.")
@@ -80,5 +83,4 @@ def apply(p: Project, s: dict) -> Project:
         scene.beats.insert(k + 1, Beat(kind="line", character=b.character, text=rest, emotion=b.emotion))
     else:
         raise ValueError("This is advice, so there is nothing to apply automatically.")
-    scene.shots = []                              # the automatic director plans this scene again
     return Project.model_validate(p.model_dump())

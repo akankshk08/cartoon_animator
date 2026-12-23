@@ -56,7 +56,10 @@ def plan(name: str, k: int, out: Path):
     s = p.scenes[k].model_copy(deep=True)
     try:
         from animora.story.accidents import merge
-        merge(s, p.story)
+        try:
+            merge(s, p.story, {i: c.name for i, c in chars.items()}, p.scenes)
+        except TypeError:                                     # an older copy of the code
+            merge(s, p.story)
     except ImportError:
         pass
     p.output.height = SIZE[1]

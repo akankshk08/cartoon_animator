@@ -135,7 +135,7 @@ def _bodies(scene, chars, timed, n, fps, physics="cartoon"):
             else:
                 body.turn(x.t0, heading, .3)
             off = h.c.off * (1 if h.pull else -1)
-            end = (h.push_to[0] + h.dir[0] * off, h.push_to[1] + h.dir[1] * off)
+            end = (h.push_to[0] + h.dir[0] * off - h.dir[1] * h.aside, h.push_to[1] + h.dir[1] * off + h.dir[0] * h.aside)
             t1 = x.t0 + h.t_move
             body.haul(t1, x.t0 + h.t_end, end, heading, lambda t: h.progress(t - x.t0))
             ka, kb = body.i(x.t0 + h.t_walk), body.i(x.t1)
@@ -148,8 +148,7 @@ def _bodies(scene, chars, timed, n, fps, physics="cartoon"):
                 heave += .10 * math.sin(math.pi * min(1, gone * 1.6)) * min(1, h.load + .4)
                 body.lean[k] = body.lean[k] * (1 - w) + (h.c.lean * (1 if not h.pull else .55 if body.d.hands != "mouth" else -.3) + heave * (-1 if h.pull else 1)) * w
                 body.drop[k] += (h.c.drop + .05 * body.d.leg * math.sin(math.pi * try_)) * w
-            marks.plan_haul(who, b)
-            marks.handle(b)
+            marks.settle(who, x.prop, h)
             busy[who] = max(busy[who], x.t1)
             continue
         if x.way:                                                # a chase: both paths were planned together
@@ -284,10 +283,11 @@ def keep_apart(bodies, timed, scene, chars, n, fps) -> None:
                 size[c][1][k] *= .3
     for p in scene.props:                                        # big objects are in the way all the time, not only while they move
         pushed = [x for x in timed if x.haul and x.prop == p.id]
+        lead = [x for x in pushed if not x.haul.helps]
         if p.held_by or p.size < .19 and not pushed:
             continue
         q, name, t = np.tile(np.array(p.at if p.at else (0.0, -.2), float), (n, 1)), f"load {p.id}", np.arange(n) / fps
-        for x in pushed:
+        for x in lead:
             a = int(x.t0 * fps)
             q[a:] = (np.array(x.haul.start) + (np.array(x.haul.push_to) - np.array(x.haul.start)) * np.clip(x.haul.progress(t - x.t0), 0, 1)[:, None])[a:]
         tracks[name], size[name], moving[name], busy[name] = q, (np.full(n, p.size), np.full(n, p.size + .05)), False, np.ones(n)

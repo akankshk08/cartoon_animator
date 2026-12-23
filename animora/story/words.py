@@ -1,5 +1,6 @@
 """The vocabulary the story reader understands: places, moods, actions and objects, in English, Hindi and Kannada."""
 from __future__ import annotations
+import re, unicodedata
 
 PLACES = {
     "cave": r"caves?|cavern|tunnel|mine|den|गुफा|ಗುಹೆ", "ruins": r"ruins?|temple|castle|palace|fort|pyramid|tomb|खंडहर|मंदिर|किला|ದೇವಸ್ಥಾನ|ಕೋಟೆ", "snowfield": r"snowfield|snowy|glacier|arctic|ice|icy|mountains?|peak|summit|हिमालय|ಹಿಮಾಲಯ",
@@ -32,3 +33,18 @@ THINGS = {"apple": r"apples?", "egg": r"eggs?", "mango": r"mango\w*|fruit|orange
           "book": r"book|diary", "lantern": r"lantern|lamp|torch", "rock": r"rocks?|boulder|stone", "log": r"logs?|trunk", "stick": r"stick|branch|staff|sword|wand", "gem": r"gems?|crystal|diamond|jewel|ruby|emerald"}
 SIZE = {"mango": .125, "ball": .16, "box": .28, "book": .12, "lantern": .13, "rock": .42, "log": .20, "barrel": .34, "apple": .075, "chest": .30, "egg": .13, "scroll": .09, "stick": .05, "gem": .10}
 COLOUR = {"mango": "#F6A21E", "ball": "#E8484F", "box": "#B98548", "book": "#3E6FB5", "lantern": "#F3C64B", "rock": "#8D8A86", "log": "#8A5E3B", "barrel": "#A66A3A", "apple": "#D93A34", "chest": "#9A5B2C", "egg": "#F2E6CC", "scroll": "#E9D3A2", "stick": "#7A5532", "gem": "#3FC4D8"}
+# Words that are not matched with English word ends: Hindi and Kannada write the ending onto the stem, and their vowel signs are not
+# letters for \w. Each entry is (English, the rest); says() looks for either.
+FALLING = (r"falls?|trips?|tumbl\w*|slips?|collaps\w*|crash\w*", "गिर(?:त[ाीे]|ा|ी|े|ीं|कर| (?:जा|पड़|ग)\\S*)(?![\u0900-\u097f])|फिसल\\S*|ठोकर खा\\S*|ಬೀಳು\\S*|ಬಿದ್ದ\\S*|ಜಾರಿ\\S*|ಜಾರುತ್ತ\\S*")
+STUMBLING = (r"stumbl\w*|stagger\w*|wobbl\w*", "लड़खड़ा\\S*|डगमगा\\S*|ಎಡವ\\S*|ಮುಗ್ಗರಿ\\S*|ತತ್ತರಿ\\S*")
+AGAIN = (r"again|twice|once more|another|a second", "फिर से|दोबारा|दुबारा|दो बार|एक और बार|ಮತ್ತೆ|ಮತ್ತೊಮ್ಮೆ|ಪುನಃ|ಎರಡು ಬಾರಿ|ಇನ್ನೊಮ್ಮೆ")
+AND = "और|फिर|तथा|ಮತ್ತು|ನಂತರ|ಆಮೇಲೆ"
+WITH = "से|को|के|की|का|पर|में"                      # after a name, these say that somebody else is acting on it
+TOGETHER = (r"everybody|everyone|all together|together|all of us|all of you", "सब(?: लोग)?(?: |$|[,!।])|सभी|मिलकर|मिल के|एक साथ|ಎಲ್ಲರೂ|ಎಲ್ಲಾ|ಒಟ್ಟಿಗೆ|ಒಟ್ಟಾಗಿ|ಜೊತೆಯಾಗಿ")
+ACROSS = (r"other side|far side|across|over there|beyond", "उस पार|दूसरी (?:ओर|तरफ)|के पार|ಆ ಬದಿ|ಆಚೆ|ಇನ್ನೊಂದು ಬದಿ|ಮತ್ತೊಂದು ಬದಿ")
+
+
+def says(words: tuple[str, str], text: str):
+    """The first place where one of the words stands, in any of the three languages, or None."""
+    en, rest = words
+    return re.search(rf"\b(?:{en})\b|(?<![\w\u0900-\u097f\u0c80-\u0cff])(?:{unicodedata.normalize('NFC', rest)})", unicodedata.normalize("NFC", text), re.I)

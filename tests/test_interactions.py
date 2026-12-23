@@ -243,7 +243,7 @@ def test_story_gaps_are_offers():
     offers = suggest(p, CAST)
     assert p.model_dump() == before
     kinds = {o["kind"] for o in offers}
-    assert "insert_all" in kinds and any(o["patch"].get("beat", {}).get("verb") == "push" for o in offers)
+    assert "insert_all" in kinds and any(x["verb"] == "push" and x["with_previous"] for o in offers for x in o["patch"].get("beats", []))
     for o in offers:
         if o["kind"] != "note":
             q = apply(p, o)

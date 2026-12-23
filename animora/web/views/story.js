@@ -30,7 +30,7 @@ export default async function story(go) {
     if (now.project.story_mode === 'manual') return fill(tips, h('p.soft', {}, 'This film uses your words exactly, so the app makes no suggestions.'));
     const { suggestions } = fresh ? (await flush(), await post(`${base}/suggestions`)) : await get(`${base}/suggestions`);
     const answer = (s, accept) => async () => { await flush(); adopt(await post(`${base}/suggestions/${s.id}`, { accept, revision: now.revision })); offers(); };
-    fill(tips, suggestions.map((s) => h('div.note.pencil.stack.tight', {}, h('p', {}, s.why), h('div.row', {}, s.kind !== 'note' && button('Accept', answer(s, true), { cls: 'small' }), button(s.kind === 'note' ? 'Dismiss' : 'Reject', answer(s, false), { cls: 'quiet small' })))),
+    fill(tips, suggestions.map((s) => h('div.note.pencil.stack.tight', {}, h('p', {}, s.why), s.patch?.shows?.length > 0 && h('p.faint', {}, `Adds to the film: ${s.patch.shows.join('. ')}.`), h('div.row', {}, s.kind !== 'note' && button('Accept', answer(s, true), { cls: 'small' }), button(s.kind === 'note' ? 'Dismiss' : 'Reject', answer(s, false), { cls: 'quiet small' })))),
       !suggestions.length && h('p.soft', {}, fresh ? 'No suggestions. The script already covers the basics.' : 'Ask for ideas about reactions, pacing and emotion. Nothing changes until you accept.'));
   }
   const writers = h('div.stack.tight', {}, h('p.soft', {}, 'Checking which writers are available'));

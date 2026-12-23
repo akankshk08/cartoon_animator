@@ -4,7 +4,7 @@ import math
 from dataclasses import dataclass, replace
 from ..schemas import Beat, Character, Scene
 from . import pursuit
-from .physics import Haul, flight, haul
+from .physics import Haul, flight, haul, share
 from .skeleton import Dims
 
 HEAD, TAIL = 0.4, 0.8            # quiet time before the first beat / after the last
@@ -46,6 +46,7 @@ class Marks:
         self.physics, self.props = physics, {p.id: p for p in scene.props}
         self.dims = {c: Dims(ch) for c, ch in chars.items()}
         self.hauls: dict[str, Haul] = {}
+        self.crews: dict[str, list] = {}           # beat of the first one at a load -> everybody who works on it at the same time
         self.chases: dict[str, pursuit.Pursuit] = {}
         self.scene, self.way = scene, {}
         self.holder = {p.id: p.held_by if p.held_by in chars else None for p in scene.props}
@@ -155,22 +156,50 @@ class Marks:
         free = [p for p in self.props if not self.props[p].held_by]
         return min(free or self.props, key=lambda p: math.dist(self.pos[p], x), default=None)
 
+    def team(self, b: Beat, pid: str) -> tuple[str, float] | None:
+        """(first beat, seconds after it) when this push or pull starts together with another one on the same load."""
+        beats = self.scene.beats
+        k, late = next((i for i, x in enumerate(beats) if x is b or x.id == b.id), 0), 0.0
+        while k > 0 and beats[k].with_previous:
+            late += beats[k].offset
+            k -= 1
+            a = beats[k]
+            crew = self.crews.get(a.id)
+            if crew and a.verb == b.verb and crew[0][6] == pid and a.character != b.character and b.to in (None, a.to):
+                return a.id, max(0.0, late)
+        return None
+
+    def settle(self, who: str, pid: str, h: Haul) -> None:
+        off = h.c.off if h.pull else -h.c.off
+        self.pos[pid] = h.dest
+        self.pos[who] = (h.push_to[0] + h.dir[0] * off - h.dir[1] * h.aside, h.push_to[1] + h.dir[1] * off + h.dir[0] * h.aside)
+
     def plan_haul(self, who: str, b: Beat) -> Haul | None:
         pid = self.prop_for(who, b)
         if pid is None:
             return None
+        speed = gait_speed(self.chars[who], "walk")
+        mate = self.team(b, pid)
+        if mate:
+            crew = self.crews[mate[0]]
+            first = crew[0][0]
+            own = haul(self.dims[who], self.chars[who], self.props[pid], self.pos[who], first.start, first.dest, b.verb, speed, self.physics, b.duration)
+            crew.append((own, self.dims[who], self.chars[who], mate[1], speed, self.pos[who], pid, b.id))
+            for h, q in zip(share([c[:6] for c in crew], self.props[pid], self.physics), crew):
+                self.hauls[q[7]] = h
+                self.settle(q[2].id, pid, h)
+            return self.hauls[b.id]
         obj, me = self.pos[pid], self.pos[who]
         to = parse_xy(b.to) or (self.pos[b.to] if b.to in self.pos else None) or parse_xy(b.target)
         if to is None:
             s = 1.0 if obj[0] >= me[0] else -1.0
             to = (obj[0] + s * (1.8 if b.verb == "push" else -1.6), obj[1])
-        h = haul(self.dims[who], self.chars[who], self.props[pid], me, obj, to, b.verb, gait_speed(self.chars[who], "walk"), self.physics, b.duration)
+        h = haul(self.dims[who], self.chars[who], self.props[pid], me, obj, to, b.verb, speed, self.physics, b.duration)
         if h.pull and self.dims[who].family == "snake" and h.t_walk:   # it first lays its body out along the line of the pull
             extra = .8 * self.dims[who].length / gait_speed(self.chars[who], "walk")
             h = replace(h, t_walk=h.t_walk + extra, t_grip=h.t_grip + extra, t_move=h.t_move + extra, t_end=h.t_end + extra, total=h.total + extra)
-        off = (h.c.off if h.pull else -h.c.off)
-        self.pos[pid] = h.dest
-        self.pos[who] = (h.push_to[0] + h.dir[0] * off, h.push_to[1] + h.dir[1] * off)
+        self.crews[b.id] = [(h, self.dims[who], self.chars[who], 0.0, speed, me, pid, b.id)]
+        self.settle(who, pid, h)
         return h
 
 
@@ -257,6 +286,12 @@ def schedule(scene: Scene, chars: dict[str, Character], audio: dict[str, float],
             flee = Beat(id=f"{b.id}{LED}", kind="action", character=q.leader, verb="run", target=f"{q.lead[-1][0]:.3f},{q.lead[-1][1]:.3f}", with_previous=True, reason=f"runs from {chars[b.character].name}")
             out.append(Timed(flee, start, start + q.run, way=q.lead, led=True))
         out.append(Timed(b, start + (pursuit.DELAY if q else 0), start + d, marks.hauls.get(b.id), pid, land, q and q.trail))
+        if b.id in marks.hauls and marks.hauls[b.id].helps:   # another pair of hands changes the timing of everybody at the load
+            for x in out:
+                if x.haul and x.beat.id in marks.hauls:
+                    x.haul = marks.hauls[x.beat.id]
+                    x.t1 = x.t0 + x.haul.total
+                    t, busy = max(t, x.t1), max(busy, x.t1)
         busy, prev_start = max(busy, start + d), start
         t = max(t, start + d)
     return out, t + TAIL

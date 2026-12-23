@@ -2,7 +2,7 @@
 from __future__ import annotations
 import re, unicodedata
 from dataclasses import dataclass, field
-from .words import DELIVERY, FEELINGS, PLACES, THINGS, TIMES, VERBS, WEATHERS
+from .words import AGAIN, AND, DELIVERY, FALLING, FEELINGS, PLACES, STUMBLING, THINGS, TIMES, VERBS, WEATHERS, WITH, says
 
 HEAD = re.compile(r"^\s*(?:#{1,3}\s+|(?:SCENE|दृश्य|ದೃಶ್ಯ)\b\s*\d*\s*[:.\-–—]?\s*|(?=(?:INT|EXT|INT/EXT|I/E)[. ]))(.*)$", re.I)
 LINE = re.compile(r"^\s*\**([^\W\d_][^:()\[\]\n*]{0,38}?)\**\s*(?:\(([^)]{1,60})\))?\s*\**[:：]\**\s*(.+)$")
@@ -52,8 +52,14 @@ def heading(raw: str, n: int, draft: Draft) -> dict:
 
 
 def clauses(text: str) -> list[str]:
-    parts = [c.strip() for c in re.split(r"[.;!]+\s*|,\s*(?:and\s+)?(?:then\s+)?|\s+and\s+then\s+|\s+then\s+|\s+and\s+(?=\w+(?:s|es)\b)|\s+while\s+|\s+as\s+(?=[A-Z])", text) if c and c.strip()]
+    parts = [c.strip() for c in re.split(r"[.;!।]+\s*|,\s*(?:and\s+)?(?:then\s+)?|\s+and\s+then\s+|\s+then\s+|\s+and\s+(?=\w+(?:s|es)\b)|\s+while\s+|\s+as\s+(?=[A-Z])", text) if c and c.strip()]
     out = []
+    for c in list(parts):                                    # "लड़खड़ाता है और गिर जाता है": the word for "and" parts two events only when one has been told already
+        for m in reversed(list(re.finditer(rf"\s+(?:{AND})\s+", c))):
+            if mishap(c[:m.start()]):
+                k = parts.index(c)
+                parts[k:k + 1] = [c[:m.start()], c[m.end():]]
+                c = parts[k]
     for c in parts:                                          # "Asha trips and Bo falls": two people, two actions
         m = re.search(r"\s+and\s+(?=[A-Z]\w+\s+\w+(?:s|es)\b)", c)
         out += [c[:m.start()], c[m.end():]] if m and any(re.search(rf"\b(?:{r})\b", c[:m.start()], re.I) for _, r in VERBS) else [c]
@@ -63,27 +69,35 @@ def clauses(text: str) -> list[str]:
 MISHAPS = {"fall", "stumble"}
 
 
-def same_accident(before: list[dict], doers: list[str], verb: str, words: str) -> bool:
-    """"Trips and falls" is one accident told with two words. "Falls again" is a second one, and so is a fall after getting up."""
+def mishap(c: str):
+    """(verb, place) of a fall or stumble told in Hindi or Kannada; the other actions are read from English."""
+    hits = [(v, m) for v, w in (("stumble", STUMBLING), ("fall", FALLING)) if (m := says(("(?!)", w[1]), c))]
+    return min(hits, key=lambda q: q[1].start()) if hits else None
+
+
+def same_accident(before: list[dict], doers: list[str], verb: str, words: str, word: str = "") -> bool:
+    """"Trips and falls" is one accident told with two words. "Falls again" is a second one, and so is a fall after getting up, or the same word said twice."""
     told = [b["who"] for b in before]
-    return bool(told and verb in MISHAPS and all(b["verb"] in MISHAPS for b in before) and (doers == told or doers == told[:1]) and not re.search(r"\b(again|twice|once more|another|a second)\b", words, re.I))
+    if any(word and word.lower() in b.get("word", ()) for b in before):
+        return False
+    return bool(told and verb in MISHAPS and all(b["verb"] in MISHAPS for b in before) and (doers == told or doers == told[:1]) and not says(AGAIN, words))
 
 
 def actions(text: str, names: list[str], scene: dict, draft: Draft) -> None:
     """Finds who does what to whom in a stage direction."""
     rx = re.compile(r"(?<!\w)(" + "|".join(sorted(map(re.escape, names), key=len, reverse=True)) + r")(?!\w)", re.I) if names else None
     who, found, team, last = None, False, [], []
-    for c in (c for sentence in re.split(r"[.;!?]+\s+", text) for c in [None, *clauses(sentence)]):
+    for c in (c for sentence in re.split(r"[.;!?।]+\s*(?=\s|$)", text) for c in [None, *clauses(sentence)]):
         if c is None:                                        # a new sentence tells a new event
             last = []
             continue
         said = [next(n for n in names if n.lower() == m.lower()) for m in rx.findall(c)] if rx else []
-        verb = next(((v, m) for v, r in VERBS if (m := re.search(rf"\b(?:{r})\b", c, re.I))), None)
+        verb = next(((v, m) for v, r in VERBS if (m := re.search(rf"\b(?:{r})\b", c, re.I))), None) or mishap(c)
         if verb is None:
             who, last = said[0] if said else who, [] if said else last
             continue
         v, m = verb
-        before = [n for n in said if c.lower().find(n.lower()) < m.start()]
+        before = [n for n in said if c.lower().find(n.lower()) < m.start() and not re.search(rf"(?<!\w){re.escape(n)}\s+(?:{WITH})(?=\s)", c, re.I)]
         doers = before or ([who] if who else said[:1])
         lead = c[:m.start()]
         if re.search(r"\b(everyone|everybody|all|the (?:friends|group|team|others|animals))\b", lead, re.I):
@@ -94,9 +108,10 @@ def actions(text: str, names: list[str], scene: dict, draft: Draft) -> None:
             team = said
         if not doers:
             continue
-        if same_accident(last, doers, v, c):
-            for b in last if v == "fall" else ():
-                b["verb"] = "fall"                           # "stumbles and falls": the fall begins with the stumble
+        if same_accident(last, doers, v, c, m[0]):
+            for b in last:
+                b["told"], b["word"] = [*b["told"], v], [*b["word"], m[0].lower()]
+                b["verb"] = "fall" if v == "fall" else b["verb"]      # "stumbles and falls": the fall begins with the stumble
             continue
         who, rest = doers[0], c[m.start():]
         others = [n for n in said if n not in doers]
@@ -131,7 +146,7 @@ def actions(text: str, names: list[str], scene: dict, draft: Draft) -> None:
             scene.setdefault("sizes", {})[thing] = {"huge": 1.6, "giant": 1.7, "enormous": 1.7, "massive": 1.6, "heavy": 1.2, "big": 1.3, "large": 1.3}.get(size[1].lower(), .7)
         for i, d in enumerate(doers):
             scene["beats"].append({"kind": "action", "who": d, "verb": v, "target": others[0] if v in ("throw", "give") and others else target, "to": to, "emotion": emotion(c), "with_previous": i > 0,
-                                   "outcome": "bonk" if v == "toss_up" and re.search(r"\b(miss\w*|drops?|loses?|head|bonk\w*)\b", text, re.I) else "catch" if v in ("toss_up", "throw") else ""})
+                                   "outcome": "bonk" if v == "toss_up" and re.search(r"\b(miss\w*|drops?|loses?|head|bonk\w*)\b", text, re.I) else "catch" if v in ("toss_up", "throw") else "", "told": [v], "word": [m[0].lower()]})
         found, last = True, scene["beats"][-len(doers):]
     tells = rx and all(re.match(rf"\s*(?:{rx.pattern})\s+(?:is|was)\s+(?:an?|the)\b", q, re.I) for q in re.split(r"(?<=[.!?])\s+", text.strip()) if q)
     if not found and text.strip() and not tells:             # "Hana is a girl." describes her for the designer; there is nothing to act

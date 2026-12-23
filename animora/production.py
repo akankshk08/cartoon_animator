@@ -102,9 +102,12 @@ def build_scene(scene, chars, lines, p: Project, last: bool = False, stop=lambda
     scene, bk, found, m, log = correct.settle(scene, sc, lines, p.output.fps, p.output.physics, stop=stop)
     known = {b.id for b in scene.beats}
     scene.shots = [x for x in scene.shots if x.start_beat in known]
-    if not scene.shots or min(scene.shots, key=lambda x: [b.id for b in scene.beats].index(x.start_beat)).start_beat != scene.beats[0].id:
+    if not scene.shots:
         scene.shots = director.direct(scene, sc, p.mode)
     else:
+        order = [b.id for b in scene.beats]
+        first = min(scene.shots, key=lambda x: (order.index(x.start_beat), x.at))
+        first.start_beat, first.at = order[0], 0       # a beat was added or removed at the beginning: the user's first shot still opens the scene
         scene._hand_framed = True                      # from here on these shots are measured, never changed
     cut = lambda s, b: director.shot_ranges(s, b.timed, b.n, p.output.fps)
     scene, bk, found, m, moved = correct.restage(scene, sc, lines, bk, found, m, p.output.fps, p.output.size[0] / p.output.size[1], p.output.physics, cut, stop=stop)

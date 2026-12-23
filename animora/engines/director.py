@@ -61,6 +61,13 @@ class Board:
     def __init__(self, scene, chars, mode):
         self.scene, self.chars, self.mode, self.shots = scene, chars, mode, []
         self.marks = Marks(scene, chars)
+        full = Marks(scene, chars)                              # played through once: a load may be shared by people who join it later in the list
+        for b in scene.beats:
+            if not b.character or b.character in chars:
+                beat_duration(b, full, chars, {})
+                if b.kind == "action":
+                    full.handle(b)
+        self.hauls, self.crews = full.hauls, {k: [q[2].id for q in v] for k, v in full.crews.items()}
         self.dof = {"2d": 0.0, "3d": .25, "cinematic": .75}[mode]
         self.run = 0                                            # shots in a row that show one person
 
@@ -120,6 +127,8 @@ def direct(scene: Scene, chars: dict[str, Character], mode: Mode) -> list[Shot]:
         dur = beat_duration(b, d.marks, chars, {})
         if b.kind == "action":
             d.marks.handle(b)
+        if b.id in d.hauls:
+            dur = d.hauls[b.id].total
         hot = tension[scene.beats.index(b)] if tension else .3
         other = heard_by(beats, i, talk, d.marks) if b.kind == "line" else b.target if b.target in chars and b.target != me else next((t for t in talk if t != me), None) or next((x.character for x in beats[i + 1:] if x.kind == "line" and x.character != me), None)
         if i == 0:
@@ -156,6 +165,8 @@ def direct(scene: Scene, chars: dict[str, Character], mode: Mode) -> list[Shot]:
                 line_shot(d, b, me, other, s, hot, dur, lines, len(ids), i == len(beats) - 1, cine)
             talk = [me] + [t for t in talk if t != me]
             continue
+        if b.id in d.hauls and d.hauls[b.id].helps:              # part of one shared effort, which has its pictures already
+            continue
         if b.with_previous and d.shots[-1].move == "track":
             d.shots[-1].group = list(dict.fromkeys(d.shots[-1].group + [me]))[:12]
             continue
@@ -178,11 +189,11 @@ def closer(b, chars, dur: float) -> float | None:
 
 def effort(d: "Board", b, me, s) -> None:
     """A push or pull is told in three pictures: the way there, the strain at the contact until the load gives, and where it goes."""
-    h = d.marks.hauls.get(b.id)
+    h, crew = d.hauls.get(b.id), d.crews.get(b.id, [me])
     at, free = (max(0.0, h.t_grip - .12) / h.total, min(h.t_move + .55, h.t_end - .2) / h.total) if h else (.42, .66)
     if not h or h.t_move + .55 - h.t_grip >= .85:
-        d.add(b, "insert", me, at=min(.94, at), azimuth=-14 * s, note="On the contact: this is what makes it move")
-    d.add(b, "wide", me, "track", at=min(.95, free), group=[me], note="It gives way, with room where it is going")
+        d.add(b, "insert" if len(crew) < 2 else "wide", me, at=min(.94, at), group=crew if len(crew) > 1 else [], azimuth=-14 * s, note="On the contact: this is what makes it move")
+    d.add(b, "wide", me, "track", at=min(.95, free), group=crew, note="It gives way, with room where it is going")
 
 
 def line_shot(d: Board, b, me, other, s, hot, dur, lines, crowd, final, cine) -> None:

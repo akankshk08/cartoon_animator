@@ -2,7 +2,7 @@
 effort, bounce and slide. Objects only move while something acts on them."""
 from __future__ import annotations
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import numpy as np
 
 G = 9.81
@@ -102,6 +102,8 @@ class Haul:
     push_to: tuple        # where the object is when the hands let go
     pull: bool
     tries: int = 1        # how often the weight is thrown in before it moves
+    aside: float = 0.0    # how far to the side of the middle of the load this one stands, when several share the work
+    helps: bool = False   # the load is moved by somebody else's haul; this one only adds hands and strength
 
     def progress(self, t):
         """Share of the hauled distance covered at time t: builds up from rest, so force comes before motion."""
@@ -137,6 +139,30 @@ def haul(d, ch, p, who, obj, dest, verb: str, speed: float, style: str, need: fl
     if need and need > end - walk:
         end = walk + need
     return Haul(tuple(spot), tuple(n), c, load, walk, grip, move, end, end + .60, tuple(obj), tuple(dest), tuple(np.array(obj) + n * hauled), pull, tries)
+
+
+def share(crew: list[tuple], p, style: str = "cartoon") -> list[Haul]:
+    """One load moved by several. crew: (haul, Dims, Character, start after the first one, speed, where they come from), the first one first.
+    Everybody has a place and a grip of their own, one after the other; the load gives once, when all are on it, and all follow it together."""
+    lead, st = crew[0][0], STYLES[style]
+    n, side = np.array(lead.dir), np.array([-lead.dir[1], lead.dir[0]])
+    ext = p.size * (2.0 if p.kind in ("log", "chest", "stick") else 1.0)
+    load = 1 / sum(1 / h.load for h, *_ in crew)
+    small = sorted(range(1, len(crew)), key=lambda i: crew[i][1].H)
+    at = {0: 0.0, **{i: (-1 if q % 2 == 0 else 1) * (1 + q // 2) for q, i in enumerate(small)}}      # the smallest stands nearest to the audience, so nobody is hidden
+    mid = (max(at.values()) + min(at.values())) / 2
+    step = min(max(d.girth * 2.0 + d.limb for _, d, *_ in crew), 2 * ext / max(1, len(crew) - 1) + .30)
+    out = []
+    for i, (h, d, ch, late, speed, who) in enumerate(crew):
+        aside = (at[i] - mid) * step
+        spot = np.array(h.start) + n * h.c.off * (1 if h.pull else -1) + side * aside
+        far = math.dist(who, spot)
+        walk = far / speed + .25 if far > .12 else 0.0
+        out.append(replace(h, spot=tuple(spot), aside=aside, load=load, t_walk=walk, t_grip=walk + .34 + .16 * i, helps=i > 0, start=lead.start, dest=lead.dest, push_to=lead.push_to))
+    tries = 2 if load > .30 else 1
+    move = max(h.t_grip + c[3] for h, c in zip(out, crew)) + .34 * tries + min(1.3, .55 * load) * st.strain
+    end = move + 1.2 * math.dist(lead.start, lead.push_to) / (min(c[4] for c in crew) / (1 + .5 * load))
+    return [replace(h, t_move=move - c[3], t_end=end - c[3], total=end - c[3] + .60, tries=tries) for h, c in zip(out, crew)]
 
 
 def coast(h: Haul, fps: float) -> np.ndarray:

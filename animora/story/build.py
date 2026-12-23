@@ -1,6 +1,7 @@
 """Draft -> project scenes. Reuses library characters and designs new ones where the story needs them."""
 from __future__ import annotations
 import colorsys, random, re, zlib
+from types import SimpleNamespace
 from ..schemas import Appearance, Beat, Character, MotionStyle, Palette, Prop, Scene, Voice, new_id
 from ..engines.rigs import SPECIES, species_of
 from ..engines.skeleton import Dims
@@ -93,6 +94,7 @@ def build(draft: Draft, library: list[Character]) -> tuple[list[Scene], list[Cha
                       at=None if owner in people else free_spot(j, SIZE[kind], marks, next((marks[people[b["who"]].id] for b in s["beats"] if b.get("target") == "@" + kind and b["who"] in people), None))) for j, (kind, owner) in enumerate(s["props"].items())]
         ids = {p.kind: p.id for p in props}
         beats, track = [], Marks(Scene(marks=marks, props=props), {c.id: c for c in crew})
+        track.scene = SimpleNamespace(beats=beats)               # who works together is read from the beats so far
         for b in s["beats"]:
             if b["kind"] == "pause":
                 beats.append(Beat(kind="pause", duration=b["duration"]))

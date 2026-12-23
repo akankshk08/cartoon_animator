@@ -6,7 +6,7 @@ from . import props as P
 from .locomotion import ss
 from .schedule import DUR, HANDOVER
 from .physics import STYLES, bend, coast, flight, mass
-from .skeleton import J
+from .skeleton import J, LOG
 
 
 def carry_point(body, k: int, size: float) -> np.ndarray:
@@ -233,6 +233,8 @@ class Track:
         """Pushed or pulled. Hands (or a forehead) touch first, effort builds, then the object breaks loose and follows."""
         h, p, fps, r = x.haul, self.p, self.fps, self.p.size
         body = self.bodies[who]
+        if h.helps:                                          # somebody else's haul moves the load; this one has a place on it
+            return self.hands_on(x, who)
         if self.holder:
             self.let_go(x.t0, 0)
             self.holder = None
@@ -265,19 +267,27 @@ class Track:
         self.k = k_end + max(0, m)
         self.rest = np.array([*self.pos[self.k - 1][:2], r]) if self.k else self.rest
         self.pos[self.k:] = self.rest                       # the hands leave it where it came to rest
+        self.hands_on(x, who)
+        self.ev(k_move / fps, "roll" if rolls else "drag", min(1.0, .5 + .3 * h.load), prop=p.kind, dur=round((self.k - k_move) / fps, 2))
+
+    def hands_on(self, x, who):
+        """Where this one touches a load that is pushed or pulled, on the side it stands on."""
+        h, p, fps, r, body = x.haul, self.p, self.fps, self.p.size, self.bodies[who]
+        n2 = np.array(h.dir)
+        k_grip, k_end = self.f(x.t0 + h.t_grip), self.f(x.t0 + h.t_end)
         side = np.array([-n2[1], n2[0]])
         near = -1 if not h.pull else 1
         pts = np.zeros((self.n, 2, 3))
         flat = body.d.hands != "mouth"
         w = min(r * .62, body.d.show * 1.1) if flat else 0
+        reach = r * (LOG if p.kind == "log" else .8)
         for q in range(2):
-            pts[:, q, :2] = self.pos[:, :2] + n2 * near * r * (1.0 if flat else .92) + side * (1 if q == 0 else -1) * w * (-1 if h.pull else 1)
+            pts[:, q, :2] = self.pos[:, :2] + n2 * near * r * (1.0 if flat else .92) + side * ((1 if q == 0 else -1) * w * (-1 if h.pull else 1) + float(np.clip(h.aside, -reach, reach)))
             pts[:, q, 2] = np.maximum(self.pos[:, 2] - r + h.c.height, body.d.limb)
         self.hold(who, k_grip - int(.32 * fps), k_end + (2 if flat else int(.35 * fps)), int(.30 * fps), int((.05 if flat else .35) * fps), pts=pts, haul=True)
         self.ev(k_grip / fps, "grab", .35, prop=p.kind, who=who)
         if h.load > .5:
             self.ev(k_grip / fps + .1, "strain", min(1.2, h.load), who=who)
-        self.ev(k_move / fps, "roll" if rolls else "drag", min(1.0, .5 + .3 * h.load), prop=p.kind, dur=round((self.k - k_move) / fps, 2))
 
     def eat(self, x, who):
         """Bites shrink the object until it is gone."""
