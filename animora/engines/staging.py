@@ -294,7 +294,7 @@ def evaluate(m: Moment, items: list[dict], bake, dims, exact=None, thin: bool = 
         bad = [q for q in rows if q[1]]
         w = max(bad, key=lambda q: depth(q[1])) if bad else None
         mid = rows[len(rows) // 2] if rows else None
-        out.append({"phase": ph.name, "must": ph.must, "from": round(fr[0] / bake.fps, 3), "to": round((fr[-1] + 1) / bake.fps, 3), "frames": [fr[0], fr[-1]], "frames_needed": need, "frames_seen": max(runs, default=0),
+        out.append({"phase": ph.name, "must": ph.must, "needs": list(ph.needs), "from": round(fr[0] / bake.fps, 3), "to": round((fr[-1] + 1) / bake.fps, 3), "frames": [fr[0], fr[-1]], "frames_needed": need, "frames_seen": max(runs, default=0),
                     "shots": [it["shot"].id for it in items if any(it["a"] <= k < it["b"] for k in fr)], "shown": bool(shown), "detail": ph.detail,
                     "missing": [] if shown else w[1] if w else [{"part": "phase", "why": "no shot is on screen", "value": None, "least": None}],
                     **({"worst": {**w[0], "seconds": round(w[0].get("frame", fr[0]) / bake.fps, 3), "shot": w[2]}} if w else {}), **({"middle": mid[0]} if mid else {}),
@@ -394,8 +394,9 @@ def coverage(items: list[dict], bake, dims, scene=None, chars=None, look_name: s
     for m in moments(bake, dims):
         rows = evaluate(m, items, bake, dims, exact, thin, own)
         lost = [r for r in rows if r["must"] and not r["shown"]]
-        weak = min((r.get("worst") or r.get("middle") or {} for r in (lost or [r for r in rows if r["must"]])), key=lambda s: min((s[n] / LEAST[n] for n in LEAST if s.get(n) is not None), default=0), default={})
-        out.append({"beat": m.beat, "action": m.what, "who": m.who, "shots": list(dict.fromkeys(s for r in rows for s in r["shots"])), "shown": bool(rows) and not lost, "seen": {n: round(weak[n], 2) for n in ("actor", "partner", "prop", "contact") if weak.get(n) is not None},
+        told = [(r, (None if r["shown"] else r.get("worst")) or r.get("middle") or {}) for r in rows if r["must"]]
+        seen = {n: [f[n] for r, f in told if n in r["needs"] and f.get(n) is not None] for n in ("actor", "partner", "prop", "contact")}      # only where the phase asks for it: nobody touches a log after letting go
+        out.append({"beat": m.beat, "action": m.what, "who": m.who, "shots": list(dict.fromkeys(s for r in rows for s in r["shots"])), "shown": bool(rows) and not lost, "seen": {n: round(min(v), 2) for n, v in seen.items() if v},
                     "phases": rows, "measured_on": "drawn shapes" if exact else "rough shapes", **({"why": "; ".join(f"{r['phase']}: {tell([r])}" for r in lost)} if lost else {})})
     return out
 
