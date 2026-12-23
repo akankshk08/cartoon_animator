@@ -171,7 +171,7 @@ def timing_offset(wavs: list[Path]) -> float:
     return float(lags[2:-2][int(k.argmax())])
 
 
-RULES = 2                    # raise it when cues are made differently: stored ones are then made again
+RULES = 3                    # raise it when cues are made differently: stored ones are then made again
 HOW = {"phoneme-timings": (.95, "speech sounds and times of the voice itself"), "rhubarb": (.80, "Rhubarb, with the written words"), "rhubarb-phonetic": (.65, "Rhubarb, by ear"), "audio-analysis": (.35, "loudness and tone only")}
 
 
