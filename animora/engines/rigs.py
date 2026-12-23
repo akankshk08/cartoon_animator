@@ -3,7 +3,7 @@
 Families that stand on two legs share the biped solver with their own posture; four-legged animals and snakes have
 solvers of their own (quadruped.py, serpent.py)."""
 from __future__ import annotations
-import re
+import re, zlib
 from dataclasses import dataclass
 
 
@@ -37,6 +37,16 @@ RIGS = {
 
 def spec(ch) -> RigSpec:
     return RIGS[ch.appearance.rig]
+
+
+def manner(ch) -> dict[str, float]:
+    """How this one carries itself, so that two of the same species are not twins: what the user set, else a small difference that always
+    comes out the same for the same character. An approved design is left exactly as it was approved."""
+    out = {}
+    for i, (name, own) in enumerate((("carriage", ch.motion.carriage), ("ears_late", ch.motion.ears_late), ("tail_curl", ch.motion.tail_curl), ("cheeks", ch.appearance.cheeks))):
+        q = (zlib.crc32(f"{name}:{ch.id}".encode()) % 1000) / 999 * 2 - 1
+        out[name] = own if own is not None else 0.0 if ch.locked else .55 * (1 if q > 0 else -1) * (.45 + .55 * abs(q))
+    return out
 
 
 # Look, movement and voice tone for species people often write about. Every number is a starting point for the designer.

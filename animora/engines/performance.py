@@ -12,7 +12,7 @@ from .locomotion import CAMERA_YAW, Body, cheat, ss, wrap
 from .physics import effort, footprint, separate
 from .schedule import DUR, TRAVEL, Marks, Timed, parse_xy, partner, schedule, step_to, touch
 from .skeleton import J, JOINTS, LOG, LOG_TURN, Dims, ik, unit
-from .rigs import spec
+from .rigs import manner, spec
 
 GESTURES = {"wave", "point", "shrug", "laugh", "gasp", "cheer", "facepalm", "nod", "shake_head", "dance",
             "roar", "punch", "dodge", "hug", "high_five", "sniff", "cry", "eat", "sneak", "stumble"}
@@ -38,6 +38,8 @@ class Actor:
     x_cloth: np.ndarray = None    # rings of a skirt, from the hips to the hem
     x_grip: np.ndarray = None     # n, 2, 4: how far each hand is open, carrying, closed or flat against something (handshape.py)
     x_hold: np.ndarray = None     # n, 2, 3: the middle of what the hand is busy with
+    x_ears: np.ndarray = None     # n, 3: lag of the ears, when this character's ears have a timing of their own
+    x_mane: np.ndarray = None     # n, 3: lag of a mane: heavier than ears, it arrives late and settles late
     x_press: np.ndarray = None    # n, 7: where a face is pressed against a load, which way, and how firmly
 
 
@@ -623,6 +625,14 @@ def _actor(c, ch, chars, body, timed, n, fps, energy, speaking, cues, emo, prop,
     lim = d.H * .30
     ln = np.linalg.norm(drag, axis=1, keepdims=True)
     drag = drag * np.minimum(1, lim / np.maximum(ln, 1e-6))
+    def lagging(freq, zeta, most):
+        v = _spring(joints[:, J["head"]], fps, freq, zeta) * (.6 + .4 * st.bounce)
+        return v * np.minimum(1, most * lim / np.maximum(np.linalg.norm(v, axis=1, keepdims=True), 1e-6))
+    if ch.appearance.ears not in ("none", "human", "horns"):
+        q = manner(ch)["ears_late"]
+        extra["ears"] = lagging(2.4 * (1 - .38 * q), .32 - .08 * q, 1 + .3 * q)
+    if ch.appearance.hair == "mane":
+        extra["mane"] = lagging(1.5, .30, 1.15)
     still = body.planted & (body.lying[:, None] < .02) & (d.family != "snake")
     return Actor(joints, head, body.yaw, face, sq, drag, body.foot_pitch, still, err, **{f"x_{k}": v for k, v in extra.items()})
 

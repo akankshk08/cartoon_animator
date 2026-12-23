@@ -272,7 +272,10 @@ class Track:
         self.rest = np.array([*self.pos[self.k - 1][:2], r]) if self.k else self.rest
         self.pos[self.k:] = self.rest                       # the hands leave it where it came to rest
         self.hands_on(x, who)
-        self.ev(k_move / fps, "roll" if rolls else "drag", min(1.0, .5 + .3 * h.load), prop=p.kind, dur=round((self.k - k_move) / fps, 2))
+        if h.load > .3:
+            self.ev(k_move / fps, "release", min(1.0, .4 + .4 * h.load), prop=p.kind, who=who)
+        pace = np.linalg.norm(np.diff(self.pos[k_move:max(self.k, k_move + 2), :2], axis=0), axis=1)[::2]        # what is heard follows how fast it really moves
+        self.ev(k_move / fps, "roll" if rolls else "drag", min(1.0, .5 + .3 * h.load), prop=p.kind, dur=round((self.k - k_move) / fps, 2), pace=[round(float(v / max(1e-6, pace.max())), 2) for v in pace])
 
     def hands_on(self, x, who):
         """Where this one touches a load that is pushed or pulled, on the side it stands on."""
@@ -298,8 +301,10 @@ class Track:
             pts[:, :, :2] += (n2 * body.d.head * .16)[None, None] * np.clip(.5 + .5 * effort(h, t), 0, 1)[:, None, None]
         self.hold(who, k_grip - int(.32 * fps), k_end + (2 if flat else int(.35 * fps)), int(.30 * fps), int((.05 if flat else .35) * fps), pts=pts, haul="pull" if h.pull else "push", surface=surface, dir=n2)
         self.ev(k_grip / fps, "grab", .35, prop=p.kind, who=who)
-        if h.load > .5:
-            self.ev(k_grip / fps + .1, "strain", min(1.2, h.load), who=who)
+        if h.load > .3:                                      # one creak for every heave, at the moment the weight goes in
+            one = (h.t_move - h.t_grip) / h.tries
+            for q in range(h.tries):
+                self.ev(x.t0 + h.t_grip + (q + .40) * one, "strain", min(1.2, h.load) * (.7 + .3 * (q + 1) / h.tries), who=who)
 
     def eat(self, x, who):
         """Bites shrink the object until it is gone."""

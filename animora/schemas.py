@@ -66,6 +66,7 @@ class Appearance(Strict):
     glasses: bool = False
     tail: Literal["puff", "long", "tuft", "brush", "curl", "heavy", "none"] = "none"
     brow: float = Field(1.0, ge=0.4, le=2.2)
+    cheeks: float | None = Field(None, ge=-1, le=1, description="narrow to full cheeks; empty = a small difference of the character's own")
     palette: Palette = Palette()
 
 
@@ -85,6 +86,9 @@ class MotionStyle(Strict):
     bounce: float = Field(1.0, ge=0, le=2)
     weight: float = Field(1.0, ge=0.4, le=2, description="heavier characters move slower and land harder")
     exaggeration: float = Field(1.0, ge=0.3, le=2)
+    carriage: float | None = Field(None, ge=-1, le=1, description="how the head is carried, low to high; empty = the character's own")
+    ears_late: float | None = Field(None, ge=-1, le=1, description="ears that follow at once, or late and long; empty = the character's own")
+    tail_curl: float | None = Field(None, ge=-1, le=1, description="a hanging tail to one curled up; empty = the character's own")
 
 
 class Model(Strict):

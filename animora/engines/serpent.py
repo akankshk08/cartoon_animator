@@ -92,8 +92,9 @@ def pose(ch, body, act, reach, hand, n, fps):
         face = np.array([math.cos(y + hy), math.sin(y + hy), 0])
         nape = c - face * d.head * .75 - PITCH_UP * d.head * .15
         # a smooth S from the ground up to the nape
-        b1 = root + unit(np.array([*(ground[0] - ground[2]), 0]), tuple(fwd)) * up_part * .42
-        b2 = nape - face * up_part * .10 - PITCH_UP * max(.05, (nape[2] - root[2])) * .55 - fwd * up_part * .16
+        wide = max(0.0, min(1.0, (nape[2] - root[2]) / (up_part * .5)))      # the taller it stands, the broader the curve: forward at the foot, well back under the head
+        b1 = root + unit(np.array([*(ground[0] - ground[2]), 0]), tuple(fwd)) * up_part * (.42 + .26 * wide) + PITCH_UP * up_part * .06 * wide
+        b2 = nape - face * up_part * (.10 + .16 * wide) - PITCH_UP * max(.05, (nape[2] - root[2])) * .55 - fwd * up_part * (.16 + .26 * wide)
         u = np.linspace(1, 0, na)[:, None]
         rise = (1 - u) ** 3 * root + 3 * u * (1 - u) ** 2 * b1 + 3 * u ** 2 * (1 - u) * b2 + u ** 3 * nape
         rise[:, 2] = np.maximum(rise[:, 2], d.girth)

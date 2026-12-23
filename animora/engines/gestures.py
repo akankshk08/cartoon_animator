@@ -3,7 +3,7 @@ from __future__ import annotations
 import math
 
 REST = (.12, .30, -.86)
-RESTS = {"human": (.07, .20, -.92), "dinosaur": (.52, .20, -.42), "bird": (-.45, .16, -.50)}
+RESTS = {"human": (.07, .20, -.92), "dinosaur": (.74, .30, -.34), "bird": (-.45, .16, -.50)}
 
 
 SNAP = {"wave", "point", "gasp", "cheer", "facepalm", "shrug", "roar", "high_five", "hug", "laugh"}      # gestures with a clear pose to arrive at
@@ -36,7 +36,7 @@ def gesture(verb: str, u: float, t: float, amp: float = 1.0, side: int = 0, ener
     elif verb == "laugh":
         g.update(l=(.50, -.12, -.52), r=(.50, -.12, -.58), lean=-.14 + .09 * s(t * 24), drop=.03 + .03 * s(t * 24), pitch=-.24 + .08 * s(t * 24))
     elif verb == "gasp":
-        g.update(l=(.42, .02, .30), r=(.42, .02, .30), lean=-.20, drop=-.02, pitch=-.08)
+        g.update(l=(.40, .34, .02), r=(.40, .34, .02), lean=-.20, drop=-.02, pitch=-.08)
     elif verb == "cheer":
         g.update(l=(.12, .42, .86 + .1 * s(t * 14)), r=(.12, .42, .86 - .1 * s(t * 14)), lean=-.08, drop=.04 * abs(s(t * 9)), pitch=-.15)
     elif verb == "facepalm":

@@ -152,11 +152,25 @@ def timing_offset(wavs: list[Path]) -> float:
     return float(lags[2:-2][int(k.argmax())])
 
 
+HOW = {"phoneme-timings": (.95, "speech sounds and times of the voice itself"), "rhubarb": (.80, "Rhubarb, with the written words"), "rhubarb-phonetic": (.65, "Rhubarb, by ear"), "audio-analysis": (.35, "loudness and tone only")}
+
+
+def trust(engine: str, match: float) -> tuple[float, str]:
+    """How far the mouth of a line can be believed, 0..1, and why. It depends first on where the shapes come from; how well they follow the
+    loudness only takes away, because loud sounds can have a small mouth."""
+    base, why = HOW.get(engine, (0.0, "no mouth shapes"))
+    if engine.startswith("rhubarb") and match < .45:
+        base -= .15
+    return round(max(0.0, base), 2), why
+
+
 def cues_for(wav: Path, text: str, lang: str) -> dict:
     """Generated voices use the model's own phoneme timings; recordings use Rhubarb, then audio analysis."""
     cache = wav.with_suffix(".lips.json")
     if cache.exists():
-        return json.loads(cache.read_text())
+        kept = json.loads(cache.read_text())
+        kept["confidence"], kept["source"] = trust(kept["engine"], kept["score"])
+        return kept
     ph = wav.with_suffix(".phonemes.json")
     phonemes = json.loads(ph.read_text(encoding="utf-8")) if ph.exists() else []
     if phonemes:
@@ -168,5 +182,6 @@ def cues_for(wav: Path, text: str, lang: str) -> dict:
         if not c or score(c, wav) < .30:                   # too weak to trust: use the loudness-driven shapes
             c, engine = from_audio(wav), "audio-analysis"
     best = {"engine": engine, "score": round(score(c, wav), 3), "closures": closures(c), "cues": c}
+    best["confidence"], best["source"] = trust(engine, best["score"])
     cache.write_text(json.dumps(best))
     return best

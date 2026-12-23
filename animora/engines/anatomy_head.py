@@ -4,6 +4,7 @@ import math
 import numpy as np
 from .anatomy import Mark, Part, Patch, ball, on_skin, seed_of, tube
 from .face import FI
+from .rigs import manner
 from .skeleton import J, Dims
 
 # eyes: sideways angle, height, size, and how far out they sit
@@ -180,7 +181,7 @@ def ears(h: Head, T, ):
     a = h.a
     if a.ears == "none":
         return
-    D = (h.drag @ h.B) / h.R
+    D = ((h.act.x_ears[h.i] if h.act.x_ears is not None else h.drag) @ h.B) / h.R
     back = np.clip(-h.get("smile") * .5 + max(0, -h.get("brow_h")) * .3, 0, .6)       # sad, scared or cross ears fold back
     k = {"elephant": 1.9, "mouse": 1.45, "owl": .55}.get(a.species, 1.0)
     for s in (1, -1):
@@ -225,7 +226,7 @@ def hairline(h: Head, sides: float = 0) -> Patch:
 
 def hair(h: Head, T, O, out):
     a = h.a
-    D = (h.drag @ h.B) / h.R
+    D = ((h.act.x_mane[h.i] if h.act.x_mane is not None else h.drag) @ h.B) / h.R
     if a.hair in ("short", "long", "bun", "spiky", "curly"):
         out.append(hairline(h))
     if a.species == "deer":
@@ -271,9 +272,10 @@ def hair(h: Head, T, O, out):
     elif a.hair == "crest" and a.species == "horse":
         T("forelock", [(.0, 0, .98), (.55, .10, .95), (.90, .20, .42)], [.22, .20, .04], "pattern", 8, group="over", line=.8)
     if a.species in ("fox", "wolf", "tiger", "leopard", "cat"):                 # cheek ruffs
+        full = manner(h.ch)["cheeks"]
         for s in (1, -1):
             for q in range(2):
-                T(f"ruff{s}{q}", [(.10, s * .80, -.22 - .20 * q), (-.02, s * 1.08, -.36 - .22 * q), (-.12, s * (1.32 - .14 * q), -.52 - .26 * q)], [.28, .20, .02], "belly", 7, group="mane", line=.8)
+                T(f"ruff{s}{q}", [(.10, s * .80, -.22 - .20 * q), (-.02, s * (1.08 + .10 * full), (-.36 - .22 * q) * (1 - .12 * full)), (-.12, s * (1.32 - .14 * q + .26 * full), (-.52 - .26 * q) * (1 - .22 * full))], np.array([.28, .20, .02]) * (1 + .28 * full), "belly", 7, group="mane", line=.8)
     if a.topper in ("tuft", "sprout"):
         for q in (-1, 0, 1):
             T(f"tuft{q}", [(.10, q * .10, .90), (.02, q * .22, 1.18), np.array([-.10, q * .42, 1.42 - .1 * abs(q)]) + D * .5], [.15, .12, .02], "fur" if a.topper == "tuft" else "pattern", 7, group="over", line=.8)

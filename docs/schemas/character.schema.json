@@ -202,6 +202,21 @@
      "title": "Brow",
      "type": "number"
     },
+    "cheeks": {
+     "anyOf": [
+      {
+       "maximum": 1,
+       "minimum": -1,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "narrow to full cheeks; empty = a small difference of the character's own",
+     "title": "Cheeks"
+    },
     "palette": {
      "$ref": "#/$defs/Palette",
      "default": {
@@ -363,6 +378,51 @@
      "minimum": 0.3,
      "title": "Exaggeration",
      "type": "number"
+    },
+    "carriage": {
+     "anyOf": [
+      {
+       "maximum": 1,
+       "minimum": -1,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "how the head is carried, low to high; empty = the character's own",
+     "title": "Carriage"
+    },
+    "ears_late": {
+     "anyOf": [
+      {
+       "maximum": 1,
+       "minimum": -1,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "ears that follow at once, or late and long; empty = the character's own",
+     "title": "Ears Late"
+    },
+    "tail_curl": {
+     "anyOf": [
+      {
+       "maximum": 1,
+       "minimum": -1,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "a hanging tail to one curled up; empty = the character's own",
+     "title": "Tail Curl"
     }
    },
    "title": "MotionStyle",
@@ -569,6 +629,7 @@
     "glasses": false,
     "tail": "none",
     "brow": 1.0,
+    "cheeks": null,
     "palette": {
      "accent": "#2F9C95",
      "belly": "#FFE3B8",
@@ -603,7 +664,10 @@
    "default": {
     "bounce": 1.0,
     "weight": 1.0,
-    "exaggeration": 1.0
+    "exaggeration": 1.0,
+    "carriage": null,
+    "ears_late": null,
+    "tail_curl": null
    }
   },
   "references": {

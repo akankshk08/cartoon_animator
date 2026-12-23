@@ -140,9 +140,22 @@ def patch_path(p, lens) -> skia.Path:
     return fuse(out)
 
 
+def covered(m, lens) -> np.ndarray:
+    """Which points of a stripe lie behind a nearer stretch of the same body: a tail behind a chest, the far side of a coil."""
+    p = m.lies_on
+    if p is None:
+        return np.zeros(len(m.path), bool)
+    v = p.path[None] - m.path[:, None]
+    ahead = v @ lens.toward
+    aside = np.linalg.norm(v - ahead[..., None] * lens.toward, axis=2)
+    run = np.gradient(p.path, axis=0)[np.linalg.norm(v, axis=2).argmin(axis=1)]
+    end_on = np.abs(run @ lens.toward) > .7 * np.linalg.norm(run, axis=1)                 # looking along the body, its sides are only a sliver
+    return ((ahead > p.r.max(axis=1)) & (aside < .9 * p.r.min(axis=1))).any(axis=1) | (end_on & (m.normal @ lens.toward < .2))
+
+
 def mark_path(m, lens) -> skia.Path | None:
-    """Only the part of a stripe that faces the camera."""
-    see = m.normal @ lens.toward > -.05
+    """Only the part of a stripe that faces the camera and is not behind another part of the body."""
+    see = (m.normal @ lens.toward > -.05) & ~covered(m, lens)
     if see.sum() < 2:
         return None
     k = np.flatnonzero(see)
@@ -340,7 +353,7 @@ def eyes(br, h, lens, k, under=False, only=0):
         cv.drawCircle(gx + E * .050, gy + E * .060, E * .022, fill("#FFFFFF", .85))
         if lid < .97:
             top = y - ry * 1.15 + ry * 2.2 * (1 - max(0, lid)) * .98
-            sl = -tilt * inner * R * .10
+            sl = tilt * inner * R * .10
             up = skia.Path()
             poly(up, [(x - rx * 1.5, y - ry * 2), (x + rx * 1.5, y - ry * 2), (x + rx * 1.5, top - sl * -1), (x - rx * 1.5, top - sl)])
             cv.drawPath(up, fill(mix(ik.c(skin), "#4A2A4A", .14)))

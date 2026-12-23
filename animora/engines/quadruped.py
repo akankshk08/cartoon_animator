@@ -3,6 +3,7 @@ from __future__ import annotations
 import math
 import numpy as np
 from .locomotion import Body, cheat, ss, wrap
+from .rigs import manner
 from .skeleton import J, JOINTS, chain, ik, unit
 
 # When each foot lands within one stride: hind left, hind right, front left, front right. Duty = share of the stride on the ground.
@@ -123,6 +124,11 @@ def pose(ch, body, act: dict, reach: list, hand, n: int, fps: float):
     spine, legs, tail0 = np.zeros((n, 7, 3)), np.zeros((n, 4, 4, 3)), np.zeros((n, 3))
     neckline = np.zeros((n, 5, 3))
     sq = act["squash"]
+    st, own = body.style, manner(ch)
+    supple = {"slim": 1.2, "athletic": 1.05, "barrel": .6}.get(ch.appearance.build, .8) * float(np.clip(1.25 - .25 * st.weight, .7, 1.15))      # cats and foxes run with the whole back, a pig and a cow with the legs
+    heavy = float(np.clip(st.weight - .6, 0, 1.2))
+    from .face import smooth
+    go_ = smooth((body.moving == 1).astype(float)[:, None], fps * .12)[:, 0]
     for k in range(n):
         y, S, L = body.yaw[k], body.sitting[k], body.lying[k]
         fwd, left = frame_of(y)
@@ -135,7 +141,9 @@ def pose(ch, body, act: dict, reach: list, hand, n: int, fps: float):
         zs = hgt((2, 3), d.half) * 1.04 + body.air[k] - low + act["bow"][k]
         zh = zh * (1 - S) + (d.girth * .95 + d.foot * .3) * S
         zh, zs = (z * (1 - L) + (d.girth * .98 + body.air[k]) * L for z in (zh, zs))
-        flex = .12 * math.sin(2 * math.pi * body.gait[k] + 2.2) * (body.moving[k] == 2)
+        turn_ = 2 * math.pi * body.gait[k]
+        flex = .19 * supple * math.sin(turn_ - .94) * (body.moving[k] == 2)
+        walks = go_[k]                                           # the weight goes over the shoulder that stands; heavy animals take it over slowly and sink into it
         long = d.length * (1 + flex) / math.sqrt(sq[k])
         pelvis = root - fwd * d.half * (1 - .20 * S) + PITCH_UP * zh
         aim = unit(fwd * long * .98 + PITCH_UP * (zs - zh))
@@ -143,16 +151,18 @@ def pose(ch, body, act: dict, reach: list, hand, n: int, fps: float):
             c, s = math.cos(rear), math.sin(rear)
             aim = unit(aim * c + PITCH_UP * s)
         side = left * act["side"][k] * d.half
-        chest = pelvis + aim * long * (1 - .10 * S)
+        chest = pelvis + aim * long * (1 - .10 * S) + (left * math.sin(turn_ - .5) * (.10 + .16 * heavy) - PITCH_UP * (.06 + .10 * heavy) * max(0, math.sin(2 * turn_ + .6))) * d.girth * walks
+        pelvis = pelvis + left * math.sin(turn_ - 1.9) * (.08 + .10 * heavy) * d.girth * walks      # and the hips follow the shoulders
         if rear < -.02:
             chest[2] += rear * d.half * .5
-        arch = (.05 + .5 * max(0, -flex)) * d.girth + act["lean"][k] * d.girth * -.25
+        arch = (.05 + 3.4 * max(0, -flex) - 1.3 * max(0, flex)) * d.girth + act["lean"][k] * d.girth * -.25
         up = unit(np.cross(aim, left) * -1 if np.cross(aim, left)[2] < 0 else np.cross(aim, left))
         for q, u in enumerate(np.linspace(0, 1, 7)):
             spine[k, q] = pelvis + (chest - pelvis) * u + up * arch * math.sin(math.pi * u) + side * math.sin(math.pi * u)
         # neck and head: lowered to sniff or grab, stretched to look proud
         hp, hy, hr = act["pitch"][k], act["yaw"][k], act["roll"][k]
-        lift = act["reachup"][k] + body.reachup[k] - act["lean"][k] * .8
+        lift = act["reachup"][k] + body.reachup[k] - act["lean"][k] * .8 + .32 * own["carriage"] * (1 - L)
+        hp -= .10 * own["carriage"] * (1 - L)
         ne = d.spec.neck_fwd
         nd = unit(fwd * (ne + .25 * max(0, -lift)) + PITCH_UP * (1 - ne * .55 + .45 * lift) + aim * .15)
         base = chest + aim * d.girth * .35 + up * d.girth * .35
@@ -237,6 +247,7 @@ def tail(ch, body, base, act, n, fps, scale=1.0):
     L, m, rise = TAILS[a.tail]
     L *= d.H * scale * (1.25 if a.rig in ("dinosaur", "dragon") else 1.0)
     aim = np.zeros((n, m, 3))
+    curl = manner(ch)["tail_curl"] * (a.tail in ("long", "tuft", "brush"))
     t = np.arange(n) / fps
     for k in range(n):
         fwd, left = frame_of(body.yaw[k])
@@ -249,7 +260,7 @@ def tail(ch, body, base, act, n, fps, scale=1.0):
                 q = u * 2 * math.pi * 1.35
                 aim[k, j] = unit(-fwd * .55 + left * math.cos(q) + PITCH_UP * math.sin(q))
                 continue
-            curve = rise + {"long": 1.15, "tuft": .95, "brush": .75, "heavy": .18}.get(a.tail, 0) * u ** 2 - (.55 * (1 - u) if a.tail in ("long", "tuft") else 0) + act["mood"][k] * .5
+            curve = rise + {"long": 1.15, "tuft": .95, "brush": .75, "heavy": .18}.get(a.tail, 0) * u ** 2 - (.55 * (1 - u) if a.tail in ("long", "tuft") else 0) + act["mood"][k] * .5 + curl * (.20 + .75 * u ** 1.5)
             aim[k, j] = unit(-fwd + left * swing + PITCH_UP * curve)
     return chain(base, aim, max(L, .02), m, fps, {"heavy": 7.5, "curl": 16, "puff": 16}.get(a.tail, 9.5), .5, 1.2 if a.tail != "curl" else 0, floor=d.limb * .9)
 

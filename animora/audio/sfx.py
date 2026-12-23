@@ -107,16 +107,28 @@ def pop(rng):
     return fade(sweep(420 + 900 * t / .1) * decay(t, 32) * .7)
 
 
-def roll(rng, d=1.5):
+def pace_of(t, d, pace):
+    """Speed over time, 0..1: measured on the object when it is known, else slowing down evenly."""
+    return np.interp(t, np.linspace(0, d, len(pace)), pace) if pace and len(pace) > 2 else 1 - t / d
+
+
+def roll(rng, d=1.5, pace=None):
     t = tt(d)
-    x = filt(noise(len(t), rng), "bandpass", [160, 900]) * (.6 + .4 * np.sin(TAU * np.cumsum(9 * (1 - t / d) + 1) / SR))
-    return fade(x * (1 - t / d) ** .7 * .5, .05, .2)
+    v = pace_of(t, d, pace)
+    x = filt(noise(len(t), rng), "bandpass", [160, 900]) * (.6 + .4 * np.sin(TAU * np.cumsum(9 * v + 1) / SR))
+    return fade(x * v ** .7 * .5, .05, .2)
 
 
-def drag(rng, d=1.5):
+def release(rng, heavy=1.0):
+    """The short knock of something heavy that comes loose."""
+    t = tt(.22)
+    return fade((np.sin(TAU * np.cumsum(120 * np.exp(-t * 9) + 45) / SR) * decay(t, 16) + filt(noise(len(t), rng), "bandpass", [300, 1800]) * decay(t, 38) * .5) * .6 * heavy, .002, .05)
+
+
+def drag(rng, d=1.5, pace=None):
     t = tt(d)
     x = filt(noise(len(t), rng), "bandpass", [120, 1400]) * (.65 + .35 * np.sin(TAU * 3.1 * t) ** 2)
-    return fade(x * .6, .08, .12)
+    return fade(x * .6 * (pace_of(t, d, pace) ** .6 if pace else 1), .08, .12)
 
 
 def rustle(rng, d=.32):

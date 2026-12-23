@@ -1,7 +1,7 @@
 """Acting tests for the 2D films: the same people, words, camera and picture size, drawn by one version of the code.
 
-    python scripts/acting2d.py sheet --out DIR [--code OLD_COPY]     turnarounds: front, three-quarter, profile, back
-    python scripts/acting2d.py clips --out DIR [--code OLD_COPY]     fixed camera, plain background, no cuts or effects
+    python scripts/acting2d.py sheet --out DIR [--old OLD_COPY]      poses and moods from four sides; with --old, both versions at one scale
+    python scripts/acting2d.py clips --out DIR [--code OLD_COPY]     one still camera that holds tails, ears and wings, plain background, no cuts or effects; says where a body is cut off
     python scripts/acting2d.py reel    --out DIR --old OLD_COPY      both versions of every clip, one above the other
     python scripts/acting2d.py measure --out DIR --old OLD_COPY      the same clips in numbers (run reel first: it keeps the cameras)
 
@@ -71,20 +71,55 @@ def plain(render2d) -> None:
         setattr(an, f, none)
 
 
-def camera_for(bake, cast, who, aspect):
-    """One still camera that holds everything the named characters do."""
+def drawn(render2d, s, cast, bk, frames, who, cam_at, W: int, H: int, look: str) -> list:
+    """What is really painted of these characters (tails, ears, wings and skirts too): one mask per frame, against the same empty floor."""
+    import numpy as np
+    from dataclasses import replace
+    seen, bare, s = [], replace(bk, actors={}, props={}), s.model_copy(update={"props": []})
+    for i in frames:
+        cam = cam_at(i)
+        k = i if len(cam.fov) > 1 else 0
+        only = replace(bk, actors={c: a for c, a in bk.actors.items() if c in who}, props={})
+        a, b = (np.asarray(render2d.paint(s, {c: cast[c] for c in q.actors}, q, cam, int(i), int(k), W, H, {}, look)).astype(int) for q in (only, bare))
+        lower = np.abs(a - b).max(axis=2) > 60                      # the shadow on the floor is not the character
+        seen.append(lower)
+    return seen
+
+
+def extent(render2d, s, cast, bk, who, look: str) -> dict:
+    """Metres to the left, right, top and bottom of everything the named characters are drawn with during the clip."""
     import numpy as np
     from animora.engines.camera import Camera
     from animora.engines.skeleton import J, Dims
-    who = [c for c in who or bake.actors if c in bake.actors]
-    x = np.concatenate([bake.actors[c].joints[:, :, 0].ravel() for c in who])
-    top = max(float(bake.actors[c].joints[:, J["head"], 2].max()) + Dims(cast[c]).head * 1.6 for c in who)
-    pad = max(Dims(cast[c]).space for c in who) + .25
-    lo, hi = float(x.min()) - pad, float(x.max()) + pad
-    tall = max(top + .3, (hi - lo) / aspect)
-    dist = tall / 2 / math.tan(math.radians(17))
-    c = [(lo + hi) / 2, 0.0, max(tall * .42, top * .5)]
-    return Camera(np.tile([c[0], -dist, c[2] + dist * .10], (bake.n, 1)), np.tile(c, (bake.n, 1)), np.full(bake.n, 34.0), np.full(bake.n, dist), 0.0, aspect)
+    who = [c for c in who or bk.actors if c in bk.actors]
+    lo, hi, top, low = 1e9, -1e9, 0.0, 0.0
+    W, H = 320, 320
+    for i in range(0, bk.n, max(1, bk.n // 24)):
+        x = np.concatenate([bk.actors[c].joints[i, :, 0] for c in who])
+        tall = max(float(bk.actors[c].joints[i, J["head"], 2]) + 2.2 * Dims(cast[c]).H for c in who)
+        wide = max(tall, float(np.ptp(x)) + 4 * max(Dims(cast[c]).H for c in who))
+        at, d = np.array([[float(x.mean()), 0.0, wide * .3]]), wide / 2 / math.tan(math.radians(10))
+        cam = Camera(at + [[0, -d, 0]], at, np.array([20.0]), np.array([d]), 0.0, 1.0)
+        m = drawn(render2d, s, cast, bk, [i], who, lambda _: cam, W, H, look)[0]
+        ys, xs = np.nonzero(m)
+        if len(xs):
+            f = wide / W
+            lo, hi = min(lo, at[0, 0] + (xs.min() - W / 2) * f), max(hi, at[0, 0] + (xs.max() - W / 2) * f)
+            top, low = max(top, at[0, 2] - (ys.min() - H / 2) * f), min(low, at[0, 2] - (ys.max() - H / 2) * f)
+    return {"lo": lo, "hi": hi, "top": top, "low": low}
+
+
+def camera_of(e: dict, aspect: float) -> dict:
+    """One still camera round an extent."""
+    lo, hi, top, low = e["lo"] - .25, e["hi"] + .25, e["top"] + .2, min(-.15, e["low"] - .1)
+    tall = max(top - low, (hi - lo) / aspect) * 1.04
+    dist, c = tall / 2 / math.tan(math.radians(17)), [(lo + hi) / 2, 0.0, (top + low) / 2]
+    return {"eye": [c[0], -dist, c[2] + dist * .06], "look": c, "fov": 34.0}
+
+
+def cut_off(mask) -> list[str]:
+    """The sides of a picture that a drawn body touches."""
+    return [n for n, v in (("left", mask[:, :2]), ("right", mask[:, -2:]), ("top", mask[:2]), ("bottom", mask[-2:])) if v.any()]
 
 
 def about(args, extra: dict) -> dict:
@@ -94,46 +129,91 @@ def about(args, extra: dict) -> dict:
     return {"code": hashlib.sha256(b"".join(f.read_bytes() for f in files)).hexdigest()[:16], "revision": rev, "fps": FPS, "size": SIZE, "seed": "from each character's id", **extra}
 
 
+def moments_of(cid: str, ch):
+    """A small play for one character, and the seconds worth looking at."""
+    from animora.engines.skeleton import Dims
+    from animora.schemas import Beat, Prop, Scene
+    hands, H = Dims(ch).hands == "hands", ch.appearance.height
+    say = lambda i, mood: Beat(id=i, kind="line", character=cid, text="Hello there, my friend!", emotion=mood)
+    do = lambda i, verb, **k: Beat(id=i, kind="action", character=cid, verb=verb, **k)
+    beats = [Beat(id="still", kind="pause", duration=1.0), say("talk", "happy"), say("fear", "afraid"), say("sad", "sad"), do("gasp", "gasp", emotion="surprised"), Beat(id="hear", kind="line", character="friend", text="Listen to me.", emotion="neutral"),
+             do("push", "push", target="load", to=f"{2.4 * H:.2f},0"), do("run", "run", target=f"{7 * H:.2f},0"), do("cheer", "cheer", emotion="excited")]
+    props = [Prop(id="load", kind="log", size=round(.24 * H, 3), at=(round(1.4 * H, 2), 0))]
+    if hands:
+        beats += [do("take", "grab", target="lamp"), do("drop", "drop", target="lamp")]
+        props.append(Prop(id="lamp", kind="lantern", size=.13, at=(round(7.6 * H, 2), 0)))
+    return Scene(marks={cid: (0, 0), "friend": (2.6 * H, 1.5)}, props=props, beats=beats)
+
+
 def turnaround(args) -> None:
-    """Every character of the example films from four sides: standing, running and speaking."""
+    """Every character of the example films from four sides: at rest, speaking, afraid, sad, surprised, listening, at work, running, cheering,
+    and for those with hands, taking hold and letting go. One scale for the whole sheet, and the same one for every version."""
     import cv2
     import numpy as np
     from animora.engines import performance, render2d
     from animora.engines.camera import Camera
     from animora.engines.skeleton import J
-    from animora.schemas import Beat, Scene
+    from animora.story.build import design
     plain(render2d)
     out = Path(args.out)
-    W = 300
+    W = 260
     for film in args.films.split(","):
         p, chars = load(film)
         for cid, ch in chars.items():
-            if args.who and args.who not in cid:
+            if args.who and not any(w in cid for w in args.who.split(",")):
                 continue
-            s = Scene(marks={cid: (0, 0)}, beats=[Beat(kind="pause", duration=1.0), Beat(id="talk", kind="line", character=cid, text="Hello there, my friend!", emotion="happy"), Beat(kind="action", character=cid, verb="run", target="6,0"), Beat(kind="action", character=cid, verb="cheer", emotion="excited")])
-            cues = [(i * .16, i * .16 + .16, "BDCE"[i % 4]) for i in range(9)]
-            bk = performance.bake(s, {cid: ch}, {"talk": {"dur": 1.4, "cues": cues, "env": [.7] * 140}}, FPS)
-            t = {x.beat.verb or x.beat.kind: (x.t0, x.t1) for x in bk.timed}
-            moments = [("stand", .6), ("talk", t["line"][0] + .75), ("run a", sum(t["run"]) / 2), ("run b", sum(t["run"]) / 2 + .17), ("cheer", t["cheer"][0] + .45)]
-            rows = []
-            for name, at in moments:
+            s, friend = moments_of(cid, ch), design("Friend", 1, []).model_copy(update={"id": "friend"})
+            cast = {cid: ch, "friend": friend}
+            talk = {"dur": 1.4, "cues": [(i * .16, i * .16 + .16, "BDCE"[i % 4]) for i in range(9)], "env": [.7] * 140}
+            bk = performance.bake(s, cast, {b.id: talk for b in s.beats if b.kind == "line"}, FPS)
+            t = {x.beat.id: x for x in bk.timed}
+            mid = lambda q, u=.5: t[q].t0 + u * (t[q].t1 - t[q].t0)
+            h = t["push"].haul
+            when = [("stand", .6), ("talk", t["talk"].t0 + .75), ("afraid", mid("fear", .6)), ("sad", mid("sad", .6)), ("surprised", mid("gasp", .55)), ("listening", mid("hear", .7)), ("effort", t["push"].t0 + h.t_move - .04), ("run a", mid("run")), ("run b", mid("run") + .17), ("cheer", t["cheer"].t0 + .45)]
+            if "take" in t:
+                when += [("grip", t["take"].t1 - .02), ("release", mid("drop", .45))]
+            a, H, look_ = bk.actors[cid], ch.appearance.height, p.output.look
+            kept = Path(args.camera or out) / f"sheet_{cid}.frame.json"
+            def view(i, turn, wide, across=0.0, up=0.0):
+                look = a.joints[i, [J["hips"], J["head"]]].mean(axis=0)
+                y = float(a.yaw[i]) - math.radians(turn)
+                look = look + np.array([-math.sin(y) * across, math.cos(y) * across, up])
+                d = wide / 2 / math.tan(math.radians(14))
+                return Camera((look + np.array([math.cos(y) * d, math.sin(y) * d, d * .05]))[None], look[None], np.array([28.0]), np.array([d]), 0.0, 1.0)
+
+            far, spot, need = 6 * H + 4 * float(np.ptp(a.joints[0, :, :2], axis=0).max()), {}, 0.0      # first a look from far away: where is the drawn shape, how large?
+            for name, at in when:
+                for side, turn in TURNS:
+                    m = drawn(render2d, s, cast, bk, [int(at * FPS)], [cid], lambda _: view(int(at * FPS), turn, far), 200, 200, look_)[0]
+                    ys, xs = np.nonzero(m)
+                    spot[name, side] = ((xs.min() + xs.max()) / 2 - 100) * far / 200, (100 - (ys.min() + ys.max()) / 2) * far / 200
+                    need = max(need, (np.ptp(xs) + 3) * far / 200, (np.ptp(ys) + 3) * far / 200)
+            size = json.loads(kept.read_text())["metres"] if kept.exists() else 1.16 * need
+            kept.write_text(json.dumps({"metres": size}))
+            if args.what == "frame":
+                continue
+            rows, cut = [], []
+            only = performance.Bake(**{**vars(bk), "actors": {cid: a}})
+            bodies = performance.Bake(**{**vars(only), "props": {}})
+            for name, at in when:
                 i, row = int(at * FPS), []
-                a = bk.actors[cid]
-                H = ch.appearance.height
-                mid = a.joints[i, [J["hips"], J["head"]]].mean(axis=0)
-                wide = max(1.25 * H, float(np.ptp(a.joints[i, :, :2], axis=0).max()) + .9 * H)
-                look = np.array([mid[0], mid[1], max(H * .5, mid[2] * .92)])
-                for _, turn in TURNS:
-                    y = float(a.yaw[i]) - math.radians(turn)
-                    d = wide / 2 / math.tan(math.radians(14))
-                    eye = look + np.array([math.cos(y) * d, math.sin(y) * d, d * .08])
-                    cam = Camera(eye[None], look[None], np.array([28.0]), np.array([d]), 0.0, 1.0)
-                    img = render2d.paint(s, {cid: ch}, bk, cam, i, 0, W, W, {}, p.output.look)
+                for side, turn in TURNS:
+                    cam = view(i, turn, size, *spot[name, side])
+                    shown = s if name in ("effort", "grip", "release") else s.model_copy(update={"props": []})      # objects only where they matter
+                    img = np.ascontiguousarray(render2d.paint(shown, {cid: ch}, only if shown.props else bodies, cam, i, 0, W, W, {}, look_))
+                    gone = cut_off(drawn(render2d, s, cast, bk, [i], [cid], lambda _: cam, W, W, look_)[0])
+                    if gone:
+                        cut.append({"pose": name, "view": side, "at": gone})
+                    if not row:
+                        cv2.putText(img, name, (6, 16), cv2.FONT_HERSHEY_SIMPLEX, .45, (90, 90, 90), 1, cv2.LINE_AA)
                     row.append(img)
                 rows.append(np.hstack(row))
+            half = -(-len(rows) // 2)                               # two columns of poses
+            rows += [np.full_like(rows[0], 255)] * (2 * half - len(rows))
             f = out / f"sheet_{cid}.png"
-            cv2.imwrite(str(f), np.vstack(rows)[:, :, ::-1])
-            print(f)
+            cv2.imwrite(str(f), np.hstack([np.vstack(rows[:half]), np.vstack(rows[half:])])[:, :, ::-1])
+            (out / f"sheet_{cid}.json").write_text(json.dumps(about(args, {"metres_across": round(size, 3), "poses": [n for n, _ in when], "cut_off": cut}), indent=1))
+            print(f, "cut off: " + str(cut) if cut else "")
 
 
 def clips(args) -> None:
@@ -161,12 +241,16 @@ def clips(args) -> None:
         kept = Path(args.camera or out) / f"{name}.camera.json"
         from animora.engines.camera import Camera
         import numpy as np
+        if args.what == "extent":
+            (out / f"{name}.extent.json").write_text(json.dumps(extent(render2d, s, cast, bk, who, p.output.look)))
+            continue
         if kept.exists():
             c = json.loads(kept.read_text())
             cam = Camera(np.tile(c["eye"], (bk.n, 1)), np.tile(c["look"], (bk.n, 1)), np.full(bk.n, c["fov"]), np.full(bk.n, 9.0), 0.0, SIZE[0] / SIZE[1])
         else:
-            cam = camera_for(bk, cast, who, SIZE[0] / SIZE[1])
-            kept.write_text(json.dumps({"eye": cam.eye[0].tolist(), "look": cam.look[0].tolist(), "fov": float(cam.fov[0])}))
+            c = camera_of(extent(render2d, s, cast, bk, who, p.output.look), SIZE[0] / SIZE[1])
+            kept.write_text(json.dumps(c))
+            cam = Camera(np.tile(c["eye"], (bk.n, 1)), np.tile(c["look"], (bk.n, 1)), np.full(bk.n, c["fov"]), np.full(bk.n, 9.0), 0.0, SIZE[0] / SIZE[1])
         if args.poses:                                             # a quick look: a row of small frames instead of a clip
             import cv2
             W, H = 480, 270
@@ -182,7 +266,11 @@ def clips(args) -> None:
                 i0 = int(x.t0 * dsp.SR)
                 y[i0:i0 + len(v)] += v.reshape(len(v), -1)[: len(y) - i0]
         dsp.write(out / f"{name}.wav", y)
-        done[name] = {"film": film, "scene": s.id, "beats": [x.id for x in s.beats], "frames": bk.n, "seconds_to_draw": round(time.time() - t0, 1), "camera": json.loads(kept.read_text()), "voices": sorted(Path(v["wav"]).name for v in lines.values())}
+        held = [c for c in who or bk.actors if c in bk.actors]
+        cut = [{"second": round(i / FPS, 2), "at": e} for i in range(0, bk.n, 12) if (e := cut_off(drawn(render2d, s, cast, bk, [i], held, lambda _: cam, 320, 180, p.output.look)[0]))]
+        if cut:
+            print(name, "is cut off:", cut)
+        done[name] = {"cut_off": cut, "film": film, "scene": s.id, "beats": [x.id for x in s.beats], "frames": bk.n, "seconds_to_draw": round(time.time() - t0, 1), "camera": json.loads(kept.read_text()), "voices": sorted(Path(v["wav"]).name for v in lines.values())}
         from animora.config import settings
         subprocess.run([settings.ffmpeg, "-y", "-loglevel", "error", "-i", str(silent), "-i", str(out / f"{name}.wav"), "-c:v", "copy", "-c:a", "aac", "-shortest", str(out / f"{name}.mp4")], check=True)
         silent.unlink()
@@ -375,7 +463,7 @@ def seconds(clip: Path) -> float:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("what", choices=["sheet", "clips", "reel", "join", "measure", "dump"])
+    ap.add_argument("what", choices=["sheet", "clips", "reel", "join", "measure", "dump", "extent", "frame"])
     ap.add_argument("--out", required=True)
     ap.add_argument("--code", default=str(ROOT))
     ap.add_argument("--old")
@@ -396,10 +484,29 @@ def main() -> None:
     os.environ.setdefault("ANIMORA_DATA", str(out / "data"))
     if args.what == "reel":
         return reel(args)
+    if args.what == "sheet" and args.old:
+        return sheets(args)
     if args.what in ("measure", "join"):
         return {"measure": measure, "join": join}[args.what](args)
     sys.path.insert(0, str(Path(args.code).resolve()))
-    {"sheet": turnaround, "clips": clips, "dump": dump}[args.what](args)
+    {"sheet": turnaround, "frame": turnaround, "clips": clips, "extent": clips, "dump": dump}[args.what](args)
+
+
+def at_once(jobs) -> None:
+    runs = [subprocess.Popen([sys.executable, __file__, *j]) for j in jobs]
+    if any([r.wait() for r in runs]):
+        raise SystemExit("one version could not be drawn")
+
+
+def sheets(args) -> None:
+    """The sheets of both versions, drawn at one scale: the wider of what the two need."""
+    out = Path(args.out)
+    (out / "frames").mkdir(exist_ok=True)
+    both, same = (("before", args.old), ("after", args.code)), ["--films", args.films, *(["--who", args.who] if args.who else [])]
+    at_once([["frame", "--out", str(out / label), "--code", code, *same] for label, code in both])
+    for f in (out / "after").glob("sheet_*.frame.json"):
+        (out / "frames" / f.name).write_text(json.dumps({"metres": max(json.loads((out / label / f.name).read_text())["metres"] for label, _ in both)}))
+    at_once([["sheet", "--out", str(out / label), "--code", code, "--camera", str(out / "frames"), *same] for label, code in both])
 
 
 def reel(args) -> None:
@@ -407,8 +514,14 @@ def reel(args) -> None:
     out = Path(args.out)
     share = ["--voices", args.voices or str(out / "voices"), "--camera", str(out / "cameras"), *(["--only", args.only] if args.only else [])]
     (out / "cameras").mkdir(exist_ok=True)
-    for label, code in (("before", args.old), ("after", args.code)):
-        subprocess.run([sys.executable, __file__, "clips", "--out", str(out / label), "--code", code, *share], check=True)
+    names = args.only.split(",") if args.only else list(CLIPS)
+    both = (("before", args.old), ("after", args.code))
+    at_once([["extent", "--out", str(out / "extents" / label), "--code", code, *share] for label, code in both])
+    for n in names:                                                # one camera that holds what either version draws
+        if not (out / "cameras" / f"{n}.camera.json").exists():
+            a, b = (json.loads((out / "extents" / label / f"{n}.extent.json").read_text()) for label, _ in both)
+            (out / "cameras" / f"{n}.camera.json").write_text(json.dumps(camera_of({"lo": min(a["lo"], b["lo"]), "hi": max(a["hi"], b["hi"]), "top": max(a["top"], b["top"]), "low": min(a["low"], b["low"])}, SIZE[0] / SIZE[1])))
+    at_once([["clips", "--out", str(out / label), "--code", code, *share] for label, code in both])
     join(args)
 
 

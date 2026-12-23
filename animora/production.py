@@ -393,7 +393,7 @@ def summarise(p, built, problems, corrections, metrics, levels, lines, times, pe
     errors = [x for x in problems if x["level"] == "error"]
     rendered = sum(i.get("frames", 0) for i in engine_info)
     spf = [i["seconds_per_frame"] for i in engine_info if i.get("seconds_per_frame")]
-    speech = {k: {"engine": v["lips"]["engine"], "energy_match": v["lips"]["score"], "mouth_closures": v["lips"]["closures"], "seconds": round(v["dur"], 2)} for k, v in lines.items()}
+    speech = {k: {"engine": v["lips"]["engine"], "energy_match": v["lips"]["score"], "mouth_closures": v["lips"]["closures"], "confidence": v["lips"].get("confidence", 0), "source": v["lips"].get("source", ""), "seconds": round(v["dur"], 2)} for k, v in lines.items()}
     warnings, craft = [x for x in problems if x["level"] != "error"], critic.review(built, p.output.fps)
     done = [c for c in corrections if c.get("solved", True)]
     every = [{"scene": k, **x} for k, v in metrics.get("actions", {}).items() for x in v]

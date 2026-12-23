@@ -73,9 +73,9 @@ def cue_events(tr: Tracks, bake, scene, t0: float, prof: dict, chars, wavs) -> N
             if prof["comic"] and s > .5:
                 tr.add("cartoon", sfx.boing(rng, 250, .35), T, C * .28 * s, pan, "boing")
         elif k == "roll":
-            tr.add("foley", sfx.roll(rng, e["dur"]), T, F * .30, pan, "roll")
+            tr.add("foley", sfx.roll(rng, e["dur"], e.get("pace")), T, F * .30, pan, "roll")
         elif k == "drag":
-            tr.add("foley", sfx.drag(rng, e["dur"]), T, F * .7, pan, "drag")
+            tr.add("foley", sfx.drag(rng, e["dur"], e.get("pace")), T, F * .7, pan, "drag")
         elif k == "bonk":
             tr.add("cartoon", sfx.bonk(rng), T, max(C, .7) * .85, pan, "bonk")
         elif k == "toss":
@@ -117,6 +117,8 @@ def cue_events(tr: Tracks, bake, scene, t0: float, prof: dict, chars, wavs) -> N
             tr.add("foley", sfx.clap(rng), T, F * .9, pan, "clap")
         elif k == "crunch":
             tr.add("foley", sfx.crunch(rng), T, F * .8 * s, pan, "bite")
+        elif k == "release":
+            tr.add("foley", sfx.release(rng, .6 + .6 * s), T, F * .9, pan, "breaks loose")
         elif k == "strain":
             tr.add("foley", sfx.effort(rng, size_of(chars, e.get("who"))), T, F * .6 * s, pan, "strain")
         for w in wavs.get(k, {}).get(e.get("who"), []):

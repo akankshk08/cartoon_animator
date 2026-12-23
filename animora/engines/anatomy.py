@@ -32,6 +32,7 @@ class Mark:
     on: str
     group: str = "body"
     name: str = "mark"
+    lies_on: object = None          # the tube below it, which can hide it when the body turns or bends back on itself
 
 
 @dataclass(eq=False)
@@ -160,6 +161,8 @@ def paint(p: Part, pattern: str, seed: int, colour="pattern", u0=.08, u1=.92) ->
             th = np.linspace(-1.5, 1.5, 11)
             q, m = on_skin(p, np.full(11, u0 + (u1 - u0) * (i + .5) / n) + .02 * np.cos(th * 2), th, 1.012)
             out.append(Mark(q, m, size * (.80 if pattern == "bands" else .11) * np.sin(np.linspace(.12, math.pi - .12, 11)) ** .6, colour, p.name, p.group))
+    for m in out:
+        m.lies_on = p
     return out
 
 

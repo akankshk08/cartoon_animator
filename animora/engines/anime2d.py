@@ -30,7 +30,7 @@ def eye(cv, ik, x, y, rx, ry, *, gaze, iris, lid, tilt, smile, pupil, w, skin, i
     top, mid = bottom - 1.88 * ry * o, 0
     mid = (top + bottom) / 2 + ry * .06
     u = np.linspace(-1, 1, 13)
-    arc, sl = np.maximum(0, 1 - np.abs(u) ** 2.5) ** .5, -tilt * inner * ry * .34
+    arc, sl = np.maximum(0, 1 - np.abs(u) ** 2.5) ** .5, tilt * inner * ry * .34
     up = np.c_[x + rx * u, mid + (top - mid) * arc + sl * u]
     lo = np.c_[x + rx * .94 * u, mid + (bottom - mid) * arc ** 1.2 + sl * u * .25]
     shape = blob([*up, *lo[1:-1][::-1]])

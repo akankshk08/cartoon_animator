@@ -25,3 +25,4 @@ summary{cursor:pointer;font-weight:600}summary.faint{font-weight:400}details[ope
 .export{display:grid;grid-template-columns:220px minmax(0,1fr);gap:20px}.export img{border-radius:8px;width:100%}
 .verdict{font-size:18px}.verdict .tag{font-size:17px;color:var(--ink)}
 @media(max-width:900px){.line{grid-template-columns:1fr}.line b,.line .tag{padding:0}.sound,.export{grid-template-columns:1fr}.stick{position:static}.mix{grid-template-columns:110px minmax(0,1fr)}.beat{grid-template-columns:22px minmax(0,1fr)}.tools{grid-column:2}.scene-row{grid-template-columns:24px 1fr}}
+.faults li{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}.faults li>span:not(.tag){flex:1;min-width:200px}.proof{width:160px;aspect-ratio:16/9;object-fit:contain;background:#000;border-radius:6px;flex:none}
