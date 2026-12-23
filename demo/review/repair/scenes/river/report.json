@@ -1,0 +1,1295 @@
+{
+ "film": "The Bridge of Six",
+ "mode": "2d",
+ "made": "2026-12-23T17:37:55+00:00",
+ "status": "passed",
+ "duration_s": 37.67,
+ "native_resolution": [
+  1280,
+  720
+ ],
+ "upscaled": false,
+ "fps": 24,
+ "quality": "custom",
+ "language": "en",
+ "bytes": 14923936,
+ "technical": {
+  "errors": [],
+  "warnings": [],
+  "audio": {
+   "loudness_lufs": -16.0,
+   "peak_dbfs": -1.51,
+   "voice_over_bed_db": 15.1,
+   "ducking_db": 11.0
+  },
+  "shots": {
+   "scene_b9fc857854_s1": {
+    "frames": 48,
+    "flicker_p95": 0.1,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Aru": 3.1,
+     "Tikka": 1.6,
+     "Finn": 4.0,
+     "Popo": 1.5,
+     "Dodo": 3.4
+    },
+    "attempts": 1
+   },
+   "scene_b9fc857854_s2": {
+    "frames": 70,
+    "flicker_p95": 0.73,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Tikka": 0.9
+    },
+    "attempts": 1
+   },
+   "scene_b9fc857854_s3": {
+    "frames": 41,
+    "flicker_p95": 0.18,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Aru": 0.3,
+     "Tikka": 0.8
+    },
+    "attempts": 1
+   },
+   "scene_b9fc857854_s4": {
+    "frames": 25,
+    "flicker_p95": 0.17,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Aru": 0.3,
+     "Finn": 0.3,
+     "Popo": 1.0,
+     "Dodo": 2.6
+    },
+    "attempts": 1
+   },
+   "scene_b9fc857854_s5": {
+    "frames": 54,
+    "flicker_p95": 0.32,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Aru": 2.5,
+     "Tikka": 0.9
+    },
+    "attempts": 1
+   },
+   "scene_b9fc857854_s6": {
+    "frames": 21,
+    "flicker_p95": 0.26,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Finn": 0.7
+    },
+    "attempts": 1
+   },
+   "scene_b9fc857854_s7": {
+    "frames": 73,
+    "flicker_p95": 0.17,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Finn": 0.2,
+     "Popo": 31.7
+    },
+    "attempts": 1
+   },
+   "scene_b9fc857854_s9": {
+    "frames": 59,
+    "flicker_p95": 0.96,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Popo": 0.1
+    },
+    "attempts": 1
+   },
+   "scene_b9fc857854_s10": {
+    "frames": 137,
+    "flicker_p95": 0.21,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Aru": 0.3,
+     "Tikka": 0.6,
+     "Finn": 0.2,
+     "Popo": 0.1
+    },
+    "attempts": 1
+   },
+   "scene_b9fc857854_s12": {
+    "frames": 36,
+    "flicker_p95": 0.33,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Aru": 0.2,
+     "Tikka": 0.7,
+     "Popo": 0.1
+    },
+    "attempts": 1
+   },
+   "scene_b9fc857854_s14": {
+    "frames": 29,
+    "flicker_p95": 0.22,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Aru": 0.4,
+     "Tikka": 0.3,
+     "Popo": 0.1
+    },
+    "attempts": 1
+   },
+   "scene_b9fc857854_s15": {
+    "frames": 46,
+    "flicker_p95": 0.64,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Aru": 0.3
+    },
+    "attempts": 1
+   },
+   "scene_b9fc857854_s17": {
+    "frames": 42,
+    "flicker_p95": 0.05,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Aru": 0.5,
+     "Tikka": 0.3,
+     "Finn": 0.7,
+     "Popo": 1.0,
+     "Dodo": 0.6
+    },
+    "attempts": 1
+   },
+   "scene_b9fc857854_s18": {
+    "frames": 62,
+    "flicker_p95": 0.37,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Dodo": 0.6
+    },
+    "attempts": 1
+   },
+   "scene_b9fc857854_s19": {
+    "frames": 27,
+    "flicker_p95": 0.19,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Popo": 0.1
+    },
+    "attempts": 1
+   },
+   "scene_b9fc857854_s20": {
+    "frames": 53,
+    "flicker_p95": 0.17,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Tikka": 0.9,
+     "Finn": 0.2,
+     "Popo": 0.1,
+     "Dodo": 0.6
+    },
+    "attempts": 1
+   },
+   "scene_b9fc857854_s21": {
+    "frames": 81,
+    "flicker_p95": 0.18,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Dodo": 0.6
+    },
+    "attempts": 1
+   }
+  },
+  "motion": {
+   "scene_b9fc857854": {
+    "Aru": {
+     "rig": "quadruped",
+     "max_foot_slide_mm": 0.0,
+     "max_speed_m_s": 1.95,
+     "max_reach_error_mm": 0,
+     "peak_acceleration_g": 1.07
+    },
+    "Tikka": {
+     "rig": "quadruped",
+     "max_foot_slide_mm": 4.2,
+     "max_speed_m_s": 3.53,
+     "max_reach_error_mm": 0,
+     "peak_acceleration_g": 4.08
+    },
+    "Finn": {
+     "rig": "quadruped",
+     "max_foot_slide_mm": 0.0,
+     "max_speed_m_s": 5.07,
+     "max_reach_error_mm": 0,
+     "peak_acceleration_g": 0.81
+    },
+    "Popo": {
+     "rig": "quadruped",
+     "max_foot_slide_mm": 5.4,
+     "max_speed_m_s": 3.61,
+     "max_reach_error_mm": 0,
+     "peak_acceleration_g": 4.36
+    },
+    "Dodo": {
+     "rig": "dinosaur",
+     "max_foot_slide_mm": 4.3,
+     "max_speed_m_s": 4.75,
+     "max_reach_error_mm": 0,
+     "peak_acceleration_g": 2.32
+    },
+    "pairs": {
+     "Aru / Tikka": {
+      "closest_gap_m": 0.06
+     },
+     "Aru / Finn": {
+      "closest_gap_m": 1.24
+     },
+     "Aru / Popo": {
+      "closest_gap_m": 0.6
+     },
+     "Aru / Dodo": {
+      "closest_gap_m": 0.49
+     },
+     "Tikka / Finn": {
+      "closest_gap_m": 0.04
+     },
+     "Tikka / Popo": {
+      "closest_gap_m": -0.0
+     },
+     "Tikka / Dodo": {
+      "closest_gap_m": 0.08
+     },
+     "Finn / Popo": {
+      "closest_gap_m": -0.03
+     },
+     "Finn / Dodo": {
+      "closest_gap_m": 1.0
+     },
+     "Popo / Dodo": {
+      "closest_gap_m": 0.36
+     }
+    },
+    "contacts": [
+     {
+      "object": "log",
+      "by": "Tikka",
+      "verb": "push",
+      "kilograms": 30.9,
+      "moved_m": 1.35,
+      "largest_gap_mm": 0
+     },
+     {
+      "object": "log",
+      "by": "Popo",
+      "verb": "push",
+      "kilograms": 30.9,
+      "moved_m": 2.98,
+      "largest_gap_mm": 0
+     },
+     {
+      "object": "log",
+      "by": "Dodo",
+      "verb": "push",
+      "kilograms": 30.9,
+      "moved_m": 2.85,
+      "largest_gap_mm": 0
+     }
+    ]
+   }
+  },
+  "speech": {
+   "b_b87b972c83": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.478,
+    "mouth_closures": 1,
+    "confidence": 0.95,
+    "source": "speech sounds and times of the voice itself",
+    "seconds": 2.07
+   },
+   "b_fbca62d25e": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.579,
+    "mouth_closures": 6,
+    "confidence": 0.95,
+    "source": "speech sounds and times of the voice itself",
+    "seconds": 3.19
+   },
+   "b_ffdc220ae9": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.739,
+    "mouth_closures": 1,
+    "confidence": 0.95,
+    "source": "speech sounds and times of the voice itself",
+    "seconds": 1.06
+   },
+   "b_aef510fa03": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.685,
+    "mouth_closures": 1,
+    "confidence": 0.95,
+    "source": "speech sounds and times of the voice itself",
+    "seconds": 1.56
+   },
+   "b_a137a63f1e": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.619,
+    "mouth_closures": 0,
+    "confidence": 0.95,
+    "source": "speech sounds and times of the voice itself",
+    "seconds": 2.29
+   }
+  }
+ },
+ "actions": {
+  "decisive_moments": 5,
+  "shown": 5,
+  "not_shown": [],
+  "all": [
+   {
+    "scene": "scene_b9fc857854",
+    "beat": "b_b2caab5562",
+    "action": "push",
+    "who": "demo_tikka",
+    "shots": [
+     "scene_b9fc857854_s3",
+     "scene_b9fc857854_s4",
+     "scene_b9fc857854_s5"
+    ],
+    "shown": true,
+    "seen": {
+     "actor": 0.83,
+     "prop": 0.82,
+     "contact": 1.0
+    },
+    "phases": [
+     {
+      "phase": "effort",
+      "must": true,
+      "needs": [
+       "actor",
+       "prop",
+       "contact",
+       "face"
+      ],
+      "from": 5.083,
+      "to": 6.083,
+      "frames": [
+       122,
+       145
+      ],
+      "frames_needed": 4,
+      "frames_seen": 4,
+      "shots": [
+       "scene_b9fc857854_s3"
+      ],
+      "shown": true,
+      "detail": true,
+      "missing": [],
+      "middle": {
+       "frame": 135,
+       "actor": 0.879,
+       "actor_clear": 1.0,
+       "body": 0.722,
+       "face": 1.0,
+       "face_size": 0.244,
+       "prop": 0.865,
+       "prop_clear": 0.865,
+       "prop_size": 0.383,
+       "contact": 1.0,
+       "gap": 0.0,
+       "holder": "",
+       "covered_by": []
+      },
+      "depth": 0.0,
+      "blockers": [],
+      "seconds": 5.08,
+      "shot": "scene_b9fc857854_s3"
+     },
+     {
+      "phase": "first movement",
+      "must": true,
+      "needs": [
+       "actor",
+       "prop",
+       "contact"
+      ],
+      "from": 6.083,
+      "to": 6.583,
+      "frames": [
+       146,
+       157
+      ],
+      "frames_needed": 4,
+      "frames_seen": 4,
+      "shots": [
+       "scene_b9fc857854_s3"
+      ],
+      "shown": true,
+      "detail": true,
+      "missing": [],
+      "middle": {
+       "frame": 152,
+       "actor": 0.828,
+       "actor_clear": 1.0,
+       "body": 0.716,
+       "face": 1.0,
+       "face_size": 0.247,
+       "prop": 0.82,
+       "prop_clear": 0.82,
+       "prop_size": 0.383,
+       "contact": 1.0,
+       "gap": 0.0,
+       "holder": "",
+       "covered_by": []
+      },
+      "depth": 0.0,
+      "blockers": [],
+      "seconds": 6.08,
+      "shot": "scene_b9fc857854_s3"
+     },
+     {
+      "phase": "result",
+      "must": true,
+      "needs": [
+       "actor",
+       "prop"
+      ],
+      "from": 7.042,
+      "to": 7.792,
+      "frames": [
+       169,
+       186
+      ],
+      "frames_needed": 4,
+      "frames_seen": 4,
+      "shots": [
+       "scene_b9fc857854_s4",
+       "scene_b9fc857854_s5"
+      ],
+      "shown": true,
+      "detail": false,
+      "missing": [],
+      "middle": {
+       "frame": 176,
+       "actor": 1.0,
+       "actor_clear": 1.0,
+       "body": 0.537,
+       "face": 1.0,
+       "face_size": 0.166,
+       "prop": 1.0,
+       "prop_clear": 1.0,
+       "prop_size": 0.322,
+       "contact": 0.846,
+       "gap": 0.0,
+       "holder": "",
+       "covered_by": []
+      },
+      "depth": 0.0,
+      "blockers": [],
+      "seconds": 7.04,
+      "shot": "scene_b9fc857854_s4"
+     }
+    ],
+    "measured_on": "drawn shapes",
+    "name": "Tikka"
+   },
+   {
+    "scene": "scene_b9fc857854",
+    "beat": "b_a5c1d9f849",
+    "action": "push",
+    "who": "demo_popo",
+    "shots": [
+     "scene_b9fc857854_s10",
+     "scene_b9fc857854_s12"
+    ],
+    "shown": true,
+    "seen": {
+     "actor": 1.0,
+     "prop": 0.96,
+     "contact": 0.98
+    },
+    "phases": [
+     {
+      "phase": "effort",
+      "must": true,
+      "needs": [
+       "actor",
+       "prop",
+       "contact",
+       "face"
+      ],
+      "from": 16.417,
+      "to": 17.625,
+      "frames": [
+       394,
+       422
+      ],
+      "frames_needed": 4,
+      "frames_seen": 4,
+      "shots": [
+       "scene_b9fc857854_s10"
+      ],
+      "shown": true,
+      "detail": true,
+      "missing": [],
+      "middle": {
+       "frame": 410,
+       "actor": 1.0,
+       "actor_clear": 1.0,
+       "body": 0.378,
+       "face": 1.0,
+       "face_size": 0.221,
+       "prop": 0.965,
+       "prop_clear": 0.965,
+       "prop_size": 0.394,
+       "contact": 1.0,
+       "gap": 0.0,
+       "holder": "",
+       "covered_by": []
+      },
+      "depth": 0.0,
+      "blockers": [],
+      "seconds": 16.42,
+      "shot": "scene_b9fc857854_s10"
+     },
+     {
+      "phase": "first movement",
+      "must": true,
+      "needs": [
+       "actor",
+       "prop",
+       "contact"
+      ],
+      "from": 17.625,
+      "to": 18.583,
+      "frames": [
+       423,
+       445
+      ],
+      "frames_needed": 4,
+      "frames_seen": 4,
+      "shots": [
+       "scene_b9fc857854_s10"
+      ],
+      "shown": true,
+      "detail": true,
+      "missing": [],
+      "middle": {
+       "frame": 434,
+       "actor": 1.0,
+       "actor_clear": 1.0,
+       "body": 0.388,
+       "face": 1.0,
+       "face_size": 0.221,
+       "prop": 0.967,
+       "prop_clear": 0.967,
+       "prop_size": 0.394,
+       "contact": 0.982,
+       "gap": 0.0,
+       "holder": "",
+       "covered_by": []
+      },
+      "depth": 0.0,
+      "blockers": [],
+      "seconds": 17.62,
+      "shot": "scene_b9fc857854_s10"
+     },
+     {
+      "phase": "result",
+      "must": true,
+      "needs": [
+       "actor",
+       "prop"
+      ],
+      "from": 21.333,
+      "to": 22.083,
+      "frames": [
+       512,
+       529
+      ],
+      "frames_needed": 4,
+      "frames_seen": 4,
+      "shots": [
+       "scene_b9fc857854_s10",
+       "scene_b9fc857854_s12"
+      ],
+      "shown": true,
+      "detail": false,
+      "missing": [],
+      "middle": {
+       "frame": 521,
+       "actor": 1.0,
+       "actor_clear": 1.0,
+       "body": 0.406,
+       "face": 1.0,
+       "face_size": 0.224,
+       "prop": 0.999,
+       "prop_clear": 0.999,
+       "prop_size": 0.4,
+       "contact": 0.0,
+       "gap": 0.084,
+       "holder": "",
+       "covered_by": []
+      },
+      "depth": 0.0,
+      "blockers": [],
+      "seconds": 21.33,
+      "shot": "scene_b9fc857854_s10"
+     }
+    ],
+    "measured_on": "drawn shapes",
+    "name": "Popo"
+   },
+   {
+    "scene": "scene_b9fc857854",
+    "beat": "b_895b0cb845",
+    "action": "fall",
+    "who": "demo_popo",
+    "shots": [
+     "scene_b9fc857854_s12",
+     "scene_b9fc857854_s14"
+    ],
+    "shown": true,
+    "seen": {
+     "actor": 0.97
+    },
+    "phases": [
+     {
+      "phase": "loses balance",
+      "must": true,
+      "needs": [
+       "actor"
+      ],
+      "from": 22.125,
+      "to": 22.458,
+      "frames": [
+       531,
+       538
+      ],
+      "frames_needed": 4,
+      "frames_seen": 4,
+      "shots": [
+       "scene_b9fc857854_s12"
+      ],
+      "shown": true,
+      "detail": false,
+      "missing": [],
+      "middle": {
+       "frame": 535,
+       "actor": 1.0,
+       "actor_clear": 1.0,
+       "body": 0.438,
+       "face": 1.0,
+       "face_size": 0.228,
+       "covered_by": []
+      },
+      "depth": 0.0,
+      "blockers": [],
+      "seconds": 22.12,
+      "shot": "scene_b9fc857854_s12"
+     },
+     {
+      "phase": "impact",
+      "must": true,
+      "needs": [
+       "actor"
+      ],
+      "from": 22.5,
+      "to": 22.625,
+      "frames": [
+       540,
+       542
+      ],
+      "frames_needed": 2,
+      "frames_seen": 2,
+      "shots": [
+       "scene_b9fc857854_s12"
+      ],
+      "shown": true,
+      "detail": false,
+      "missing": [],
+      "middle": {
+       "frame": 541,
+       "actor": 0.967,
+       "actor_clear": 0.967,
+       "body": 0.481,
+       "face": 0.919,
+       "face_size": 0.229,
+       "covered_by": []
+      },
+      "depth": 0.0,
+      "blockers": [],
+      "seconds": 22.5,
+      "shot": "scene_b9fc857854_s12"
+     },
+     {
+      "phase": "recovery",
+      "must": false,
+      "needs": [
+       "actor"
+      ],
+      "from": 23.208,
+      "to": 23.583,
+      "frames": [
+       557,
+       565
+      ],
+      "frames_needed": 4,
+      "frames_seen": 4,
+      "shots": [
+       "scene_b9fc857854_s12",
+       "scene_b9fc857854_s14"
+      ],
+      "shown": true,
+      "detail": false,
+      "missing": [],
+      "middle": {
+       "frame": 561,
+       "actor": 1.0,
+       "actor_clear": 1.0,
+       "body": 0.447,
+       "face": 1.0,
+       "face_size": 0.24,
+       "covered_by": []
+      },
+      "depth": 0.0,
+      "blockers": [],
+      "seconds": 23.21,
+      "shot": "scene_b9fc857854_s12"
+     }
+    ],
+    "measured_on": "drawn shapes",
+    "name": "Popo"
+   },
+   {
+    "scene": "scene_b9fc857854",
+    "beat": "b_8ed0b94ba0",
+    "action": "roar",
+    "who": "demo_aru",
+    "shots": [
+     "scene_b9fc857854_s15"
+    ],
+    "shown": true,
+    "seen": {
+     "actor": 0.94
+    },
+    "phases": [
+     {
+      "phase": "roar",
+      "must": true,
+      "needs": [
+       "actor",
+       "face"
+      ],
+      "from": 25.208,
+      "to": 25.875,
+      "frames": [
+       605,
+       620
+      ],
+      "frames_needed": 4,
+      "frames_seen": 4,
+      "shots": [
+       "scene_b9fc857854_s15"
+      ],
+      "shown": true,
+      "detail": false,
+      "missing": [],
+      "middle": {
+       "frame": 613,
+       "actor": 0.936,
+       "actor_clear": 0.955,
+       "body": 0.7,
+       "face": 1.0,
+       "face_size": 0.272,
+       "covered_by": []
+      },
+      "depth": 0.0,
+      "blockers": [],
+      "seconds": 25.21,
+      "shot": "scene_b9fc857854_s15"
+     }
+    ],
+    "measured_on": "drawn shapes",
+    "name": "Aru"
+   },
+   {
+    "scene": "scene_b9fc857854",
+    "beat": "b_b51b2bca34",
+    "action": "push",
+    "who": "demo_dodo",
+    "shots": [
+     "scene_b9fc857854_s19",
+     "scene_b9fc857854_s20",
+     "scene_b9fc857854_s21"
+    ],
+    "shown": true,
+    "seen": {
+     "actor": 0.56,
+     "prop": 0.9,
+     "contact": 0.96
+    },
+    "phases": [
+     {
+      "phase": "effort",
+      "must": true,
+      "needs": [
+       "actor",
+       "prop",
+       "contact",
+       "face"
+      ],
+      "from": 31.083,
+      "to": 31.542,
+      "frames": [
+       746,
+       756
+      ],
+      "frames_needed": 4,
+      "frames_seen": 4,
+      "shots": [
+       "scene_b9fc857854_s19"
+      ],
+      "shown": true,
+      "detail": true,
+      "missing": [],
+      "middle": {
+       "frame": 751,
+       "actor": 0.557,
+       "actor_clear": 0.742,
+       "body": 0.95,
+       "face": 0.998,
+       "face_size": 0.268,
+       "prop": 0.904,
+       "prop_clear": 0.904,
+       "prop_size": 0.297,
+       "contact": 0.961,
+       "gap": 0.047,
+       "holder": "",
+       "covered_by": [
+        "demo_popo"
+       ]
+      },
+      "depth": 0.0,
+      "blockers": [],
+      "seconds": 31.08,
+      "shot": "scene_b9fc857854_s19"
+     },
+     {
+      "phase": "first movement",
+      "must": true,
+      "needs": [
+       "actor",
+       "prop",
+       "contact"
+      ],
+      "from": 31.542,
+      "to": 32.083,
+      "frames": [
+       757,
+       769
+      ],
+      "frames_needed": 4,
+      "frames_seen": 4,
+      "shots": [
+       "scene_b9fc857854_s19"
+      ],
+      "shown": true,
+      "detail": true,
+      "missing": [],
+      "middle": {
+       "frame": 763,
+       "actor": 0.616,
+       "actor_clear": 0.808,
+       "body": 0.944,
+       "face": 0.998,
+       "face_size": 0.268,
+       "prop": 0.904,
+       "prop_clear": 0.904,
+       "prop_size": 0.297,
+       "contact": 0.986,
+       "gap": 0.024,
+       "holder": "",
+       "covered_by": []
+      },
+      "depth": 0.0,
+      "blockers": [],
+      "seconds": 31.54,
+      "shot": "scene_b9fc857854_s19"
+     },
+     {
+      "phase": "result",
+      "must": true,
+      "needs": [
+       "actor",
+       "prop"
+      ],
+      "from": 33.667,
+      "to": 34.417,
+      "frames": [
+       808,
+       825
+      ],
+      "frames_needed": 4,
+      "frames_seen": 4,
+      "shots": [
+       "scene_b9fc857854_s20",
+       "scene_b9fc857854_s21"
+      ],
+      "shown": true,
+      "detail": false,
+      "missing": [],
+      "middle": {
+       "frame": 815,
+       "actor": 0.983,
+       "actor_clear": 0.983,
+       "body": 0.619,
+       "face": 1.0,
+       "face_size": 0.191,
+       "prop": 1.0,
+       "prop_clear": 1.0,
+       "prop_size": 0.272,
+       "contact": 0.0,
+       "gap": 0.359,
+       "holder": "",
+       "covered_by": []
+      },
+      "depth": 0.0,
+      "blockers": [],
+      "seconds": 33.67,
+      "shot": "scene_b9fc857854_s20"
+     }
+    ],
+    "measured_on": "drawn shapes",
+    "name": "Dodo"
+   }
+  ],
+  "not_measured": [
+   {
+    "scene": "scene_b9fc857854",
+    "beat": "b_d350ee2541",
+    "action": "run",
+    "who": "demo_finn"
+   }
+  ]
+ },
+ "corrections": [
+  {
+   "where": "scene_b9fc857854_s5",
+   "problem": "Tikka's face is fully in frame only 80% of the time",
+   "action": "framed 50% wider",
+   "attempt": 1,
+   "solved": true
+  },
+  {
+   "where": "scene_b9fc857854_s6",
+   "problem": "Somebody stands in front of Finn for 40% of the shot",
+   "action": "camera raised and moved round the other way",
+   "attempt": 1,
+   "solved": true
+  },
+  {
+   "where": "scene_b9fc857854_s7",
+   "problem": "Somebody stands in front of Finn for 100% of the shot",
+   "action": "camera raised and moved round the other way",
+   "attempt": 1,
+   "solved": true
+  },
+  {
+   "where": "scene_b9fc857854_s11",
+   "problem": "The push is hard to see (first movement): no shot shows it at 17.6s",
+   "action": "left shot scene_b9fc857854_s11 out and held scene_b9fc857854_s10 before it",
+   "attempt": 1,
+   "solved": true,
+   "dropped_shot": "scene_b9fc857854_s11"
+  },
+  {
+   "where": "scene_b9fc857854_s15",
+   "problem": "Somebody stands in front of Aru for 100% of the shot",
+   "action": "camera raised over the others",
+   "attempt": 1,
+   "solved": true
+  },
+  {
+   "where": "scene_b9fc857854_s17",
+   "problem": "Somebody stands in front of Aru for 100% of the shot",
+   "action": "camera moved round to -15 degrees",
+   "attempt": 1,
+   "solved": true
+  }
+ ],
+ "correction_count": 6,
+ "timeline": [
+  {
+   "scene": "scene_b9fc857854",
+   "title": "The river",
+   "start": 0.0,
+   "shots": [
+    {
+     "id": "scene_b9fc857854_s1",
+     "type": "establishing",
+     "move": "pan",
+     "start": 0.0,
+     "end": 2.0
+    },
+    {
+     "id": "scene_b9fc857854_s2",
+     "type": "wide",
+     "move": "track",
+     "start": 2.0,
+     "end": 4.917
+    },
+    {
+     "id": "scene_b9fc857854_s3",
+     "type": "insert",
+     "move": "static",
+     "start": 4.917,
+     "end": 6.625
+    },
+    {
+     "id": "scene_b9fc857854_s4",
+     "type": "wide",
+     "move": "track",
+     "start": 6.625,
+     "end": 7.667
+    },
+    {
+     "id": "scene_b9fc857854_s5",
+     "type": "medium",
+     "move": "static",
+     "start": 7.667,
+     "end": 9.917
+    },
+    {
+     "id": "scene_b9fc857854_s6",
+     "type": "wide",
+     "move": "track",
+     "start": 9.917,
+     "end": 10.792
+    },
+    {
+     "id": "scene_b9fc857854_s7",
+     "type": "medium",
+     "move": "static",
+     "start": 10.792,
+     "end": 13.833
+    },
+    {
+     "id": "scene_b9fc857854_s9",
+     "type": "wide",
+     "move": "track",
+     "start": 13.833,
+     "end": 16.292
+    },
+    {
+     "id": "scene_b9fc857854_s10",
+     "type": "insert",
+     "move": "static",
+     "start": 16.292,
+     "end": 22.0
+    },
+    {
+     "id": "scene_b9fc857854_s12",
+     "type": "wide",
+     "move": "track",
+     "start": 22.0,
+     "end": 23.5
+    },
+    {
+     "id": "scene_b9fc857854_s14",
+     "type": "medium",
+     "move": "static",
+     "start": 23.5,
+     "end": 24.708
+    },
+    {
+     "id": "scene_b9fc857854_s15",
+     "type": "medium",
+     "move": "shake",
+     "start": 24.708,
+     "end": 26.625
+    },
+    {
+     "id": "scene_b9fc857854_s17",
+     "type": "wide",
+     "move": "static",
+     "start": 26.625,
+     "end": 28.375
+    },
+    {
+     "id": "scene_b9fc857854_s18",
+     "type": "wide",
+     "move": "track",
+     "start": 28.375,
+     "end": 30.958
+    },
+    {
+     "id": "scene_b9fc857854_s19",
+     "type": "insert",
+     "move": "static",
+     "start": 30.958,
+     "end": 32.083
+    },
+    {
+     "id": "scene_b9fc857854_s20",
+     "type": "wide",
+     "move": "track",
+     "start": 32.083,
+     "end": 34.292
+    },
+    {
+     "id": "scene_b9fc857854_s21",
+     "type": "medium",
+     "move": "static",
+     "start": 34.292,
+     "end": 37.667
+    }
+   ]
+  }
+ ],
+ "performance": {
+  "voice_and_animation_s": 60.9,
+  "render_and_inspect_s": 425.9,
+  "sound_s": 3.7,
+  "edit_s": 14.6,
+  "final_inspection_s": 1.9,
+  "total_s": 507.0,
+  "peak_memory_gb": 1.06,
+  "frames": 904,
+  "shots_from_cache": 0,
+  "frames_rendered_3d": null,
+  "seconds_per_frame_3d": null,
+  "device": "processor (2D)",
+  "samples": null,
+  "machine": {
+   "system": "Linux",
+   "version": "6.18.44-fc-v5705",
+   "chip": "x86_64",
+   "arch": "x86_64",
+   "cores": 4,
+   "memory_gb": 15.7,
+   "memory_free_gb": 14.1,
+   "disk_free_gb": 32.0,
+   "accelerator": "none (processor only)",
+   "apple_silicon": false,
+   "python": "3.13.18"
+  }
+ },
+ "licences": {
+  "commercial_ready": true,
+  "blockers": []
+ },
+ "craft": {
+  "pace": {
+   "score": 100,
+   "value": "2.2 s per shot, longest 5.7 s"
+  },
+  "shot_variety": {
+   "score": 74,
+   "value": "4 kinds of shot, 0 repeats"
+  },
+  "coverage": {
+   "score": 70,
+   "value": "5 of 5 speakers seen close, 0 reaction shots"
+  },
+  "action_variety": {
+   "score": 83,
+   "value": "6 actions of 4 kinds, up to 1 lines without one"
+  },
+  "emotional_range": {
+   "score": 60,
+   "value": "4 moods in 5 lines"
+  },
+  "life": {
+   "score": 61,
+   "value": "20% of the time somebody is almost motionless"
+  },
+  "story_shape": {
+   "score": 65,
+   "value": "strongest moment at 50% of the story, ending calmer"
+  },
+  "change_of_scene": {
+   "score": 100,
+   "value": "1 settings in 38 s"
+  }
+ },
+ "readiness": {
+  "technical": "passed",
+  "technical_warnings": 0,
+  "craft_score": 77,
+  "weak_points": [],
+  "missing_actions": 0,
+  "not_measured": [
+   "run"
+  ],
+  "verdict": {
+   "state": "not ready",
+   "parts": {
+    "technical": {
+     "state": "passed",
+     "items": []
+    },
+    "actions": {
+     "state": "passed",
+     "items": []
+    },
+    "rights": {
+     "state": "passed",
+     "items": []
+    },
+    "delivery": {
+     "state": "preview only",
+     "items": [
+      {
+       "text": "720p is a preview size; most platforms expect 1080p"
+      }
+     ]
+    },
+    "person": {
+     "state": "open",
+     "items": [
+      {
+       "text": "a person watches the whole film with sound"
+      }
+     ]
+    }
+   }
+  },
+  "publication": "not ready",
+  "still_needed": [
+   "rendered at 720p; most platforms expect 1080p",
+   "a person watches the whole film with sound"
+  ]
+ },
+ "plans": {
+  "scene_b9fc857854": {
+   "purpose": "Tikka opens the scene; it turns on Aru's roar and leaves us neutral.",
+   "objectives": {
+    "demo_aru": "roar: to be taken seriously",
+    "demo_tikka": "push: it is in the way",
+    "demo_finn": "run: there is no time to lose",
+    "demo_popo": "push: it is in the way",
+    "demo_dodo": "push: it is in the way"
+   },
+   "emotion": "neutral",
+   "tension": [
+    0.53,
+    0.47,
+    0.53,
+    0.48,
+    0.55,
+    0.67,
+    0.61,
+    0.67,
+    0.67,
+    0.59,
+    0.64
+   ],
+   "lighting": "low key, cool, hard edges",
+   "music": "tense",
+   "transition": "cut on movement"
+  }
+ },
+ "artistic": "The craft numbers are indicators, not taste. Acting, humour, beauty and story quality need a person to watch the film."
+}

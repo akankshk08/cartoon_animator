@@ -1,0 +1,841 @@
+{
+ "code": {
+  "sha256": "46d6d8b6887e764b",
+  "commit": "bee48cfa2f092071bae34f9ea262440e3aa117e7",
+  "changed_files": 7
+ },
+ "film": "six",
+ "scene": "scene_b9fc857854",
+ "scene_number": 1,
+ "fps": 24,
+ "size": [
+  640,
+  360
+ ],
+ "seed": "from each character's id",
+ "frames": 924,
+ "project_sha256": "8e5c03a2e73e1e3a",
+ "subtitles_sha256": "dcb6e2ad3455a9e1",
+ "audio": "line lengths from the stored subtitles; no recorded mouth cues",
+ "backend": "Skia, processor",
+ "look": "cartoon",
+ "drawing": {
+  "Aru": "draw_figure",
+  "Tikka": "draw_figure",
+  "Finn": "draw_figure",
+  "Popo": "draw_figure",
+  "Dodo": "draw_figure"
+ },
+ "machine": "Linux x86_64, 4 cores, Python 3.13.18",
+ "seconds_to_plan": 144.6,
+ "peak_memory_mb": 668,
+ "shots": [
+  {
+   "shot": "s1",
+   "type": "establishing",
+   "beat": "b_b2caab5562",
+   "from": 0,
+   "to": 48,
+   "azimuth": 0.0,
+   "note": "Where we are and who is here",
+   "camera": "fae13d55c844ec55"
+  },
+  {
+   "shot": "s2",
+   "type": "wide",
+   "beat": "b_b2caab5562",
+   "from": 48,
+   "to": 107,
+   "azimuth": 8.0,
+   "note": "In with the one who acts",
+   "camera": "2e85b51b96fd3f79"
+  },
+  {
+   "shot": "s3",
+   "type": "insert",
+   "beat": "b_b2caab5562",
+   "from": 107,
+   "to": 144,
+   "azimuth": -14.0,
+   "note": "Hands on it: this is what makes it move",
+   "camera": "60c6a8942d3e4bd4"
+  },
+  {
+   "shot": "s4",
+   "type": "wide",
+   "beat": "b_b2caab5562",
+   "from": 144,
+   "to": 184,
+   "azimuth": 0.0,
+   "note": "It gives way",
+   "camera": "63b14ed5f5203ce0"
+  },
+  {
+   "shot": "s5",
+   "type": "medium",
+   "beat": "b_b87b972c83",
+   "from": 184,
+   "to": 242,
+   "azimuth": -18.0,
+   "note": "On the speaker",
+   "camera": "dc4cb3932af32330"
+  },
+  {
+   "shot": "s6",
+   "type": "wide",
+   "beat": "b_d350ee2541",
+   "from": 242,
+   "to": 263,
+   "azimuth": 0.0,
+   "note": "Run along with them",
+   "camera": "6aae4d3eb06a20ed"
+  },
+  {
+   "shot": "s7",
+   "type": "medium",
+   "beat": "b_fbca62d25e",
+   "from": 263,
+   "to": 339,
+   "azimuth": -15,
+   "note": "On the speaker",
+   "camera": "6efde8e2d7b26a8e"
+  },
+  {
+   "shot": "s9",
+   "type": "wide",
+   "beat": "b_a5c1d9f849",
+   "from": 339,
+   "to": 471,
+   "azimuth": -38,
+   "note": "Whole body against the weight",
+   "camera": "bbe2b5f69e2c0907"
+  },
+  {
+   "shot": "s11",
+   "type": "wide",
+   "beat": "b_a5c1d9f849",
+   "from": 471,
+   "to": 535,
+   "azimuth": 0.0,
+   "note": "It gives way",
+   "camera": "41d99255951b37c3"
+  },
+  {
+   "shot": "s12",
+   "type": "wide",
+   "beat": "b_895b0cb845",
+   "from": 535,
+   "to": 571,
+   "azimuth": 0.0,
+   "note": "Room for the whole fall",
+   "camera": "5c6652c12444402e"
+  },
+  {
+   "shot": "s14",
+   "type": "medium",
+   "beat": "b_ffdc220ae9",
+   "from": 571,
+   "to": 605,
+   "azimuth": 18.0,
+   "note": "On the speaker",
+   "camera": "99e1c077f53ec456"
+  },
+  {
+   "shot": "s15",
+   "type": "medium",
+   "beat": "b_8ed0b94ba0",
+   "from": 605,
+   "to": 651,
+   "azimuth": -20.0,
+   "note": "Below the jaws",
+   "camera": "fb02e49145622f84"
+  },
+  {
+   "shot": "s17",
+   "type": "wide",
+   "beat": "b_aef510fa03",
+   "from": 651,
+   "to": 696,
+   "azimuth": 30,
+   "note": "Remind us who stands where",
+   "camera": "00049262ca68aa80"
+  },
+  {
+   "shot": "s18",
+   "type": "wide",
+   "beat": "b_b51b2bca34",
+   "from": 696,
+   "to": 758,
+   "azimuth": 8.0,
+   "note": "Whole body against the weight",
+   "camera": "d454ae848d854633"
+  },
+  {
+   "shot": "s19",
+   "type": "insert",
+   "beat": "b_b51b2bca34",
+   "from": 758,
+   "to": 792,
+   "azimuth": -14.0,
+   "note": "Hands on it: this is what makes it move",
+   "camera": "af8285ddca75b344"
+  },
+  {
+   "shot": "s20",
+   "type": "wide",
+   "beat": "b_b51b2bca34",
+   "from": 792,
+   "to": 838,
+   "azimuth": 0.0,
+   "note": "It gives way",
+   "camera": "fe3f1facb2c3db97"
+  },
+  {
+   "shot": "s21",
+   "type": "medium",
+   "beat": "b_a137a63f1e",
+   "from": 838,
+   "to": 924,
+   "azimuth": -18.0,
+   "note": "On the speaker",
+   "camera": "9c12f9e499ce4bb7"
+  }
+ ],
+ "actions": [
+  {
+   "beat": "b_b2caab5562",
+   "action": "push",
+   "who": "demo_tikka",
+   "shots": [
+    "scene_b9fc857854_s3",
+    "scene_b9fc857854_s4",
+    "scene_b9fc857854_s5"
+   ],
+   "shown": true,
+   "seen": {
+    "actor": 1.0,
+    "prop": 1.0,
+    "contact": 0.0
+   },
+   "phases": [
+    {
+     "phase": "effort",
+     "must": true,
+     "from": 5.042,
+     "to": 6.042,
+     "frames": [
+      121,
+      144
+     ],
+     "frames_needed": 4,
+     "frames_seen": 18,
+     "shots": [
+      "scene_b9fc857854_s3",
+      "scene_b9fc857854_s4"
+     ],
+     "shown": true,
+     "missing": [],
+     "worst": {
+      "frame": 121,
+      "actor": 1.0,
+      "actor_clear": 1.0,
+      "body": 0.194,
+      "face": 1.0,
+      "face_size": 0.112,
+      "prop": 1.0,
+      "prop_clear": 1.0,
+      "prop_size": 0.161,
+      "contact": 0.0,
+      "gap": 0.124,
+      "holder": "",
+      "covered_by": [],
+      "seconds": 5.042,
+      "shot": "scene_b9fc857854_s3"
+     },
+     "depth": 0.0,
+     "blockers": []
+    },
+    {
+     "phase": "first movement",
+     "must": true,
+     "from": 6.042,
+     "to": 6.542,
+     "frames": [
+      145,
+      156
+     ],
+     "frames_needed": 4,
+     "frames_seen": 12,
+     "shots": [
+      "scene_b9fc857854_s4"
+     ],
+     "shown": true,
+     "missing": [],
+     "best": {
+      "frame": 151,
+      "actor": 0.902,
+      "actor_clear": 1.0,
+      "body": 0.572,
+      "face": 1.0,
+      "face_size": 0.184,
+      "prop": 0.724,
+      "prop_clear": 0.983,
+      "prop_size": 0.422,
+      "contact": 1.0,
+      "gap": 0.0,
+      "holder": "",
+      "covered_by": []
+     },
+     "depth": 0.0,
+     "blockers": []
+    },
+    {
+     "phase": "result",
+     "must": true,
+     "from": 7.042,
+     "to": 7.792,
+     "frames": [
+      169,
+      186
+     ],
+     "frames_needed": 4,
+     "frames_seen": 15,
+     "shots": [
+      "scene_b9fc857854_s4",
+      "scene_b9fc857854_s5"
+     ],
+     "shown": true,
+     "missing": [],
+     "worst": {
+      "frame": 184,
+      "actor": 0.975,
+      "actor_clear": 1.0,
+      "body": 0.728,
+      "face": 1.0,
+      "face_size": 0.258,
+      "prop": 0.0,
+      "prop_clear": 0.0,
+      "prop_size": 0.461,
+      "contact": 0.0,
+      "gap": 0.33,
+      "holder": "",
+      "covered_by": [],
+      "seconds": 7.667,
+      "shot": "scene_b9fc857854_s5"
+     },
+     "depth": 0.0,
+     "blockers": []
+    }
+   ],
+   "measured_on": "drawn shapes"
+  },
+  {
+   "beat": "b_a5c1d9f849",
+   "action": "push",
+   "who": "demo_popo",
+   "shots": [
+    "scene_b9fc857854_s9",
+    "scene_b9fc857854_s11",
+    "scene_b9fc857854_s12"
+   ],
+   "shown": true,
+   "seen": {
+    "actor": 1.0,
+    "prop": 0.62,
+    "contact": 0.0
+   },
+   "phases": [
+    {
+     "phase": "effort",
+     "must": true,
+     "from": 16.75,
+     "to": 17.917,
+     "frames": [
+      402,
+      429
+     ],
+     "frames_needed": 4,
+     "frames_seen": 27,
+     "shots": [
+      "scene_b9fc857854_s9"
+     ],
+     "shown": true,
+     "missing": [],
+     "worst": {
+      "frame": 402,
+      "actor": 1.0,
+      "actor_clear": 1.0,
+      "body": 0.544,
+      "face": 0.0,
+      "face_size": 0.343,
+      "prop": 0.622,
+      "prop_clear": 0.641,
+      "prop_size": 0.547,
+      "contact": 0.0,
+      "gap": 0.078,
+      "holder": "",
+      "covered_by": [],
+      "seconds": 16.75,
+      "shot": "scene_b9fc857854_s9"
+     },
+     "depth": 0.0,
+     "blockers": []
+    },
+    {
+     "phase": "first movement",
+     "must": true,
+     "from": 17.917,
+     "to": 18.875,
+     "frames": [
+      430,
+      452
+     ],
+     "frames_needed": 4,
+     "frames_seen": 20,
+     "shots": [
+      "scene_b9fc857854_s9"
+     ],
+     "shown": true,
+     "missing": [],
+     "worst": {
+      "frame": 450,
+      "actor": 0.663,
+      "actor_clear": 0.663,
+      "body": 0.463,
+      "face": 0.0,
+      "face_size": 0.26,
+      "prop": 1.0,
+      "prop_clear": 1.0,
+      "prop_size": 0.456,
+      "contact": 0.0,
+      "gap": 0.0,
+      "holder": "",
+      "covered_by": [],
+      "seconds": 18.75,
+      "shot": "scene_b9fc857854_s9"
+     },
+     "depth": 0.0,
+     "blockers": []
+    },
+    {
+     "phase": "result",
+     "must": true,
+     "from": 21.667,
+     "to": 22.417,
+     "frames": [
+      520,
+      537
+     ],
+     "frames_needed": 4,
+     "frames_seen": 15,
+     "shots": [
+      "scene_b9fc857854_s11",
+      "scene_b9fc857854_s12"
+     ],
+     "shown": true,
+     "missing": [],
+     "best": {
+      "frame": 529,
+      "actor": 0.812,
+      "actor_clear": 1.0,
+      "body": 0.466,
+      "face": 1.0,
+      "face_size": 0.234,
+      "prop": 0.635,
+      "prop_clear": 0.906,
+      "prop_size": 0.544,
+      "contact": 0.0,
+      "gap": 0.188,
+      "holder": "",
+      "covered_by": []
+     },
+     "depth": 0.0,
+     "blockers": []
+    }
+   ],
+   "measured_on": "drawn shapes"
+  },
+  {
+   "beat": "b_895b0cb845",
+   "action": "fall",
+   "who": "demo_popo",
+   "shots": [
+    "scene_b9fc857854_s12",
+    "scene_b9fc857854_s14"
+   ],
+   "shown": true,
+   "seen": {
+    "actor": 1.0
+   },
+   "phases": [
+    {
+     "phase": "loses balance",
+     "must": true,
+     "from": 22.417,
+     "to": 22.75,
+     "frames": [
+      538,
+      545
+     ],
+     "frames_needed": 4,
+     "frames_seen": 8,
+     "shots": [
+      "scene_b9fc857854_s12"
+     ],
+     "shown": true,
+     "missing": [],
+     "best": {
+      "frame": 542,
+      "actor": 1.0,
+      "actor_clear": 1.0,
+      "body": 0.375,
+      "face": 1.0,
+      "face_size": 0.201,
+      "covered_by": []
+     },
+     "depth": 0.0,
+     "blockers": []
+    },
+    {
+     "phase": "impact",
+     "must": true,
+     "from": 22.792,
+     "to": 22.917,
+     "frames": [
+      547,
+      549
+     ],
+     "frames_needed": 2,
+     "frames_seen": 3,
+     "shots": [
+      "scene_b9fc857854_s12"
+     ],
+     "shown": true,
+     "missing": [],
+     "best": {
+      "frame": 548,
+      "actor": 1.0,
+      "actor_clear": 1.0,
+      "body": 0.431,
+      "face": 0.984,
+      "face_size": 0.204,
+      "covered_by": []
+     },
+     "depth": 0.0,
+     "blockers": []
+    },
+    {
+     "phase": "recovery",
+     "must": false,
+     "from": 23.5,
+     "to": 23.917,
+     "frames": [
+      564,
+      573
+     ],
+     "frames_needed": 4,
+     "frames_seen": 7,
+     "shots": [
+      "scene_b9fc857854_s12",
+      "scene_b9fc857854_s14"
+     ],
+     "shown": true,
+     "missing": [],
+     "best": {
+      "frame": 569,
+      "actor": 1.0,
+      "actor_clear": 1.0,
+      "body": 0.394,
+      "face": 1.0,
+      "face_size": 0.21,
+      "covered_by": []
+     },
+     "depth": 0.0,
+     "blockers": []
+    }
+   ],
+   "measured_on": "drawn shapes"
+  },
+  {
+   "beat": "b_8ed0b94ba0",
+   "action": "roar",
+   "who": "demo_aru",
+   "shots": [
+    "scene_b9fc857854_s15"
+   ],
+   "shown": true,
+   "seen": {
+    "actor": 0.95
+   },
+   "phases": [
+    {
+     "phase": "roar",
+     "must": true,
+     "from": 25.708,
+     "to": 26.375,
+     "frames": [
+      617,
+      632
+     ],
+     "frames_needed": 4,
+     "frames_seen": 16,
+     "shots": [
+      "scene_b9fc857854_s15"
+     ],
+     "shown": true,
+     "missing": [],
+     "best": {
+      "frame": 625,
+      "actor": 0.951,
+      "actor_clear": 0.978,
+      "body": 0.672,
+      "face": 1.0,
+      "face_size": 0.273,
+      "covered_by": []
+     },
+     "depth": 0.0,
+     "blockers": []
+    }
+   ],
+   "measured_on": "drawn shapes"
+  },
+  {
+   "beat": "b_b51b2bca34",
+   "action": "push",
+   "who": "demo_dodo",
+   "shots": [
+    "scene_b9fc857854_s19",
+    "scene_b9fc857854_s20",
+    "scene_b9fc857854_s21"
+   ],
+   "shown": false,
+   "seen": {
+    "actor": 0.68,
+    "prop": 1.0,
+    "contact": 0.0
+   },
+   "phases": [
+    {
+     "phase": "effort",
+     "must": true,
+     "from": 31.75,
+     "to": 32.167,
+     "frames": [
+      762,
+      771
+     ],
+     "frames_needed": 4,
+     "frames_seen": 0,
+     "shots": [
+      "scene_b9fc857854_s19"
+     ],
+     "shown": false,
+     "missing": [
+      {
+       "part": "contact",
+       "why": "apart",
+       "value": 0.0,
+       "least": 0.5
+      }
+     ],
+     "worst": {
+      "frame": 762,
+      "actor": 0.682,
+      "actor_clear": 0.739,
+      "body": 0.65,
+      "face": 1.0,
+      "face_size": 0.195,
+      "prop": 1.0,
+      "prop_clear": 1.0,
+      "prop_size": 0.216,
+      "contact": 0.0,
+      "gap": 0.144,
+      "holder": "",
+      "covered_by": [
+       "demo_popo"
+      ],
+      "seconds": 31.75,
+      "shot": "scene_b9fc857854_s19"
+     },
+     "depth": 1.0,
+     "blockers": [
+      "demo_popo"
+     ]
+    },
+    {
+     "phase": "first movement",
+     "must": true,
+     "from": 32.167,
+     "to": 32.75,
+     "frames": [
+      772,
+      785
+     ],
+     "frames_needed": 4,
+     "frames_seen": 0,
+     "shots": [
+      "scene_b9fc857854_s19"
+     ],
+     "shown": false,
+     "missing": [
+      {
+       "part": "contact",
+       "why": "covered",
+       "value": 0.0,
+       "least": 0.5
+      }
+     ],
+     "worst": {
+      "frame": 772,
+      "actor": 0.692,
+      "actor_clear": 0.751,
+      "body": 0.647,
+      "face": 1.0,
+      "face_size": 0.196,
+      "prop": 1.0,
+      "prop_clear": 1.0,
+      "prop_size": 0.216,
+      "contact": 0.0,
+      "gap": 0.116,
+      "holder": "",
+      "covered_by": [
+       "demo_popo"
+      ],
+      "seconds": 32.167,
+      "shot": "scene_b9fc857854_s19"
+     },
+     "depth": 1.0,
+     "blockers": [
+      "demo_popo"
+     ]
+    },
+    {
+     "phase": "result",
+     "must": true,
+     "from": 34.292,
+     "to": 35.042,
+     "frames": [
+      823,
+      840
+     ],
+     "frames_needed": 4,
+     "frames_seen": 15,
+     "shots": [
+      "scene_b9fc857854_s20",
+      "scene_b9fc857854_s21"
+     ],
+     "shown": true,
+     "missing": [],
+     "worst": {
+      "frame": 840,
+      "actor": 0.828,
+      "actor_clear": 1.0,
+      "body": 1.078,
+      "face": 1.0,
+      "face_size": 0.307,
+      "prop": 0.195,
+      "prop_clear": 1.0,
+      "prop_size": 0.394,
+      "contact": 0.0,
+      "gap": 1.239,
+      "holder": "",
+      "covered_by": [],
+      "seconds": 35.0,
+      "shot": "scene_b9fc857854_s21"
+     },
+     "depth": 0.0,
+     "blockers": []
+    }
+   ],
+   "measured_on": "drawn shapes",
+   "why": "effort: the touch is apart at 31.8s; first movement: the touch is covered, 0% visible at 32.2s"
+  }
+ ],
+ "problems": [
+  {
+   "code": "action_hidden",
+   "level": "warning",
+   "where": "scene_b9fc857854_s19",
+   "detail": "The push is hard to see (effort): the touch is apart at 31.8s",
+   "fix": "turn",
+   "facts": {
+    "depth": 1.0,
+    "beat": "b_b51b2bca34",
+    "who": "demo_dodo",
+    "covered_by": [],
+    "part": "contact",
+    "why": "apart",
+    "phase": "effort",
+    "t": 31.792
+   }
+  }
+ ],
+ "corrections": [
+  {
+   "where": "scene_b9fc857854",
+   "problem": "Finn and Popo pass 6 cm into each other around 12.6s",
+   "action": "Finn: stops earlier",
+   "attempt": 1,
+   "solved": true,
+   "before": 1.22,
+   "after": 0
+  },
+  {
+   "where": "scene_b9fc857854_s5",
+   "problem": "Tikka's face is fully in frame only 81% of the time",
+   "action": "framed 50% wider",
+   "attempt": 1,
+   "solved": true
+  },
+  {
+   "where": "scene_b9fc857854_s7",
+   "problem": "Somebody stands in front of Finn for 100% of the shot",
+   "action": "camera moved round to -15 degrees",
+   "attempt": 1,
+   "solved": true
+  },
+  {
+   "where": "scene_b9fc857854_s9",
+   "problem": "The push is hard to see (effort): the touch is covered, 0% visible at 16.8s",
+   "action": "camera moved round to -38 degrees",
+   "attempt": 1,
+   "solved": true
+  },
+  {
+   "where": "scene_b9fc857854_s10",
+   "problem": "The push is hard to see (effort): no shot shows it at 16.8s",
+   "action": "left shot scene_b9fc857854_s10 out and held scene_b9fc857854_s9 before it",
+   "attempt": 1,
+   "solved": true,
+   "dropped_shot": "scene_b9fc857854_s10"
+  },
+  {
+   "where": "scene_b9fc857854_s11",
+   "problem": "Popo's face is fully in frame only 6% of the time",
+   "action": "framed 30% wider",
+   "attempt": 1,
+   "solved": true
+  },
+  {
+   "where": "scene_b9fc857854_s12",
+   "problem": "Somebody's head is cut off by the edge of the picture",
+   "action": "framed 14% wider",
+   "attempt": 1,
+   "solved": true
+  },
+  {
+   "where": "scene_b9fc857854_s15",
+   "problem": "Somebody stands in front of Aru for 100% of the shot",
+   "action": "camera raised over the others",
+   "attempt": 1,
+   "solved": true
+  },
+  {
+   "where": "scene_b9fc857854_s17",
+   "problem": "Popo should be in this shot and is not",
+   "action": "camera moved round to 30 degrees and 30% wider",
+   "attempt": 1,
+   "solved": true
+  }
+ ]
+}

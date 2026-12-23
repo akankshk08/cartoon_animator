@@ -110,7 +110,7 @@ def main() -> None:
                     cv2.imwrite(str(out / f"{name}{k}_{m.what}_{sc[m.who].name}_{f}.png"), img[:, :, ::-1])
             facts["seconds_per_picture"] = round((time.time() - t1) / max(1, len(want)), 3)
         facts["peak_memory_mb"] = round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (1024 if sys.platform != "darwin" else 1024 ** 2))
-        (out / f"{name}{k}.json").write_text(json.dumps({**facts, "shots": rows, "actions": shown, "problems": problems, "corrections": log}, indent=1, default=str, ensure_ascii=False), encoding="utf-8")
+        (out / f"{name}{k}.json").write_text(json.dumps({**facts, "shots": rows, "actions": shown, "problems_are": "guesses of the plan; actions holds the verdict on the finished cut", "problems": problems, "corrections": log}, indent=1, default=str, ensure_ascii=False), encoding="utf-8")
         print(name, k, f"{bk.n} frames, planned in {planned:.0f} s")
         for x in shown:
             print("  ", x["action"], sc[x["who"]].name, "shown" if x["shown"] else "NOT SHOWN", x.get("seen", ""), x["shots"])

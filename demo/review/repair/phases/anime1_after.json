@@ -1,0 +1,474 @@
+{
+ "code": {
+  "sha256": "8577a10bf4753045",
+  "commit": "bb668d8af17bdb43810fb436756428dac176d48c",
+  "changed_files": 0
+ },
+ "film": "anime",
+ "scene": "scene_5ece74c78a",
+ "scene_number": 1,
+ "fps": 24,
+ "size": [
+  640,
+  360
+ ],
+ "seed": "from each character's id",
+ "frames": 711,
+ "project_sha256": "7195693d0ae04f0d",
+ "subtitles_sha256": "4a711be48c34b3c2",
+ "audio": "line lengths from the stored subtitles; no recorded mouth cues",
+ "backend": "Skia, processor",
+ "look": "anime",
+ "drawing": {
+  "Hana": "draw_figure",
+  "Kiro": "draw_figure",
+  "Mister Hoot": "draw_figure"
+ },
+ "machine": "Linux x86_64, 4 cores, Python 3.13.18",
+ "seconds_to_plan": 21.5,
+ "seconds_per_picture": 0.453,
+ "peak_memory_mb": 216,
+ "shots": [
+  {
+   "shot": "s1",
+   "type": "establishing",
+   "beat": "b_66d02a8a61",
+   "from": 0,
+   "to": 21,
+   "azimuth": 0.0,
+   "note": "Where we are and who is here",
+   "camera": "cb5ef73bcd9361d4"
+  },
+  {
+   "shot": "s2",
+   "type": "medium",
+   "beat": "b_8d892c4eab",
+   "from": 21,
+   "to": 67,
+   "azimuth": 18.0,
+   "note": "On the speaker",
+   "camera": "8c067d24e3cbe5cd"
+  },
+  {
+   "shot": "s3",
+   "type": "close_up",
+   "beat": "b_ff21c5c089",
+   "from": 67,
+   "to": 88,
+   "azimuth": 18.0,
+   "note": "Somebody notices",
+   "camera": "fffeb86fa59908f3"
+  },
+  {
+   "shot": "s5",
+   "type": "two_shot",
+   "beat": "b_d9573cb383",
+   "from": 88,
+   "to": 150,
+   "azimuth": 7.0,
+   "note": "Remind us who stands where",
+   "camera": "ecec8a76021c66ce"
+  },
+  {
+   "shot": "s6",
+   "type": "close_up",
+   "beat": "b_9b0b3863de",
+   "from": 150,
+   "to": 174,
+   "azimuth": 15.0,
+   "note": "Read the face",
+   "camera": "cc82d6e5739d5a45"
+  },
+  {
+   "shot": "s7",
+   "type": "wide",
+   "beat": "b_72cefac365",
+   "from": 174,
+   "to": 201,
+   "azimuth": 0.0,
+   "note": "From below, so it feels high",
+   "camera": "496d391907a9afe6"
+  },
+  {
+   "shot": "s8",
+   "type": "medium",
+   "beat": "b_5115b505eb",
+   "from": 201,
+   "to": 269,
+   "azimuth": 18.0,
+   "note": "On the speaker",
+   "camera": "198accee0ba81d6a"
+  },
+  {
+   "shot": "s9",
+   "type": "close_up",
+   "beat": "b_93a5daa2c0",
+   "from": 269,
+   "to": 405,
+   "azimuth": -20.0,
+   "note": "Stay with the feeling",
+   "camera": "feb39f364af4c181"
+  },
+  {
+   "shot": "s10",
+   "type": "reaction",
+   "beat": "b_93a5daa2c0",
+   "from": 405,
+   "to": 436,
+   "azimuth": -14.0,
+   "note": "The meaning has landed; the listener takes it in",
+   "camera": "309dda537a09dbb8"
+  },
+  {
+   "shot": "s11",
+   "type": "two_shot",
+   "beat": "b_b153762ca5",
+   "from": 436,
+   "to": 499,
+   "azimuth": 7.0,
+   "note": "Remind us who stands where",
+   "camera": "a39708ae6f741007"
+  },
+  {
+   "shot": "s12",
+   "type": "reaction",
+   "beat": "b_b153762ca5",
+   "from": 499,
+   "to": 521,
+   "azimuth": -14.0,
+   "note": "The meaning has landed; the listener takes it in",
+   "camera": "93052ac9436772b0"
+  },
+  {
+   "shot": "s13",
+   "type": "close_up",
+   "beat": "b_837b546f37",
+   "from": 521,
+   "to": 542,
+   "azimuth": -15.0,
+   "note": "Read the face",
+   "camera": "258e04db2c742f51"
+  },
+  {
+   "shot": "s14",
+   "type": "wide",
+   "beat": "b_3aa876bc87",
+   "from": 542,
+   "to": 596,
+   "azimuth": 8.0,
+   "note": "Movement through the place",
+   "camera": "46692a79eebc7f8a"
+  },
+  {
+   "shot": "s15",
+   "type": "insert",
+   "beat": "b_d633558afa",
+   "from": 596,
+   "to": 617,
+   "azimuth": -12.0,
+   "note": "Show the thing and the touch",
+   "camera": "086a809b253380e3"
+  },
+  {
+   "shot": "s16",
+   "type": "two_shot",
+   "beat": "b_46a0363f49",
+   "from": 617,
+   "to": 711,
+   "azimuth": 0.0,
+   "note": "Close enough to read hands and faces",
+   "camera": "31a3360917d68d84"
+  }
+ ],
+ "actions": [
+  {
+   "beat": "b_72cefac365",
+   "action": "jump",
+   "who": "demo_kiro",
+   "shots": [
+    "scene_5ece74c78a_s7"
+   ],
+   "shown": true,
+   "seen": {
+    "actor": 0.96
+   },
+   "phases": [
+    {
+     "phase": "in the air",
+     "must": true,
+     "needs": [
+      "actor"
+     ],
+     "from": 7.792,
+     "to": 8.083,
+     "frames": [
+      187,
+      193
+     ],
+     "frames_needed": 4,
+     "frames_seen": 4,
+     "shots": [
+      "scene_5ece74c78a_s7"
+     ],
+     "shown": true,
+     "detail": false,
+     "missing": [],
+     "middle": {
+      "frame": 190,
+      "actor": 0.961,
+      "actor_clear": 1.0,
+      "body": 0.733,
+      "face": 1.0,
+      "face_size": 0.298,
+      "covered_by": []
+     },
+     "depth": 0.0,
+     "blockers": []
+    },
+    {
+     "phase": "landing",
+     "must": false,
+     "needs": [
+      "actor"
+     ],
+     "from": 8.125,
+     "to": 8.25,
+     "frames": [
+      195,
+      197
+     ],
+     "frames_needed": 2,
+     "frames_seen": 2,
+     "shots": [
+      "scene_5ece74c78a_s7"
+     ],
+     "shown": true,
+     "detail": false,
+     "missing": [],
+     "middle": {
+      "frame": 196,
+      "actor": 0.992,
+      "actor_clear": 1.0,
+      "body": 0.789,
+      "face": 0.998,
+      "face_size": 0.329,
+      "covered_by": []
+     },
+     "depth": 0.0,
+     "blockers": []
+    }
+   ],
+   "measured_on": "drawn shapes"
+  },
+  {
+   "beat": "b_d633558afa",
+   "action": "grab",
+   "who": "demo_hana",
+   "shots": [
+    "scene_5ece74c78a_s15",
+    "scene_5ece74c78a_s16"
+   ],
+   "shown": true,
+   "seen": {
+    "actor": 0.95,
+    "prop": 0.82,
+    "contact": 0.99
+   },
+   "phases": [
+    {
+     "phase": "takes it",
+     "must": true,
+     "needs": [
+      "actor",
+      "prop",
+      "contact"
+     ],
+     "from": 25.417,
+     "to": 25.75,
+     "frames": [
+      610,
+      617
+     ],
+     "frames_needed": 4,
+     "frames_seen": 4,
+     "shots": [
+      "scene_5ece74c78a_s15",
+      "scene_5ece74c78a_s16"
+     ],
+     "shown": true,
+     "detail": true,
+     "missing": [],
+     "middle": {
+      "frame": 614,
+      "actor": 0.953,
+      "actor_clear": 0.981,
+      "body": 0.811,
+      "face": 1.0,
+      "face_size": 0.238,
+      "prop": 0.817,
+      "prop_clear": 0.817,
+      "prop_size": 0.189,
+      "contact": 0.992,
+      "gap": 0.0,
+      "holder": "demo_hana",
+      "covered_by": []
+     },
+     "depth": 0.0,
+     "blockers": []
+    }
+   ],
+   "measured_on": "drawn shapes"
+  },
+  {
+   "beat": "b_46a0363f49",
+   "action": "hug",
+   "who": "demo_hana",
+   "shots": [
+    "scene_5ece74c78a_s16"
+   ],
+   "shown": true,
+   "seen": {
+    "actor": 1.0,
+    "partner": 1.0,
+    "contact": 1.0
+   },
+   "phases": [
+    {
+     "phase": "approach",
+     "must": true,
+     "needs": [
+      "actor",
+      "partner"
+     ],
+     "from": 26.417,
+     "to": 26.958,
+     "frames": [
+      634,
+      646
+     ],
+     "frames_needed": 4,
+     "frames_seen": 4,
+     "shots": [
+      "scene_5ece74c78a_s16"
+     ],
+     "shown": true,
+     "detail": false,
+     "missing": [],
+     "middle": {
+      "frame": 640,
+      "actor": 1.0,
+      "actor_clear": 1.0,
+      "body": 0.511,
+      "face": 1.0,
+      "face_size": 0.15,
+      "partner": 1.0,
+      "partner_clear": 0.833,
+      "partner_face": 0.828,
+      "partner_face_size": 0.165,
+      "pair": 0.511,
+      "contact": 1.0,
+      "gap": 0.0,
+      "covered_by": []
+     },
+     "depth": 0.0,
+     "blockers": []
+    },
+    {
+     "phase": "hold",
+     "must": true,
+     "needs": [
+      "actor",
+      "partner",
+      "face",
+      "partner_face",
+      "contact"
+     ],
+     "from": 26.958,
+     "to": 28.333,
+     "frames": [
+      647,
+      679
+     ],
+     "frames_needed": 12,
+     "frames_seen": 12,
+     "shots": [
+      "scene_5ece74c78a_s16"
+     ],
+     "shown": true,
+     "detail": false,
+     "missing": [],
+     "middle": {
+      "frame": 663,
+      "actor": 1.0,
+      "actor_clear": 1.0,
+      "body": 0.489,
+      "face": 1.0,
+      "face_size": 0.151,
+      "partner": 1.0,
+      "partner_clear": 0.654,
+      "partner_face": 0.645,
+      "partner_face_size": 0.163,
+      "pair": 0.489,
+      "contact": 1.0,
+      "gap": 0.0,
+      "covered_by": []
+     },
+     "depth": 0.0,
+     "blockers": []
+    },
+    {
+     "phase": "release",
+     "must": false,
+     "needs": [
+      "actor",
+      "partner"
+     ],
+     "from": 28.417,
+     "to": 28.875,
+     "frames": [
+      682,
+      692
+     ],
+     "frames_needed": 4,
+     "frames_seen": 4,
+     "shots": [
+      "scene_5ece74c78a_s16"
+     ],
+     "shown": true,
+     "detail": false,
+     "missing": [],
+     "middle": {
+      "frame": 687,
+      "actor": 1.0,
+      "actor_clear": 1.0,
+      "body": 0.556,
+      "face": 1.0,
+      "face_size": 0.152,
+      "partner": 1.0,
+      "partner_clear": 0.872,
+      "partner_face": 0.678,
+      "partner_face_size": 0.167,
+      "pair": 0.556,
+      "contact": 1.0,
+      "gap": 0.0,
+      "covered_by": []
+     },
+     "depth": 0.0,
+     "blockers": []
+    }
+   ],
+   "measured_on": "drawn shapes"
+  }
+ ],
+ "problems_are": "guesses of the plan; actions holds the verdict on the finished cut",
+ "problems": [],
+ "corrections": [
+  {
+   "where": "scene_5ece74c78a_s7",
+   "problem": "Kiro's face is fully in frame only 85% of the time",
+   "action": "framed 14% wider",
+   "attempt": 1,
+   "solved": true
+  }
+ ]
+}

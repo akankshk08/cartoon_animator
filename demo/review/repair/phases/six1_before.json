@@ -1,0 +1,341 @@
+{
+ "code": {
+  "sha256": "04016603e21244ca",
+  "commit": "bee48cfa2f092071bae34f9ea262440e3aa117e7",
+  "changed_files": 0
+ },
+ "film": "six",
+ "scene": "scene_b9fc857854",
+ "scene_number": 1,
+ "fps": 24,
+ "size": [
+  640,
+  360
+ ],
+ "seed": "from each character's id",
+ "frames": 924,
+ "project_sha256": "8e5c03a2e73e1e3a",
+ "subtitles_sha256": "dcb6e2ad3455a9e1",
+ "audio": "line lengths from the stored subtitles; no recorded mouth cues",
+ "backend": "Skia, processor",
+ "look": "cartoon",
+ "drawing": {
+  "Aru": "draw_figure",
+  "Tikka": "draw_figure",
+  "Finn": "draw_figure",
+  "Popo": "draw_figure",
+  "Dodo": "draw_figure"
+ },
+ "machine": "Linux x86_64, 4 cores, Python 3.13.18",
+ "seconds_to_plan": 9.6,
+ "seconds_per_picture": 0.421,
+ "peak_memory_mb": 166,
+ "shots": [
+  {
+   "shot": "s1",
+   "type": "establishing",
+   "beat": "b_b2caab5562",
+   "from": 0,
+   "to": 48,
+   "azimuth": 0.0,
+   "note": "Where we are and who is here",
+   "camera": "fae13d55c844ec55"
+  },
+  {
+   "shot": "s2",
+   "type": "wide",
+   "beat": "b_b2caab5562",
+   "from": 48,
+   "to": 107,
+   "azimuth": 8.0,
+   "note": "In with the one who acts",
+   "camera": "2e85b51b96fd3f79"
+  },
+  {
+   "shot": "s3",
+   "type": "insert",
+   "beat": "b_b2caab5562",
+   "from": 107,
+   "to": 144,
+   "azimuth": -14.0,
+   "note": "Hands on it: this is what makes it move",
+   "camera": "60c6a8942d3e4bd4"
+  },
+  {
+   "shot": "s4",
+   "type": "wide",
+   "beat": "b_b2caab5562",
+   "from": 144,
+   "to": 184,
+   "azimuth": 0.0,
+   "note": "It gives way",
+   "camera": "63b14ed5f5203ce0"
+  },
+  {
+   "shot": "s5",
+   "type": "medium",
+   "beat": "b_b87b972c83",
+   "from": 184,
+   "to": 242,
+   "azimuth": -18.0,
+   "note": "On the speaker",
+   "camera": "dc4cb3932af32330"
+  },
+  {
+   "shot": "s6",
+   "type": "wide",
+   "beat": "b_d350ee2541",
+   "from": 242,
+   "to": 263,
+   "azimuth": 0.0,
+   "note": "Run along with them",
+   "camera": "6aae4d3eb06a20ed"
+  },
+  {
+   "shot": "s7",
+   "type": "medium",
+   "beat": "b_fbca62d25e",
+   "from": 263,
+   "to": 339,
+   "azimuth": -15,
+   "note": "On the speaker",
+   "camera": "6efde8e2d7b26a8e"
+  },
+  {
+   "shot": "s9",
+   "type": "wide",
+   "beat": "b_a5c1d9f849",
+   "from": 339,
+   "to": 424,
+   "azimuth": -8.0,
+   "note": "Whole body against the weight",
+   "camera": "8012037417b8bdbd"
+  },
+  {
+   "shot": "s10",
+   "type": "insert",
+   "beat": "b_a5c1d9f849",
+   "from": 424,
+   "to": 471,
+   "azimuth": 14.0,
+   "note": "Hands on it: this is what makes it move",
+   "camera": "149ff459aebd4a43"
+  },
+  {
+   "shot": "s11",
+   "type": "wide",
+   "beat": "b_a5c1d9f849",
+   "from": 471,
+   "to": 535,
+   "azimuth": 0.0,
+   "note": "It gives way",
+   "camera": "0410ec224752431b"
+  },
+  {
+   "shot": "s12",
+   "type": "wide",
+   "beat": "b_895b0cb845",
+   "from": 535,
+   "to": 571,
+   "azimuth": 0.0,
+   "note": "Room for the whole fall",
+   "camera": "5c6652c12444402e"
+  },
+  {
+   "shot": "s14",
+   "type": "medium",
+   "beat": "b_ffdc220ae9",
+   "from": 571,
+   "to": 605,
+   "azimuth": 18.0,
+   "note": "On the speaker",
+   "camera": "99e1c077f53ec456"
+  },
+  {
+   "shot": "s15",
+   "type": "medium",
+   "beat": "b_8ed0b94ba0",
+   "from": 605,
+   "to": 651,
+   "azimuth": -20.0,
+   "note": "Below the jaws",
+   "camera": "fb02e49145622f84"
+  },
+  {
+   "shot": "s17",
+   "type": "wide",
+   "beat": "b_aef510fa03",
+   "from": 651,
+   "to": 696,
+   "azimuth": 30,
+   "note": "Remind us who stands where",
+   "camera": "00049262ca68aa80"
+  },
+  {
+   "shot": "s18",
+   "type": "wide",
+   "beat": "b_b51b2bca34",
+   "from": 696,
+   "to": 758,
+   "azimuth": 8.0,
+   "note": "Whole body against the weight",
+   "camera": "d454ae848d854633"
+  },
+  {
+   "shot": "s19",
+   "type": "insert",
+   "beat": "b_b51b2bca34",
+   "from": 758,
+   "to": 792,
+   "azimuth": -14.0,
+   "note": "Hands on it: this is what makes it move",
+   "camera": "af8285ddca75b344"
+  },
+  {
+   "shot": "s20",
+   "type": "wide",
+   "beat": "b_b51b2bca34",
+   "from": 792,
+   "to": 838,
+   "azimuth": 0.0,
+   "note": "It gives way",
+   "camera": "fe3f1facb2c3db97"
+  },
+  {
+   "shot": "s21",
+   "type": "medium",
+   "beat": "b_a137a63f1e",
+   "from": 838,
+   "to": 924,
+   "azimuth": -18.0,
+   "note": "On the speaker",
+   "camera": "9c12f9e499ce4bb7"
+  }
+ ],
+ "actions": [
+  {
+   "beat": "b_b2caab5562",
+   "action": "push",
+   "who": "demo_tikka",
+   "shots": [
+    "scene_b9fc857854_s3",
+    "scene_b9fc857854_s4"
+   ],
+   "shown": true,
+   "seen": {
+    "actor": 0.92,
+    "prop": 1.0,
+    "contact": 1.0
+   }
+  },
+  {
+   "beat": "b_a5c1d9f849",
+   "action": "push",
+   "who": "demo_popo",
+   "shots": [
+    "scene_b9fc857854_s9",
+    "scene_b9fc857854_s10",
+    "scene_b9fc857854_s11"
+   ],
+   "shown": true,
+   "seen": {
+    "actor": 0.72,
+    "prop": 0.72,
+    "contact": 1.0
+   }
+  },
+  {
+   "beat": "b_895b0cb845",
+   "action": "fall",
+   "who": "demo_popo",
+   "shots": [
+    "scene_b9fc857854_s12"
+   ],
+   "shown": true,
+   "seen": {
+    "actor": 1.0
+   }
+  },
+  {
+   "beat": "b_8ed0b94ba0",
+   "action": "roar",
+   "who": "demo_aru",
+   "shots": [
+    "scene_b9fc857854_s15"
+   ],
+   "shown": true,
+   "seen": {
+    "actor": 0.97
+   }
+  },
+  {
+   "beat": "b_b51b2bca34",
+   "action": "push",
+   "who": "demo_dodo",
+   "shots": [
+    "scene_b9fc857854_s19",
+    "scene_b9fc857854_s20"
+   ],
+   "shown": true,
+   "seen": {
+    "actor": 0.69,
+    "prop": 0.96,
+    "contact": 1.0
+   }
+  }
+ ],
+ "problems": [],
+ "corrections": [
+  {
+   "where": "scene_b9fc857854",
+   "problem": "Finn and Popo pass 6 cm into each other around 12.6s",
+   "action": "Finn: stops earlier",
+   "attempt": 1,
+   "solved": true,
+   "before": 1.22,
+   "after": 0
+  },
+  {
+   "where": "scene_b9fc857854_s5",
+   "problem": "Tikka's face is fully in frame only 81% of the time",
+   "action": "framed 50% wider",
+   "attempt": 1,
+   "solved": true
+  },
+  {
+   "where": "scene_b9fc857854_s7",
+   "problem": "Somebody stands in front of Finn for 100% of the shot",
+   "action": "camera moved round to -15 degrees",
+   "attempt": 1,
+   "solved": true
+  },
+  {
+   "where": "scene_b9fc857854_s11",
+   "problem": "Popo's face is fully in frame only 6% of the time",
+   "action": "framed 14% wider",
+   "attempt": 1,
+   "solved": true
+  },
+  {
+   "where": "scene_b9fc857854_s12",
+   "problem": "Somebody's head is cut off by the edge of the picture",
+   "action": "framed 14% wider",
+   "attempt": 1,
+   "solved": true
+  },
+  {
+   "where": "scene_b9fc857854_s15",
+   "problem": "Somebody stands in front of Aru for 100% of the shot",
+   "action": "camera raised over the others",
+   "attempt": 1,
+   "solved": true
+  },
+  {
+   "where": "scene_b9fc857854_s17",
+   "problem": "Popo should be in this shot and is not",
+   "action": "camera moved round to 30 degrees and 30% wider",
+   "attempt": 1,
+   "solved": true
+  }
+ ]
+}

@@ -1,0 +1,424 @@
+{
+ "code": {
+  "sha256": "8577a10bf4753045",
+  "commit": "bb668d8af17bdb43810fb436756428dac176d48c",
+  "changed_files": 0
+ },
+ "film": "anime",
+ "scene": "scene_2c10e2da90",
+ "scene_number": 2,
+ "fps": 24,
+ "size": [
+  640,
+  360
+ ],
+ "seed": "from each character's id",
+ "frames": 371,
+ "project_sha256": "7195693d0ae04f0d",
+ "subtitles_sha256": "4a711be48c34b3c2",
+ "audio": "line lengths from the stored subtitles; no recorded mouth cues",
+ "backend": "Skia, processor",
+ "look": "anime",
+ "drawing": {
+  "Hana": "draw_figure",
+  "Kiro": "draw_figure",
+  "Mister Hoot": "draw_figure"
+ },
+ "machine": "Linux x86_64, 4 cores, Python 3.13.18",
+ "seconds_to_plan": 25.5,
+ "seconds_per_picture": 0.396,
+ "peak_memory_mb": 199,
+ "shots": [
+  {
+   "shot": "s1",
+   "type": "medium",
+   "beat": "b_e13c7d4170",
+   "from": 0,
+   "to": 60,
+   "azimuth": -30,
+   "note": "Close enough to read hands and faces",
+   "camera": "34df37143cda8918"
+  },
+  {
+   "shot": "d",
+   "type": "two_shot",
+   "beat": "b_e13c7d4170",
+   "from": 60,
+   "to": 80,
+   "azimuth": 0,
+   "note": "So that the receiver has it is seen",
+   "camera": "7d90151654b4fae9"
+  },
+  {
+   "shot": "e",
+   "type": "medium",
+   "beat": "b_97be6b40f0",
+   "from": 80,
+   "to": 120,
+   "azimuth": 18.0,
+   "note": "On the speaker",
+   "camera": "16db3e9012f9a8df"
+  },
+  {
+   "shot": "s4",
+   "type": "close_up",
+   "beat": "b_4c87607928",
+   "from": 120,
+   "to": 203,
+   "azimuth": 20.0,
+   "note": "Stay with the feeling",
+   "camera": "e2eeb6c8147d45d0"
+  },
+  {
+   "shot": "s5",
+   "type": "reaction",
+   "beat": "b_4c87607928",
+   "from": 203,
+   "to": 241,
+   "azimuth": 14.0,
+   "note": "The meaning has landed; the listener takes it in",
+   "camera": "4ef49dc4598aee0e"
+  },
+  {
+   "shot": "s6",
+   "type": "wide",
+   "beat": "b_460d8f2952",
+   "from": 241,
+   "to": 277,
+   "azimuth": 0.0,
+   "note": "Room for the whole fall",
+   "camera": "73d845526531f96d"
+  },
+  {
+   "shot": "s8",
+   "type": "medium",
+   "beat": "b_c276f64e10",
+   "from": 277,
+   "to": 313,
+   "azimuth": -18.0,
+   "note": "On the speaker",
+   "camera": "ec93c2340d92d8f8"
+  },
+  {
+   "shot": "s9",
+   "type": "wide",
+   "beat": "b_cdd341fc91",
+   "from": 313,
+   "to": 371,
+   "azimuth": 0,
+   "note": "Let go of the scene: everybody, and room around them",
+   "camera": "15e07d207134f3a3"
+  }
+ ],
+ "actions": [
+  {
+   "beat": "b_e13c7d4170",
+   "action": "give",
+   "who": "demo_hana",
+   "shots": [
+    "scene_2c10e2da90_s1",
+    "scene_2c10e2da90_s2_d"
+   ],
+   "shown": true,
+   "seen": {
+    "actor": 0.65,
+    "partner": 0.38,
+    "prop": 0.53,
+    "contact": 0.92
+   },
+   "phases": [
+    {
+     "phase": "offer",
+     "must": true,
+     "needs": [
+      "actor",
+      "partner",
+      "prop"
+     ],
+     "from": 1.292,
+     "to": 1.708,
+     "frames": [
+      31,
+      40
+     ],
+     "frames_needed": 4,
+     "frames_seen": 4,
+     "shots": [
+      "scene_2c10e2da90_s1"
+     ],
+     "shown": true,
+     "detail": false,
+     "missing": [],
+     "middle": {
+      "frame": 36,
+      "actor": 0.648,
+      "actor_clear": 0.978,
+      "body": 1.289,
+      "face": 1.0,
+      "face_size": 0.316,
+      "partner": 0.381,
+      "partner_clear": 0.745,
+      "partner_face": 0.764,
+      "partner_face_size": 0.313,
+      "pair": 1.289,
+      "prop": 0.692,
+      "prop_clear": 0.692,
+      "prop_size": 0.256,
+      "contact": 0.813,
+      "gap": 0.0,
+      "holder": "demo_hana",
+      "covered_by": []
+     },
+     "depth": 0.0,
+     "blockers": []
+    },
+    {
+     "phase": "both have it",
+     "must": true,
+     "needs": [
+      "prop",
+      "contact"
+     ],
+     "from": 1.708,
+     "to": 1.958,
+     "frames": [
+      41,
+      46
+     ],
+     "frames_needed": 4,
+     "frames_seen": 4,
+     "shots": [
+      "scene_2c10e2da90_s1"
+     ],
+     "shown": true,
+     "detail": true,
+     "missing": [],
+     "middle": {
+      "frame": 44,
+      "actor": 0.662,
+      "actor_clear": 1.0,
+      "body": 1.3,
+      "face": 1.0,
+      "face_size": 0.318,
+      "partner": 0.382,
+      "partner_clear": 0.746,
+      "partner_face": 0.687,
+      "partner_face_size": 0.31,
+      "pair": 1.3,
+      "prop": 0.53,
+      "prop_clear": 0.53,
+      "prop_size": 0.256,
+      "contact": 0.917,
+      "gap": 0.0,
+      "holder": "demo_mister_hoot",
+      "covered_by": []
+     },
+     "depth": 0.0,
+     "blockers": []
+    },
+    {
+     "phase": "receiver has it",
+     "must": true,
+     "needs": [
+      "partner",
+      "prop"
+     ],
+     "from": 2.292,
+     "to": 2.792,
+     "frames": [
+      55,
+      66
+     ],
+     "frames_needed": 4,
+     "frames_seen": 4,
+     "shots": [
+      "scene_2c10e2da90_s1",
+      "scene_2c10e2da90_s2_d"
+     ],
+     "shown": true,
+     "detail": false,
+     "missing": [],
+     "middle": {
+      "frame": 63,
+      "actor": 1.0,
+      "actor_clear": 1.0,
+      "body": 0.6,
+      "face": 1.0,
+      "face_size": 0.151,
+      "partner": 0.908,
+      "partner_clear": 0.908,
+      "partner_face": 1.0,
+      "partner_face_size": 0.171,
+      "pair": 0.6,
+      "prop": 1.0,
+      "prop_clear": 1.0,
+      "prop_size": 0.128,
+      "contact": 0.0,
+      "gap": 0.186,
+      "holder": "demo_mister_hoot",
+      "covered_by": []
+     },
+     "depth": 0.0,
+     "blockers": []
+    }
+   ],
+   "measured_on": "drawn shapes"
+  },
+  {
+   "beat": "b_460d8f2952",
+   "action": "fall",
+   "who": "demo_kiro",
+   "shots": [
+    "scene_2c10e2da90_s6",
+    "scene_2c10e2da90_s8"
+   ],
+   "shown": true,
+   "seen": {
+    "actor": 0.67
+   },
+   "phases": [
+    {
+     "phase": "loses balance",
+     "must": true,
+     "needs": [
+      "actor"
+     ],
+     "from": 10.208,
+     "to": 10.542,
+     "frames": [
+      245,
+      252
+     ],
+     "frames_needed": 4,
+     "frames_seen": 4,
+     "shots": [
+      "scene_2c10e2da90_s6"
+     ],
+     "shown": true,
+     "detail": false,
+     "missing": [],
+     "middle": {
+      "frame": 249,
+      "actor": 0.902,
+      "actor_clear": 1.0,
+      "body": 0.925,
+      "face": 1.0,
+      "face_size": 0.433,
+      "covered_by": []
+     },
+     "depth": 0.0,
+     "blockers": []
+    },
+    {
+     "phase": "impact",
+     "must": true,
+     "needs": [
+      "actor"
+     ],
+     "from": 10.542,
+     "to": 10.667,
+     "frames": [
+      253,
+      255
+     ],
+     "frames_needed": 2,
+     "frames_seen": 2,
+     "shots": [
+      "scene_2c10e2da90_s6"
+     ],
+     "shown": true,
+     "detail": false,
+     "missing": [],
+     "middle": {
+      "frame": 254,
+      "actor": 0.67,
+      "actor_clear": 1.0,
+      "body": 1.012,
+      "face": 0.756,
+      "face_size": 0.451,
+      "covered_by": []
+     },
+     "depth": 0.0,
+     "blockers": []
+    },
+    {
+     "phase": "recovery",
+     "must": false,
+     "needs": [
+      "actor"
+     ],
+     "from": 11.292,
+     "to": 11.667,
+     "frames": [
+      271,
+      279
+     ],
+     "frames_needed": 4,
+     "frames_seen": 4,
+     "shots": [
+      "scene_2c10e2da90_s6",
+      "scene_2c10e2da90_s8"
+     ],
+     "shown": true,
+     "detail": false,
+     "missing": [],
+     "middle": {
+      "frame": 275,
+      "actor": 0.872,
+      "actor_clear": 1.0,
+      "body": 0.947,
+      "face": 1.0,
+      "face_size": 0.441,
+      "covered_by": []
+     },
+     "depth": 0.0,
+     "blockers": []
+    }
+   ],
+   "measured_on": "drawn shapes"
+  }
+ ],
+ "problems_are": "guesses of the plan; actions holds the verdict on the finished cut",
+ "problems": [
+  {
+   "code": "action_hidden",
+   "level": "warning",
+   "where": "scene_2c10e2da90_s1",
+   "detail": "The give is hard to see (receiver has it): the other person is covered, 16% visible at 2.3s",
+   "fix": "turn",
+   "facts": {
+    "depth": 0.48,
+    "beat": "b_e13c7d4170",
+    "who": "demo_hana",
+    "covered_by": [],
+    "part": "partner",
+    "why": "covered",
+    "phase": "receiver has it",
+    "t": 2.333
+   }
+  }
+ ],
+ "corrections": [
+  {
+   "where": "scene_2c10e2da90_s1",
+   "problem": "The give is hard to see (receiver has it): no shot shows it at 2.3s",
+   "action": "moved in close, between them, at -30 degrees",
+   "attempt": 1,
+   "solved": false
+  },
+  {
+   "where": "scene_2c10e2da90_s4",
+   "problem": "Somebody's head is cut off by the edge of the picture",
+   "action": "framed 30% wider",
+   "attempt": 1,
+   "solved": true
+  },
+  {
+   "where": "scene_2c10e2da90_s2",
+   "problem": "The give is hard to see: the other person is outside the picture, 10% visible at 2.5s",
+   "action": "cut in a short shot of the receiver has it",
+   "attempt": 3,
+   "solved": true
+  }
+ ]
+}

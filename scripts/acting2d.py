@@ -94,7 +94,7 @@ def extent(render2d, s, cast, bk, who, look: str) -> dict:
     who = [c for c in who or bk.actors if c in bk.actors]
     lo, hi, top, low = 1e9, -1e9, 0.0, 0.0
     W, H = 320, 320
-    for i in range(0, bk.n, max(1, bk.n // 24)):
+    for i in range(0, bk.n, max(1, bk.n // 72)):
         x = np.concatenate([bk.actors[c].joints[i, :, 0] for c in who])
         tall = max(float(bk.actors[c].joints[i, J["head"], 2]) + 2.2 * Dims(cast[c]).H for c in who)
         wide = max(tall, float(np.ptp(x)) + 4 * max(Dims(cast[c]).H for c in who))
@@ -106,14 +106,16 @@ def extent(render2d, s, cast, bk, who, look: str) -> dict:
             f = wide / W
             lo, hi = min(lo, at[0, 0] + (xs.min() - W / 2) * f), max(hi, at[0, 0] + (xs.max() - W / 2) * f)
             top, low = max(top, at[0, 2] - (ys.min() - H / 2) * f), min(low, at[0, 2] - (ys.max() - H / 2) * f)
-    return {"lo": lo, "hi": hi, "top": top, "low": low}
+    near = min(float(bk.actors[c].joints[:, :, 1].min()) for c in who)
+    return {"lo": lo, "hi": hi, "top": top, "low": low, "near": near}
 
 
 def camera_of(e: dict, aspect: float) -> dict:
     """One still camera round an extent."""
     lo, hi, top, low = e["lo"] - .25, e["hi"] + .25, e["top"] + .2, min(-.15, e["low"] - .1)
     tall = max(top - low, (hi - lo) / aspect) * 1.04
-    dist, c = tall / 2 / math.tan(math.radians(17)), [(lo + hi) / 2, 0.0, (top + low) / 2]
+    dist, c = tall / 2 / math.tan(math.radians(17)) + max(0.0, -e.get("near", 0.0)), [          # whoever comes closer looks bigger
+        (lo + hi) / 2, 0.0, (top + low) / 2]
     return {"eye": [c[0], -dist, c[2] + dist * .06], "look": c, "fov": 34.0}
 
 
@@ -316,7 +318,7 @@ def dump(args) -> None:
             rel = rings - rings.mean(axis=1, keepdims=True)
             hems[c] = np.linalg.norm(rel, axis=2).max(axis=1).tolist()
         timed = [{"beat": x.beat.id, "verb": x.beat.verb, "kind": x.beat.kind, "who": x.beat.character, "target": x.beat.target, "t0": x.t0, "t1": x.t1, "prop": x.prop,
-                  "haul": {q: getattr(x.haul, q) for q in ("t_grip", "t_move", "t_end")} if x.haul else None} for x in bk.timed if not getattr(x, "led", False)]
+                  "haul": {q: getattr(x.haul, q) for q in ("t_grip", "t_move", "t_end", "total") if hasattr(x.haul, q)} if x.haul else None} for x in bk.timed if not getattr(x, "led", False)]
         shut = {q: sum(1 for c in v["cues"] if c[2] == "A") for q, v in lines.items()}
         starts = {q: [round(c[0], 3) for c in v["cues"] if c[2] == "A"] for q, v in lines.items()}
         (out / f"{name}.json").write_text(json.dumps({"n": bk.n, "timed": timed, "hems": hems, "closures": shut, "closure_times": starts, "sizes": {q.id: q.size for q in s.props}, "height": {c: Dims(cast[c]).H for c in cast}}))
@@ -524,7 +526,7 @@ def reel(args) -> None:
     for n in names:                                                # one camera that holds what either version draws
         if not (out / "cameras" / f"{n}.camera.json").exists():
             a, b = (json.loads((out / "extents" / label / f"{n}.extent.json").read_text()) for label, _ in both)
-            (out / "cameras" / f"{n}.camera.json").write_text(json.dumps(camera_of({"lo": min(a["lo"], b["lo"]), "hi": max(a["hi"], b["hi"]), "top": max(a["top"], b["top"]), "low": min(a["low"], b["low"])}, SIZE[0] / SIZE[1])))
+            (out / "cameras" / f"{n}.camera.json").write_text(json.dumps(camera_of({"lo": min(a["lo"], b["lo"]), "hi": max(a["hi"], b["hi"]), "top": max(a["top"], b["top"]), "low": min(a["low"], b["low"]), "near": min(a["near"], b["near"])}, SIZE[0] / SIZE[1])))
     at_once([["clips", "--out", str(out / label), "--code", code, *share] for label, code in both])
     join(args)
 

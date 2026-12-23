@@ -25,15 +25,21 @@ def main() -> int:
     from animora import production
     from animora.engines.shots import RENDER_VERSION
     from animora.schemas import Character, Project
-    from animora.story.accidents import merge
+    try:
+        from animora.story.accidents import merge
+    except ImportError:                                            # a version from before that
+        merge = None
     name, k = a.scene.split(":")
     raw = (ROOT / "demo" / name / "project.json").read_bytes()
     m = json.loads(raw)
-    p, cast = Project.model_validate(m["project"]), {c["id"]: Character.model_validate(c) for c in m["cast"]}
+    p, cast = Project.model_validate(m["project"]), {c["id"]: Character.model_validate(c) for c in m.get("cast") or m["characters"]}
     s = p.scenes[int(k)].model_copy(deep=True)
-    merge(s, p.story, {i: c.name for i, c in cast.items()}, p.scenes) if "names" in merge.__code__.co_varnames else merge(s, p.story)
+    if merge:
+        merge(s, p.story, {i: c.name for i, c in cast.items()}, p.scenes) if "names" in merge.__code__.co_varnames else merge(s, p.story)
     p = p.model_copy(update={"id": f"short_{name}_{k}", "scenes": [s]})
-    p.output.quality, p.output.height = "custom", a.height
+    if hasattr(p.output, "quality"):
+        p.output.quality = "custom"
+    p.output.height = a.height
 
     class Tell(production.Control):
         def log(self, text):

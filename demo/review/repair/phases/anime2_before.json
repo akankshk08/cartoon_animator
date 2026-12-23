@@ -1,0 +1,142 @@
+{
+ "code": {
+  "sha256": "04016603e21244ca",
+  "commit": "bee48cfa2f092071bae34f9ea262440e3aa117e7",
+  "changed_files": 0
+ },
+ "film": "anime",
+ "scene": "scene_2c10e2da90",
+ "scene_number": 2,
+ "fps": 24,
+ "size": [
+  640,
+  360
+ ],
+ "seed": "from each character's id",
+ "frames": 371,
+ "project_sha256": "7195693d0ae04f0d",
+ "subtitles_sha256": "4a711be48c34b3c2",
+ "audio": "line lengths from the stored subtitles; no recorded mouth cues",
+ "backend": "Skia, processor",
+ "look": "anime",
+ "drawing": {
+  "Hana": "draw_figure",
+  "Kiro": "draw_figure",
+  "Mister Hoot": "draw_figure"
+ },
+ "machine": "Linux x86_64, 4 cores, Python 3.13.18",
+ "seconds_to_plan": 5.3,
+ "seconds_per_picture": 0.373,
+ "peak_memory_mb": 158,
+ "shots": [
+  {
+   "shot": "s1",
+   "type": "establishing",
+   "beat": "b_e13c7d4170",
+   "from": 0,
+   "to": 60,
+   "azimuth": 0.0,
+   "note": "Where we are and who is here",
+   "camera": "5fe4e6f64e99a27d"
+  },
+  {
+   "shot": "s2",
+   "type": "medium",
+   "beat": "b_97be6b40f0",
+   "from": 60,
+   "to": 120,
+   "azimuth": 18.0,
+   "note": "On the speaker",
+   "camera": "d86b2344e5d57e84"
+  },
+  {
+   "shot": "s4",
+   "type": "close_up",
+   "beat": "b_4c87607928",
+   "from": 120,
+   "to": 203,
+   "azimuth": 20.0,
+   "note": "Stay with the feeling",
+   "camera": "e2eeb6c8147d45d0"
+  },
+  {
+   "shot": "s5",
+   "type": "reaction",
+   "beat": "b_4c87607928",
+   "from": 203,
+   "to": 241,
+   "azimuth": 14.0,
+   "note": "The meaning has landed; the listener takes it in",
+   "camera": "4ef49dc4598aee0e"
+  },
+  {
+   "shot": "s6",
+   "type": "wide",
+   "beat": "b_460d8f2952",
+   "from": 241,
+   "to": 277,
+   "azimuth": 0.0,
+   "note": "Room for the whole fall",
+   "camera": "eecf4a3a76d38f8b"
+  },
+  {
+   "shot": "s8",
+   "type": "medium",
+   "beat": "b_c276f64e10",
+   "from": 277,
+   "to": 313,
+   "azimuth": -18.0,
+   "note": "On the speaker",
+   "camera": "6a0fe0d899e7499f"
+  },
+  {
+   "shot": "s9",
+   "type": "wide",
+   "beat": "b_cdd341fc91",
+   "from": 313,
+   "to": 371,
+   "azimuth": 0,
+   "note": "Let go of the scene: everybody, and room around them",
+   "camera": "7800d10319328d8c"
+  }
+ ],
+ "actions": [
+  {
+   "beat": "b_e13c7d4170",
+   "action": "give",
+   "who": "demo_hana",
+   "shots": [
+    "scene_2c10e2da90_s1"
+   ],
+   "shown": true,
+   "seen": {
+    "actor": 0.91,
+    "partner": 0.97,
+    "prop": 1.0,
+    "contact": 1.0
+   }
+  },
+  {
+   "beat": "b_460d8f2952",
+   "action": "fall",
+   "who": "demo_kiro",
+   "shots": [
+    "scene_2c10e2da90_s6"
+   ],
+   "shown": true,
+   "seen": {
+    "actor": 0.95
+   }
+  }
+ ],
+ "problems": [],
+ "corrections": [
+  {
+   "where": "scene_2c10e2da90_s4",
+   "problem": "Somebody's head is cut off by the edge of the picture",
+   "action": "framed 30% wider",
+   "attempt": 1,
+   "solved": true
+  }
+ ]
+}

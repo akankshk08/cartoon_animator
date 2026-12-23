@@ -1,0 +1,707 @@
+{
+ "film": "The Lantern Race",
+ "mode": "2d",
+ "made": "2026-12-23T17:32:57+00:00",
+ "status": "passed",
+ "duration_s": 14.96,
+ "native_resolution": [
+  1280,
+  720
+ ],
+ "upscaled": false,
+ "fps": 24,
+ "quality": "custom",
+ "language": "en",
+ "bytes": 3197642,
+ "technical": {
+  "errors": [],
+  "warnings": [],
+  "audio": {
+   "loudness_lufs": -16.0,
+   "peak_dbfs": -1.51,
+   "voice_over_bed_db": 17.5,
+   "ducking_db": 11.0
+  },
+  "shots": {
+   "scene_2c10e2da90_s1": {
+    "frames": 60,
+    "flicker_p95": 0.44,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Hana": 40.9,
+     "Mister Hoot": 12.6
+    },
+    "attempts": 1
+   },
+   "scene_2c10e2da90_s2_d": {
+    "frames": 20,
+    "flicker_p95": 0.02,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Hana": 31.3,
+     "Kiro": 7.8,
+     "Mister Hoot": 4.0
+    },
+    "attempts": 1
+   },
+   "scene_2c10e2da90_s2_e": {
+    "frames": 36,
+    "flicker_p95": 0.06,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Hana": 40.9,
+     "Mister Hoot": 11.4
+    },
+    "attempts": 1
+   },
+   "scene_2c10e2da90_s4": {
+    "frames": 80,
+    "flicker_p95": 0.17,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Mister Hoot": 12.6
+    },
+    "attempts": 1
+   },
+   "scene_2c10e2da90_s5": {
+    "frames": 37,
+    "flicker_p95": 0.07,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Hana": 31.4
+    },
+    "attempts": 1
+   },
+   "scene_2c10e2da90_s6": {
+    "frames": 36,
+    "flicker_p95": 2.86,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Kiro": 7.0
+    },
+    "attempts": 1
+   },
+   "scene_2c10e2da90_s8": {
+    "frames": 31,
+    "flicker_p95": 0.36,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Kiro": 5.5
+    },
+    "attempts": 1
+   },
+   "scene_2c10e2da90_s9": {
+    "frames": 59,
+    "flicker_p95": 0.24,
+    "longest_still_s": 0.0,
+    "hue_shift_deg": {
+     "Hana": 40.9,
+     "Kiro": 6.0,
+     "Mister Hoot": 1.9
+    },
+    "attempts": 1
+   }
+  },
+  "motion": {
+   "scene_2c10e2da90": {
+    "Hana": {
+     "rig": "human",
+     "max_foot_slide_mm": 0.0,
+     "max_speed_m_s": 2.53,
+     "max_reach_error_mm": 0,
+     "peak_acceleration_g": 1.79,
+     "max_arm_stretch": 1.119
+    },
+    "Kiro": {
+     "rig": "quadruped",
+     "max_foot_slide_mm": 0.5,
+     "max_speed_m_s": 1.87,
+     "max_reach_error_mm": 0,
+     "peak_acceleration_g": 0.84
+    },
+    "Mister Hoot": {
+     "rig": "bird",
+     "max_foot_slide_mm": 0.0,
+     "max_speed_m_s": 0.25,
+     "max_reach_error_mm": 0,
+     "peak_acceleration_g": 0.45
+    },
+    "pairs": {
+     "Hana / Kiro": {
+      "closest_gap_m": 1.12
+     },
+     "Hana / Mister Hoot": {
+      "closest_gap_m": 0.18
+     },
+     "Kiro / Mister Hoot": {
+      "closest_gap_m": 0.56
+     }
+    }
+   }
+  },
+  "speech": {
+   "b_97be6b40f0": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.346,
+    "mouth_closures": 0,
+    "confidence": 0.95,
+    "source": "speech sounds and times of the voice itself",
+    "seconds": 2.14
+   },
+   "b_4c87607928": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.476,
+    "mouth_closures": 4,
+    "confidence": 0.95,
+    "source": "speech sounds and times of the voice itself",
+    "seconds": 4.7
+   },
+   "b_c276f64e10": {
+    "engine": "phoneme-timings",
+    "energy_match": 0.106,
+    "mouth_closures": 1,
+    "confidence": 0.95,
+    "source": "speech sounds and times of the voice itself",
+    "seconds": 1.13
+   }
+  }
+ },
+ "actions": {
+  "decisive_moments": 2,
+  "shown": 2,
+  "not_shown": [],
+  "all": [
+   {
+    "scene": "scene_2c10e2da90",
+    "beat": "b_e13c7d4170",
+    "action": "give",
+    "who": "demo_hana",
+    "shots": [
+     "scene_2c10e2da90_s1",
+     "scene_2c10e2da90_s2_d"
+    ],
+    "shown": true,
+    "seen": {
+     "actor": 0.65,
+     "partner": 0.38,
+     "prop": 0.53,
+     "contact": 0.92
+    },
+    "phases": [
+     {
+      "phase": "offer",
+      "must": true,
+      "needs": [
+       "actor",
+       "partner",
+       "prop"
+      ],
+      "from": 1.292,
+      "to": 1.708,
+      "frames": [
+       31,
+       40
+      ],
+      "frames_needed": 4,
+      "frames_seen": 4,
+      "shots": [
+       "scene_2c10e2da90_s1"
+      ],
+      "shown": true,
+      "detail": false,
+      "missing": [],
+      "middle": {
+       "frame": 36,
+       "actor": 0.648,
+       "actor_clear": 0.978,
+       "body": 1.289,
+       "face": 1.0,
+       "face_size": 0.316,
+       "partner": 0.381,
+       "partner_clear": 0.745,
+       "partner_face": 0.764,
+       "partner_face_size": 0.313,
+       "pair": 1.289,
+       "prop": 0.692,
+       "prop_clear": 0.692,
+       "prop_size": 0.256,
+       "contact": 0.813,
+       "gap": 0.0,
+       "holder": "demo_hana",
+       "covered_by": []
+      },
+      "depth": 0.0,
+      "blockers": [],
+      "seconds": 1.29,
+      "shot": "scene_2c10e2da90_s1"
+     },
+     {
+      "phase": "both have it",
+      "must": true,
+      "needs": [
+       "prop",
+       "contact"
+      ],
+      "from": 1.708,
+      "to": 1.958,
+      "frames": [
+       41,
+       46
+      ],
+      "frames_needed": 4,
+      "frames_seen": 4,
+      "shots": [
+       "scene_2c10e2da90_s1"
+      ],
+      "shown": true,
+      "detail": true,
+      "missing": [],
+      "middle": {
+       "frame": 44,
+       "actor": 0.662,
+       "actor_clear": 1.0,
+       "body": 1.3,
+       "face": 1.0,
+       "face_size": 0.318,
+       "partner": 0.382,
+       "partner_clear": 0.746,
+       "partner_face": 0.687,
+       "partner_face_size": 0.31,
+       "pair": 1.3,
+       "prop": 0.53,
+       "prop_clear": 0.53,
+       "prop_size": 0.256,
+       "contact": 0.917,
+       "gap": 0.0,
+       "holder": "demo_mister_hoot",
+       "covered_by": []
+      },
+      "depth": 0.0,
+      "blockers": [],
+      "seconds": 1.71,
+      "shot": "scene_2c10e2da90_s1"
+     },
+     {
+      "phase": "receiver has it",
+      "must": true,
+      "needs": [
+       "partner",
+       "prop"
+      ],
+      "from": 2.292,
+      "to": 2.792,
+      "frames": [
+       55,
+       66
+      ],
+      "frames_needed": 4,
+      "frames_seen": 4,
+      "shots": [
+       "scene_2c10e2da90_s1",
+       "scene_2c10e2da90_s2_d"
+      ],
+      "shown": true,
+      "detail": false,
+      "missing": [],
+      "middle": {
+       "frame": 63,
+       "actor": 1.0,
+       "actor_clear": 1.0,
+       "body": 0.6,
+       "face": 1.0,
+       "face_size": 0.151,
+       "partner": 0.909,
+       "partner_clear": 0.909,
+       "partner_face": 1.0,
+       "partner_face_size": 0.171,
+       "pair": 0.6,
+       "prop": 1.0,
+       "prop_clear": 1.0,
+       "prop_size": 0.128,
+       "contact": 0.0,
+       "gap": 0.183,
+       "holder": "demo_mister_hoot",
+       "covered_by": []
+      },
+      "depth": 0.0,
+      "blockers": [],
+      "seconds": 2.29,
+      "shot": "scene_2c10e2da90_s1"
+     }
+    ],
+    "measured_on": "drawn shapes",
+    "name": "Hana"
+   },
+   {
+    "scene": "scene_2c10e2da90",
+    "beat": "b_460d8f2952",
+    "action": "fall",
+    "who": "demo_kiro",
+    "shots": [
+     "scene_2c10e2da90_s6",
+     "scene_2c10e2da90_s8"
+    ],
+    "shown": true,
+    "seen": {
+     "actor": 0.69
+    },
+    "phases": [
+     {
+      "phase": "loses balance",
+      "must": true,
+      "needs": [
+       "actor"
+      ],
+      "from": 9.875,
+      "to": 10.167,
+      "frames": [
+       237,
+       243
+      ],
+      "frames_needed": 4,
+      "frames_seen": 4,
+      "shots": [
+       "scene_2c10e2da90_s6"
+      ],
+      "shown": true,
+      "detail": false,
+      "missing": [],
+      "middle": {
+       "frame": 240,
+       "actor": 0.937,
+       "actor_clear": 1.0,
+       "body": 0.911,
+       "face": 0.937,
+       "face_size": 0.435,
+       "covered_by": []
+      },
+      "depth": 0.0,
+      "blockers": [],
+      "seconds": 9.88,
+      "shot": "scene_2c10e2da90_s6"
+     },
+     {
+      "phase": "impact",
+      "must": true,
+      "needs": [
+       "actor"
+      ],
+      "from": 10.208,
+      "to": 10.333,
+      "frames": [
+       245,
+       247
+      ],
+      "frames_needed": 2,
+      "frames_seen": 2,
+      "shots": [
+       "scene_2c10e2da90_s6"
+      ],
+      "shown": true,
+      "detail": false,
+      "missing": [],
+      "middle": {
+       "frame": 246,
+       "actor": 0.69,
+       "actor_clear": 1.0,
+       "body": 1.012,
+       "face": 0.766,
+       "face_size": 0.452,
+       "covered_by": []
+      },
+      "depth": 0.0,
+      "blockers": [],
+      "seconds": 10.21,
+      "shot": "scene_2c10e2da90_s6"
+     },
+     {
+      "phase": "recovery",
+      "must": false,
+      "needs": [
+       "actor"
+      ],
+      "from": 10.917,
+      "to": 11.333,
+      "frames": [
+       262,
+       271
+      ],
+      "frames_needed": 4,
+      "frames_seen": 4,
+      "shots": [
+       "scene_2c10e2da90_s6",
+       "scene_2c10e2da90_s8"
+      ],
+      "shown": true,
+      "detail": false,
+      "missing": [],
+      "middle": {
+       "frame": 267,
+       "actor": 0.875,
+       "actor_clear": 1.0,
+       "body": 0.947,
+       "face": 1.0,
+       "face_size": 0.442,
+       "covered_by": []
+      },
+      "depth": 0.0,
+      "blockers": [],
+      "seconds": 10.92,
+      "shot": "scene_2c10e2da90_s6"
+     }
+    ],
+    "measured_on": "drawn shapes",
+    "name": "Kiro"
+   }
+  ],
+  "not_measured": [
+   {
+    "scene": "scene_2c10e2da90",
+    "beat": "b_cdd341fc91",
+    "action": "cheer",
+    "who": "demo_hana"
+   },
+   {
+    "scene": "scene_2c10e2da90",
+    "beat": "b_79fbabc0e6",
+    "action": "cheer",
+    "who": "demo_kiro"
+   },
+   {
+    "scene": "scene_2c10e2da90",
+    "beat": "b_3fe49197f8",
+    "action": "cheer",
+    "who": "demo_mister_hoot"
+   }
+  ]
+ },
+ "corrections": [
+  {
+   "where": "scene_2c10e2da90_s1",
+   "problem": "The give is hard to see (receiver has it): no shot shows it at 2.3s",
+   "action": "moved in close, between them, at -30 degrees",
+   "attempt": 1,
+   "solved": false
+  },
+  {
+   "where": "scene_2c10e2da90_s4",
+   "problem": "Somebody's head is cut off by the edge of the picture",
+   "action": "framed 30% wider",
+   "attempt": 1,
+   "solved": true
+  },
+  {
+   "where": "scene_2c10e2da90_s2",
+   "problem": "The give is hard to see: the other person is outside the picture, 11% visible at 2.5s",
+   "action": "cut in a short shot of the receiver has it",
+   "attempt": 3,
+   "solved": true
+  }
+ ],
+ "correction_count": 2,
+ "timeline": [
+  {
+   "scene": "scene_2c10e2da90",
+   "title": "The village street",
+   "start": 0.0,
+   "shots": [
+    {
+     "id": "scene_2c10e2da90_s1",
+     "type": "medium",
+     "move": "static",
+     "start": 0.0,
+     "end": 2.5
+    },
+    {
+     "id": "scene_2c10e2da90_s2_d",
+     "type": "two_shot",
+     "move": "static",
+     "start": 2.5,
+     "end": 3.333
+    },
+    {
+     "id": "scene_2c10e2da90_s2_e",
+     "type": "medium",
+     "move": "static",
+     "start": 3.333,
+     "end": 4.833
+    },
+    {
+     "id": "scene_2c10e2da90_s4",
+     "type": "close_up",
+     "move": "push_in",
+     "start": 4.833,
+     "end": 8.167
+    },
+    {
+     "id": "scene_2c10e2da90_s5",
+     "type": "reaction",
+     "move": "static",
+     "start": 8.167,
+     "end": 9.708
+    },
+    {
+     "id": "scene_2c10e2da90_s6",
+     "type": "wide",
+     "move": "track",
+     "start": 9.708,
+     "end": 11.208
+    },
+    {
+     "id": "scene_2c10e2da90_s8",
+     "type": "medium",
+     "move": "static",
+     "start": 11.208,
+     "end": 12.5
+    },
+    {
+     "id": "scene_2c10e2da90_s9",
+     "type": "wide",
+     "move": "pull_out",
+     "start": 12.5,
+     "end": 14.958
+    }
+   ]
+  }
+ ],
+ "performance": {
+  "voice_and_animation_s": 12.4,
+  "render_and_inspect_s": 184.1,
+  "sound_s": 3.1,
+  "edit_s": 9.0,
+  "final_inspection_s": 1.5,
+  "total_s": 210.1,
+  "peak_memory_gb": 0.99,
+  "frames": 359,
+  "shots_from_cache": 0,
+  "frames_rendered_3d": null,
+  "seconds_per_frame_3d": null,
+  "device": "processor (2D)",
+  "samples": null,
+  "machine": {
+   "system": "Linux",
+   "version": "6.18.44-fc-v5705",
+   "chip": "x86_64",
+   "arch": "x86_64",
+   "cores": 4,
+   "memory_gb": 15.7,
+   "memory_free_gb": 13.8,
+   "disk_free_gb": 32.2,
+   "accelerator": "none (processor only)",
+   "apple_silicon": false,
+   "python": "3.13.18"
+  }
+ },
+ "licences": {
+  "commercial_ready": true,
+  "blockers": []
+ },
+ "craft": {
+  "pace": {
+   "score": 100,
+   "value": "1.9 s per shot, longest 3.3 s"
+  },
+  "shot_variety": {
+   "score": 93,
+   "value": "5 kinds of shot, 0 repeats"
+  },
+  "coverage": {
+   "score": 100,
+   "value": "3 of 3 speakers seen close, 1 reaction shots"
+  },
+  "action_variety": {
+   "score": 75,
+   "value": "5 actions of 3 kinds, up to 2 lines without one"
+  },
+  "emotional_range": {
+   "score": 75,
+   "value": "3 moods in 3 lines"
+  },
+  "life": {
+   "score": 58,
+   "value": "21% of the time somebody is almost motionless",
+   "advice": "Some characters stand like statues."
+  },
+  "story_shape": {
+   "score": 65,
+   "value": "strongest moment at 43% of the story, ending calmer"
+  },
+  "change_of_scene": {
+   "score": 100,
+   "value": "1 settings in 15 s"
+  }
+ },
+ "readiness": {
+  "technical": "passed",
+  "technical_warnings": 0,
+  "craft_score": 83,
+  "weak_points": [],
+  "missing_actions": 0,
+  "not_measured": [
+   "cheer"
+  ],
+  "verdict": {
+   "state": "not ready",
+   "parts": {
+    "technical": {
+     "state": "passed",
+     "items": []
+    },
+    "actions": {
+     "state": "passed",
+     "items": []
+    },
+    "rights": {
+     "state": "passed",
+     "items": []
+    },
+    "delivery": {
+     "state": "preview only",
+     "items": [
+      {
+       "text": "720p is a preview size; most platforms expect 1080p"
+      }
+     ]
+    },
+    "person": {
+     "state": "open",
+     "items": [
+      {
+       "text": "a person watches the whole film with sound"
+      }
+     ]
+    }
+   }
+  },
+  "publication": "not ready",
+  "still_needed": [
+   "rendered at 720p; most platforms expect 1080p",
+   "a person watches the whole film with sound"
+  ]
+ },
+ "plans": {
+  "scene_2c10e2da90": {
+   "purpose": "Hana opens the scene; it turns on Kiro's fall and leaves us excited.",
+   "objectives": {
+    "demo_hana": "give: it matters more to the other",
+    "demo_kiro": "fall: lost the balance",
+    "demo_mister_hoot": "listen, react and answer"
+   },
+   "emotion": "excited",
+   "tension": [
+    0.26,
+    0.29,
+    0.44,
+    0.6,
+    0.54,
+    0.49,
+    0.55,
+    0.55
+   ],
+   "lighting": "bright, warm rim light",
+   "music": "triumph",
+   "transition": "dissolve"
+  }
+ },
+ "artistic": "The craft numbers are indicators, not taste. Acting, humour, beauty and story quality need a person to watch the film."
+}
